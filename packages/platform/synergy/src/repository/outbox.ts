@@ -7,6 +7,12 @@ import { currentUserId, toActorColumns, type Actor } from './actor';
 /** One of the kinds in OUTBOX_EVENT_KINDS */
 type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];
 
+/** The two entities a link joins, so a reader needn't look the link up */
+interface RelationshipEnds {
+   fromId: string;
+   toId: string;
+}
+
 /**
  * What each kind of event carries in its payload: only the facts a reader
  * needs to act on it. A kind missing here fails the typecheck.
@@ -16,6 +22,15 @@ interface OutboxPayloads {
    'entity.content_saved': { contentSeq: number };
    'entity.version_bumped': { version: number };
    'entity.status_changed': { from: EntityStatus; to: EntityStatus };
+   'relationship.created': RelationshipEnds & { type: string };
+   // Which of the link's fields changed. The values stay in the row: a label
+   // is user content.
+   'relationship.updated': RelationshipEnds & {
+      fields: ('label' | 'type')[];
+   };
+   'relationship.cited': RelationshipEnds;
+   'relationship.uncited': RelationshipEnds;
+   'relationship.deleted': RelationshipEnds;
 }
 
 interface OutboxEventBase {

@@ -24,6 +24,7 @@ const TABLES: Readonly<Record<string, DeleteModel>> = {
    version_log: 'append-only',
    outbox: 'hard delete',
    relation_types: 'hard delete',
+   relationships: 'tombstones visible',
    sandbox_notes: 'tombstones hidden',
    sandbox_tasks: 'tombstones hidden',
 };
