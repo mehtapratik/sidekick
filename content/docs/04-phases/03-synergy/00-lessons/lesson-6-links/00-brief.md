@@ -5,7 +5,7 @@ title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
 updated: 2026-11-30
 kind: plan
-version: 1.3.0
+version: 1.4.0
 tags:
    - plan
    - phase-3
@@ -58,7 +58,7 @@ Lesson 5 ([[04-phases/03-synergy/00-lessons/lesson-5-outbox/01-walkthrough|walkt
 
 ## Segments
 
-This lesson runs in six segments, each a fresh session, so no session carries the whole lesson's chat (the lessons-mode skill's session economy). The Steps above say what gets built; the segments say in which order and how each piece is checked.
+This lesson runs in seven segments (segment 7 was added in segment 4), each a fresh session, so no session carries the whole lesson's chat (the lessons-mode skill's session economy). The Steps above say what gets built; the segments say in which order and how each piece is checked.
 
 **How to run a segment:**
 
@@ -289,9 +289,61 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo typecheck lint test --filter=@sidekick/synergy --output-logs=errors-only`: passes.
 - `pnpm test:integration --output-logs=errors-only`: passes, with the new `create-link` tests.
 
-**Handover:**
+**Handover (in progress; the segment is not finished: resume at step 3 below):**
 
-_Filled by the segment session: what was built (files, commit), departures from this plan, Pratik's questions with a one-line answer each, test counts, open items._
+**Built so far** on branch `feat/synergy/links`:
+
+- `packages/platform/synergy/src/repository/cycle-check.ts`: `wouldCloseCycle(tx, { fromId, toId })`, written by Pratik. A recursive walk (`WITH RECURSIVE` with `CYCLE from_id SET is_cycle USING path`) over live edges whose type's `kind` is `reference` (it joins `relation_types`), true when `fromId` is reached from `toId`. A link from an entity to itself returns `true` before the query runs. Associations are never walked, so they may cycle. Different reference types still form a cycle (`explained-by` one way, `exception-to` back). No test of its own: the create tests in step 9 prove it.
+- The `cited` flag is renamed **`attached`**: `relationships.attached` (column and live-row CHECK), outbox kinds `relationship.attached` and `relationship.detached`, their payload keys in `repository/outbox.ts`. Migration `0015_rename_cited_to_attached.sql` with its snapshot and journal entry (`RENAME COLUMN`, then drop and re-add `relationships_live_check` and `outbox_kind_check`). Run `pnpm db:migrate` to apply it to dev (Pratik does this at the start of the next session if it was not run).
+- Integration counts unchanged: core 39, synergy 44, sandbox-notes 6, sandbox-tasks 6; `pnpm turbo typecheck lint test --force` for synergy and `pnpm prettier:check` pass.
+
+**Decisions** (all agreed with Pratik):
+
+1. The idempotency request hash is the SHA-256 of `JSON.stringify(parsed.data)`, so whitespace and key order in the client's JSON don't change it.
+2. Only 201 responses are stored: the guard rolls back every error response (D268), including a stored key, so an error is never replayed.
+3. `Idempotency-Key` stays optional. A repeated `id` with no key (or a new key) hits the primary key and answers 500 today, as the sandbox creates do. It is not fixed in segment 4; **segment 7** (below) fixes it for notes, tasks and links.
+4. **Both ends must be `live`** (departure from the brief, which checks the target only). `locked` on either end answers 403; a missing, foreign, deleted or `unknown` end answers `not_found`. Reason: the API takes `fromId` from the body, and the route has no feature of its own, so an entitlement revoked while a tab was open (or an API key) would otherwise still write links from a locked type.
+5. **`createRelationship` owns the rules** (departure from the brief, where the handler refuses `locked`). It receives `linkableTypes` and `enabledFeatures` as data and checks, under the lock: ends, state, type, cycle, then inserts. An unknown `type` key answers `not_found`; `deprecated_vocabulary` is only for a deprecated type. The handler does only HTTP and idempotency.
+6. `POST /links` creates with `attached = true, mentioned = false`. The two flags are independent, not a subtype: `mentioned` means the source's text mentions the target (set by saves, lesson 9), `attached` means held outside the text (a field, the links panel or the API).
+7. No `relationship.mentioned` or `relationship.omitted` events: the overview's list has none, `mentioned` is derived from content saves, nothing reads it, and nothing writes it before lesson 9. Add them then if a reader needs them, after updating the overview's list.
+8. The rename keeps `mentioned` and the relation type `cites`; only the flag that clashed with `cites` changed. Pratik's suggestion (`mentions` and `links`) was rejected: a boolean named `links` on a link row repeats the table's own name.
+
+**Departures from the plan:**
+
+- Steps renumbered: the rename is a new step 2 (migration `0015`), so the idempotency table is migration **`0016`**.
+- Segment 7 added (below).
+- `db:generate` asks an interactive question for a rename, and Turbo does not pass the keyboard to the prompt, so arrow keys print characters. Run `drizzle-kit` directly from `packages/platform/synergy`: `pnpm exec dotenv -e ../../../.env.local -- drizzle-kit generate --name=<name>`, and choose `~ cited › attached rename column`-style options with the arrow keys. A migration that needs no prompt still works through `pnpm db:generate --filter=@sidekick/synergy -- --name=<name>`.
+
+**Remaining steps** (resume here; the coach checks each file in a scratch worktree first, as before):
+
+1. `pnpm db:migrate` (dev), if not done.
+2. Schema `db/schema/idempotency-keys.ts`; `0016` (own-rows RLS forced, no soft-delete triggers, as the overview says); `idempotency_keys: 'hard delete'` in core's `catalog.test.ts`.
+3. `repository/idempotency.ts`: find a stored response, save one.
+4. Error codes in `contracts/errors.ts` (`cycle` 409, `locked` 403, `deprecated_vocabulary` 422, `idempotency_key_reused` 422) and `contracts/link.ts` (request schema and link response).
+5. `createRelationship` in `repository/relationships.ts`, written as decision 5 says.
+6. `api/create-link.ts` (`createLink(linkableTypes)`), exported from `src/server.ts`.
+7. Route `apps/app/src/app/api/synergy/links/route.ts` and `"@sidekick/features-registry": "workspace:*"` in `apps/app/package.json` (then `pnpm install --prefer-offline`).
+8. Test `tests/integration/create-link.test.ts`: the brief's cases, plus `explained-by` then `exception-to` back is `cycle`, `explained-by` then `related-to` back is created, a locked source is `locked`, and a repeated `id` without a key (record what happens: it is segment 7's starting point).
+
+**Pratik's questions (answers, one line each):**
+
+- Should hand-written SQL (the seed) move to a `.ts` folder so a regeneration can't lose it? No: reference data belongs in the migration that creates its table; the catalog and `relation-types` tests already fail if a FORCE, trigger, policy, seed row or grant goes missing; the rule is to never regenerate or squash migration history (add it to the migration doc at close-out).
+- What does "staleness can't walk upward" mean? Lesson 7 follows "who cites me" backwards from a changed entity; a loop would make an entity both above and below another, and deleting either would be blocked forever.
+- Why is `cited` set on create, not `mentioned`? See decision 6.
+- Is a missing `Idempotency-Key` a 400? No: the 500 is a repeated `id`, which a required header would not fix, and a required header would break curl and API-key callers.
+- Why check the source for `locked` when the UI can't reach it? See decision 4.
+- Should two different reference types in a loop be refused? They already are: the walk looks at `kind = reference`, not at the type.
+- Can the `cited` name be changed? Yes: done, see "Built so far".
+- Should the repeated-id fix come before lesson 7? Yes: segment 7, so the one code PR closes it.
+
+**Process:** Pratik's first cycle-check had four faults, found by running it against a planted graph in the scratch worktree: `deletedAt` for `deleted_at`, `firstRow[0]` for `firstRow?.forms_cycle` (always false), no join to `relation_types` (associations walked), and no self-link rule. The second version matched.
+
+**Open items for the close-out:**
+
+- Rename `cited` to `attached` in the docs: PRD relationships, foundations, `spec.md`, tickets 04 and 11, the Synergy overview (event list, link lifetime), `anchors-survey`, `capture-external-content`, `mentions-and-link-lifetime`, the glossary page `mention`, the phase plan, lessons 5 notes and 9 brief, and `_assets_/images/synergy-tables.svg`. A glossary entry for `attached` (and a line saying `cites` is a relation type).
+- Add "never regenerate or squash migration history" to the migration doc.
+- Record in `backlogged-unplanned` whatever segment 7 leaves (pruning of `idempotency_keys` waits for the first pruning job).
+- Update this brief's frontmatter version and the plan's lesson 6 line for segment 7.
 
 
 ### Segment 5: Changing and deleting links
@@ -342,3 +394,20 @@ _Filled by the segment session: what was built (files, commit), departures from 
 **Handover:**
 
 _Filled by the segment session: what was built (files, commit, PR), departures from this plan, Pratik's questions with a one-line answer each, test counts, open items. The close-out session starts from here._
+
+
+### Segment 7: A repeated id never answers 500
+
+**Added in segment 4** (Pratik, 2026-11-30). **Model:** Sonnet 5.5, high. Runs after segment 6's tests and before the PR is opened, so the one code PR closes the open item from the lesson 5 handover ("creating with an id that already exists answers 500").
+
+**Goal:** a create that repeats a client-generated `id`, with or without an `Idempotency-Key`, answers with the existing row's response or a 409, never 500. It covers notes, tasks and links.
+
+**Decide first:** replay or 409. Recommended: the same `id` with the same content replays the stored result (so a retry of a lost response succeeds); the same `id` with different content answers 409. Reuse segment 4's idempotency repository and handler pattern for the providers rather than a second design. Check how the sandbox create routes sit with `withApiGuard` and the user lock.
+
+**Steps:** to be planned by the segment's session from segment 4's handover and the routes it finds. Tests: a repeated create of each of note, task and link; a repeated `id` with other content.
+
+**Verify:** `pnpm turbo typecheck lint test --force --output-logs=errors-only` and `pnpm test:integration --output-logs=errors-only` pass.
+
+**Handover:**
+
+_Filled by the segment session._
