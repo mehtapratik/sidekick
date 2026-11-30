@@ -15,7 +15,8 @@
       "./db": "./src/db/index.ts",
       "./db/columns": "./src/db/columns.ts",
       "./db/schema": "./src/db/schema/index.ts",
-      "./http": "./src/http/status.ts"
+      "./http": "./src/http/status.ts",
+      "./features": "./src/features/entitlements.ts"
    },
    "scripts": {
       "build": "tsc -p tsconfig.build.json",

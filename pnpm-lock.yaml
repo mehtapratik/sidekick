@@ -376,7 +376,16 @@ importers:
       '@sidekick/sandbox-tasks':
         specifier: workspace:*
         version: link:../features/_sandbox/tasks
+      '@sidekick/synergy':
+        specifier: workspace:*
+        version: link:../platform/synergy
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
     devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
       vitest:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.33))(tsx@4.23.15)(yaml@2.9.1))

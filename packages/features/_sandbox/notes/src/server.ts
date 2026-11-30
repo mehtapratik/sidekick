@@ -15,6 +15,7 @@ import {
    identifyActor,
    registerEntity,
    saveEntityContent,
+   type LinkableTypeServer,
 } from '@sidekick/synergy/server';
 
 import {
@@ -163,3 +164,15 @@ export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
       { status: HTTP_STATUS.OK },
    );
 };
+
+/**
+ * The linkable types this package registers with Synergy (D200). The features
+ * registry collects them into the map Synergy receives.
+ */
+export const LINKABLE_TYPES: ReadonlyArray<LinkableTypeServer> = [
+   {
+      provider: FEATURE_KEY,
+      type: ENTITY_TYPE.NOTE,
+      entitlement: FEATURE_KEY,
+   },
+];

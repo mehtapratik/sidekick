@@ -23,3 +23,9 @@ export { type Actor } from './repository/actor';
 export { changeEntityStatus } from './api/change-entity-status';
 export { listEntityVersions } from './api/list-versions';
 export { listRelationTypesHandler } from './api/list-relation-types';
+export {
+   buildLinkableTypeKey,
+   type LinkableTypeServer,
+   type LinkableTypes,
+} from './registration/linkable-type';
+export { decideLinkState, type LinkTarget } from './api/link-state';

@@ -31,3 +31,4 @@ export {
    relationTypeSchema,
    type RelationType,
 } from './relation-type';
+export { LINK_STATES, type LinkState } from './link-state';
