@@ -28,8 +28,8 @@ interface OutboxPayloads {
    'relationship.updated': RelationshipEnds & {
       fields: ('label' | 'type')[];
    };
-   'relationship.cited': RelationshipEnds;
-   'relationship.uncited': RelationshipEnds;
+   'relationship.attached': RelationshipEnds;
+   'relationship.detached': RelationshipEnds;
    'relationship.deleted': RelationshipEnds;
 }
 

@@ -33,8 +33,8 @@ export const OUTBOX_EVENT_KINDS = [
    'entity.status_changed',
    'relationship.created',
    'relationship.updated',
-   'relationship.cited',
-   'relationship.uncited',
+   'relationship.attached',
+   'relationship.detached',
    'relationship.deleted',
 ] as const;
 

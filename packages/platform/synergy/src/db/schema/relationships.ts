@@ -57,7 +57,7 @@ export const relationships = pgTable(
       toVersion: integer('to_version').notNull(),
       toRevision: integer('to_revision').notNull(),
       // Held by a field, the links panel or the API.
-      cited: boolean('cited').notNull().default(false),
+      attached: boolean('attached').notNull().default(false),
       // Held by a direct or alias mention in the source's content.
       mentioned: boolean('mentioned').notNull().default(false),
       ...timestamps,
@@ -79,7 +79,7 @@ export const relationships = pgTable(
       // A live link needs a reason to live: a mention of one of the two kinds.
       check(
          'relationships_live_check',
-         sql`${self.deletedAt} IS NOT NULL OR ${self.cited} OR ${self.mentioned}`,
+         sql`${self.deletedAt} IS NOT NULL OR ${self.attached} OR ${self.mentioned}`,
       ),
       ...provenanceChecks('relationships', self),
       ownRowsPolicy('relationships', self),
