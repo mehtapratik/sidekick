@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-6-links
 title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
-updated: 2026-11-28
+updated: 2026-11-30
 kind: plan
 version: 1.3.0
 tags:
@@ -220,39 +220,46 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Handover:**
 
-**Built** on branch `feat/synergy/links` (commit: the segment 2 commit; see `git log`):
+**Built** on branch `feat/synergy/links` (commit `3f201fb`):
 
-- `packages/platform/synergy/src/db/schema/relationships.ts` (table `relationships`, exported from `schema/index.ts`) and migration `0014_relationships.sql` with its snapshot and journal entry. The SQL holds the table, the three indexes (`to_id`, `from_id`, `(user_id, type)`), the four foreign keys, the regenerated `outbox_kind_check`, the policy `relationships_own_rows`, then hand-written `FORCE ROW LEVEL SECURITY`, `no_hard_delete_relationships` (core's `enforce_soft_delete`) and `no_update_deleted_relationships` (Synergy's `synergy_block_update_on_deleted`). Dev is migrated through `0014`.
-- Columns: `id` (uuid, client-generated), `user_id`, `role` (default `solo`, CHECK `= 'solo'`), `from_id`, `to_id` (FK `entity_index`, cascade), `label`, `type` (NOT NULL, default `untyped`, FK `relation_types(source_key)`, no cascade), `to_version`, `to_revision` (NOT NULL, no default: the repository writes the target's current counters), `cited`, `mentioned` (default false), timestamps, provenance, `deleted_at`, `deletion_batch_id`. CHECKs: `relationships_snapshot_check` (`to_version > 0 AND to_revision >= 0`) and `relationships_live_check` (`deleted_at IS NOT NULL OR cited OR mentioned`).
-- Five outbox kinds in `OUTBOX_EVENT_KINDS` (`db/schema/outbox.ts`) and their payloads in `OutboxPayloads` (`repository/outbox.ts`): `relationship.created` (`fromId`, `toId`, `type`), `relationship.updated` (`fromId`, `toId`, `fields`: `'label' | 'type'`), `relationship.cited`, `.uncited` and `.deleted` (`fromId`, `toId`). The shared `RelationshipEnds` interface holds the two ids. Payloads never carry the label (user content).
-- `relationships: 'tombstones visible'` in core's `catalog.test.ts`.
+- `packages/platform/synergy/src/registration/linkable-type.ts`: `LinkableTypeServer` (`provider`, `type`, `entitlement`), `LinkableTypes` (a `ReadonlyMap`) and `buildLinkableTypeKey(provider, type)`, which returns `provider/type`. Exported from `src/server.ts` with `decideLinkState` and `LinkTarget`.
+- `packages/platform/synergy/src/contracts/link-state.ts`: `LINK_STATES` (`live`, `unknown`, `locked`, `deleted`) and `LinkState`, exported from `contracts/index.ts`.
+- `packages/platform/synergy/src/api/link-state.ts` and its test: `decideLinkState(target, linkableTypes, enabledFeatures)`, a pure function. `LinkTarget` is `Pick<EntityIndexRow, 'provider' | 'type' | 'deletedAt'>`, so the row passes in as is.
+- `LINKABLE_TYPES` (`ReadonlyArray<LinkableTypeServer>`, one entry each) in `packages/features/_sandbox/notes/src/server.ts` and `.../tasks/src/server.ts`.
+- `packages/features-registry/src/server.ts`: `buildLinkableTypes(registrations)` throws on a duplicate key; `LINKABLE_TYPES` is the map for both sandboxes. New export `@sidekick/features-registry/server`, with `src/server.test.ts`.
+- `packages/foundation/core/package.json`: `./features` exports `getEnabledFeatures` (`src/features/entitlements.ts`).
 
-**Decisions (all as recommended):** list and anchor columns come in lessons 8 and 10, each with its writer; `relationship.restored` comes in lesson 11; foreign keys as above.
+**Decisions:** state precedence `unknown`, then `locked`, then `deleted` (as recommended); `live` is the name of the healthy state.
 
 **Departures from the plan:**
 
-- Event names are dotted (`relationship.created`), matching `entity.created`; the plan said `relationship_created`.
-- `relationships.role` has a plain CHECK, with no constants file in `contracts/`: nothing outside the database reads roles yet. Lesson 8 widens the CHECK.
-- `updated` carries the two ends too, so every relationship event can be filtered by entity without reading `relationships`.
+- The registration lives in `src/registration/`, not in the `src/` root: the root holds only entry points. It is not in `contracts/`, because it is server-only and never crosses the API boundary; `LinkState` does, so it is.
+- A target with no index row is `unknown`, not `deleted`: a deleted entity keeps its tombstone row, and only an erasure removes the row (and its links, through the foreign key), so the branch should never run and claims nothing.
+- `LinkableTypeServer` has no `messages` field yet: its words come from Synergy's catalog in lesson I1.
+- The registry's setup changed to run a server-only module in tests: `vitest.config.ts` with the `server-only` alias and `tests/stubs/server-only.ts`; `tsconfig.json` now includes `tests` and `vitest.config.ts` (and `types: ["node"]`, so no `rootDir`; the build config keeps it); new dependencies `@sidekick/synergy`, `server-only` and `@types/node`. `pnpm-lock.yaml` changed with them.
+- `entitlement` stays a plain feature key per registration; one key per package is the sandboxes' convention, not Synergy's. A package that needs two entitlements adds a second key and manifest.
 
 **Gotchas for later segments:**
 
-- **Restore vs the live-row CHECK.** A tombstone written with both `cited` and `mentioned` false cannot be restored by the strict trigger: it allows only `deleted_at` and the provenance columns to change, and clearing `deleted_at` alone leaves a live row with no reason to live, so `relationships_live_check` refuses it. Segments 5 and lesson 11 decide: either a delete leaves the flags as they were, or lesson 11 widens the restore trigger. Not a problem before lesson 11.
-- There is no unique index on `(from_id, to_id, type)`: the PRD allows the same pair to be linked twice with different labels.
-- Nothing yet stops `from_id` changing after creation (the PRD says it never does). Segment 5's PATCH never sets it; a trigger is a candidate if wanted.
-- Segment 1's gotcha stands: a migration that edits `relation_types` rows must `NO FORCE` first.
-- Create a link with the target's `version` and `revision` read in the same transaction under the user lock; the table has no default for them.
+- `apps/app` does not depend on `@sidekick/features-registry` yet. Segment 4's route needs `"@sidekick/features-registry": "workspace:*"` in `apps/app/package.json` (then `pnpm install`) before it can import `LINKABLE_TYPES` from `@sidekick/features-registry/server`.
+- A handler reads the caller's keys with `getEnabledFeatures(tx)` from `@sidekick/core/features`, then calls `decideLinkState`. Segment 4's create also refuses `locked` from the target's registration.
+- `pnpm install --offline` fails on an unrelated Astro package; use `pnpm install --prefer-offline` after a dependency change.
 
-**Test counts** (integration; before, then after): core 37, then 39 (the catalog test adds RLS-forced and delete-model checks for `relationships`); synergy 44, unchanged; sandbox-notes 6 and sandbox-tasks 6, unchanged. In a scratch copy a throwaway probe showed the live-row CHECK, the type foreign key, the `DELETE` refusal and the tombstone-update refusal fire; the table's behaviour is proven properly through the routes in segments 4 to 6. `pnpm turbo typecheck lint test` (synergy, core, uncached) and `pnpm prettier:check` pass.
+**Test counts:** unit tests only, no database change, so integration counts are unchanged from segment 2 (core 39, synergy 44, sandbox-notes 6, sandbox-tasks 6). Unit: synergy 24 (7 new, in `link-state.test.ts`), features-registry 6 (3 new). `pnpm turbo typecheck lint test --force` (synergy, features-registry, both sandboxes, core), `pnpm lint --force` and `pnpm prettier:check` pass.
 
 **Pratik's questions:**
 
-- Should `OUTBOX_EVENT_KINDS` be in `contracts/`? No: `contracts/` holds what crosses the API boundary, and no route accepts or returns an event kind. It moves when a non-database layer needs it.
-- Why does `updated` not carry `fromId` and `toId` like the others? It should: a link's ends never change, so repeating them can't go stale. Fixed before it was typed.
+- Should `linkable-type.ts` live in `contracts/`? No: it is server-only (`resolve` takes a transaction in 3b) and no route accepts or returns it.
+- Then where, if not the `src/` root? In `src/registration/`; the root holds only entry points.
+- Is the test "each type is gated by its own provider's feature" a rule? No, a coincidence of the sandboxes' naming; it became "each entitlement is a feature that exists" (in `ALL_FEATURES`).
+- Does one feature key per package block a package with two entitlements? No: the registration takes any feature key; the one-per-package habit is the manifest's.
+- Do the registration types leak into the API layer and the client? No: `api/` is server code, and only `LinkState` crosses; `LinkTarget` is derived from the index row, not from the registration.
+- Why is no row `deleted`? It is not: it became `unknown` (see departures).
 
-**Process:** the coach verified every file in a scratch git worktree outside the repo (typecheck, lint, Prettier, `db:generate`, `test:integration`) before handing it over, and diffed Pratik's typed files against the verified copies. It caught one typo (`to_revision > 0` instead of `>= 0`).
+**Process:** the coach checked every file in a scratch worktree (typecheck, lint, tests, Prettier, `pnpm lint`) before handing it over, and diffed Pratik's typed files against the checked copies. It caught a typo in the core export path (`entitlement.ts` for `entitlements.ts`) and the wrong `LinkTarget` type (`deletedAt?: Date` for `Date | null`).
 
-**Open items:** none for segment 3.
+**Open items:** none for segment 4 beyond the app's dependency above.
+
 
 ### Segment 4: The cycle check and creating links
 
@@ -284,39 +291,8 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Handover:**
 
-**Built** on branch `feat/synergy/links` (commit: the segment 2 commit; see `git log`):
+_Filled by the segment session: what was built (files, commit), departures from this plan, Pratik's questions with a one-line answer each, test counts, open items._
 
-- `packages/platform/synergy/src/db/schema/relationships.ts` (table `relationships`, exported from `schema/index.ts`) and migration `0014_relationships.sql` with its snapshot and journal entry. The SQL holds the table, the three indexes (`to_id`, `from_id`, `(user_id, type)`), the four foreign keys, the regenerated `outbox_kind_check`, the policy `relationships_own_rows`, then hand-written `FORCE ROW LEVEL SECURITY`, `no_hard_delete_relationships` (core's `enforce_soft_delete`) and `no_update_deleted_relationships` (Synergy's `synergy_block_update_on_deleted`). Dev is migrated through `0014`.
-- Columns: `id` (uuid, client-generated), `user_id`, `role` (default `solo`, CHECK `= 'solo'`), `from_id`, `to_id` (FK `entity_index`, cascade), `label`, `type` (NOT NULL, default `untyped`, FK `relation_types(source_key)`, no cascade), `to_version`, `to_revision` (NOT NULL, no default: the repository writes the target's current counters), `cited`, `mentioned` (default false), timestamps, provenance, `deleted_at`, `deletion_batch_id`. CHECKs: `relationships_snapshot_check` (`to_version > 0 AND to_revision >= 0`) and `relationships_live_check` (`deleted_at IS NOT NULL OR cited OR mentioned`).
-- Five outbox kinds in `OUTBOX_EVENT_KINDS` (`db/schema/outbox.ts`) and their payloads in `OutboxPayloads` (`repository/outbox.ts`): `relationship.created` (`fromId`, `toId`, `type`), `relationship.updated` (`fromId`, `toId`, `fields`: `'label' | 'type'`), `relationship.cited`, `.uncited` and `.deleted` (`fromId`, `toId`). The shared `RelationshipEnds` interface holds the two ids. Payloads never carry the label (user content).
-- `relationships: 'tombstones visible'` in core's `catalog.test.ts`.
-
-**Decisions (all as recommended):** list and anchor columns come in lessons 8 and 10, each with its writer; `relationship.restored` comes in lesson 11; foreign keys as above.
-
-**Departures from the plan:**
-
-- Event names are dotted (`relationship.created`), matching `entity.created`; the plan said `relationship_created`.
-- `relationships.role` has a plain CHECK, with no constants file in `contracts/`: nothing outside the database reads roles yet. Lesson 8 widens the CHECK.
-- `updated` carries the two ends too, so every relationship event can be filtered by entity without reading `relationships`.
-
-**Gotchas for later segments:**
-
-- **Restore vs the live-row CHECK.** A tombstone written with both `cited` and `mentioned` false cannot be restored by the strict trigger: it allows only `deleted_at` and the provenance columns to change, and clearing `deleted_at` alone leaves a live row with no reason to live, so `relationships_live_check` refuses it. Segments 5 and lesson 11 decide: either a delete leaves the flags as they were, or lesson 11 widens the restore trigger. Not a problem before lesson 11.
-- There is no unique index on `(from_id, to_id, type)`: the PRD allows the same pair to be linked twice with different labels.
-- Nothing yet stops `from_id` changing after creation (the PRD says it never does). Segment 5's PATCH never sets it; a trigger is a candidate if wanted.
-- Segment 1's gotcha stands: a migration that edits `relation_types` rows must `NO FORCE` first.
-- Create a link with the target's `version` and `revision` read in the same transaction under the user lock; the table has no default for them.
-
-**Test counts** (integration; before, then after): core 37, then 39 (the catalog test adds RLS-forced and delete-model checks for `relationships`); synergy 44, unchanged; sandbox-notes 6 and sandbox-tasks 6, unchanged. In a scratch copy a throwaway probe showed the live-row CHECK, the type foreign key, the `DELETE` refusal and the tombstone-update refusal fire; the table's behaviour is proven properly through the routes in segments 4 to 6. `pnpm turbo typecheck lint test` (synergy, core, uncached) and `pnpm prettier:check` pass.
-
-**Pratik's questions:**
-
-- Should `OUTBOX_EVENT_KINDS` be in `contracts/`? No: `contracts/` holds what crosses the API boundary, and no route accepts or returns an event kind. It moves when a non-database layer needs it.
-- Why does `updated` not carry `fromId` and `toId` like the others? It should: a link's ends never change, so repeating them can't go stale. Fixed before it was typed.
-
-**Process:** the coach verified every file in a scratch git worktree outside the repo (typecheck, lint, Prettier, `db:generate`, `test:integration`) before handing it over, and diffed Pratik's typed files against the verified copies. It caught one typo (`to_revision > 0` instead of `>= 0`).
-
-**Open items:** none for segment 3.
 
 ### Segment 5: Changing and deleting links
 
@@ -339,39 +315,8 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Handover:**
 
-**Built** on branch `feat/synergy/links` (commit: the segment 2 commit; see `git log`):
+_Filled by the segment session: what was built (files, commit), departures from this plan, Pratik's questions with a one-line answer each, test counts, open items._
 
-- `packages/platform/synergy/src/db/schema/relationships.ts` (table `relationships`, exported from `schema/index.ts`) and migration `0014_relationships.sql` with its snapshot and journal entry. The SQL holds the table, the three indexes (`to_id`, `from_id`, `(user_id, type)`), the four foreign keys, the regenerated `outbox_kind_check`, the policy `relationships_own_rows`, then hand-written `FORCE ROW LEVEL SECURITY`, `no_hard_delete_relationships` (core's `enforce_soft_delete`) and `no_update_deleted_relationships` (Synergy's `synergy_block_update_on_deleted`). Dev is migrated through `0014`.
-- Columns: `id` (uuid, client-generated), `user_id`, `role` (default `solo`, CHECK `= 'solo'`), `from_id`, `to_id` (FK `entity_index`, cascade), `label`, `type` (NOT NULL, default `untyped`, FK `relation_types(source_key)`, no cascade), `to_version`, `to_revision` (NOT NULL, no default: the repository writes the target's current counters), `cited`, `mentioned` (default false), timestamps, provenance, `deleted_at`, `deletion_batch_id`. CHECKs: `relationships_snapshot_check` (`to_version > 0 AND to_revision >= 0`) and `relationships_live_check` (`deleted_at IS NOT NULL OR cited OR mentioned`).
-- Five outbox kinds in `OUTBOX_EVENT_KINDS` (`db/schema/outbox.ts`) and their payloads in `OutboxPayloads` (`repository/outbox.ts`): `relationship.created` (`fromId`, `toId`, `type`), `relationship.updated` (`fromId`, `toId`, `fields`: `'label' | 'type'`), `relationship.cited`, `.uncited` and `.deleted` (`fromId`, `toId`). The shared `RelationshipEnds` interface holds the two ids. Payloads never carry the label (user content).
-- `relationships: 'tombstones visible'` in core's `catalog.test.ts`.
-
-**Decisions (all as recommended):** list and anchor columns come in lessons 8 and 10, each with its writer; `relationship.restored` comes in lesson 11; foreign keys as above.
-
-**Departures from the plan:**
-
-- Event names are dotted (`relationship.created`), matching `entity.created`; the plan said `relationship_created`.
-- `relationships.role` has a plain CHECK, with no constants file in `contracts/`: nothing outside the database reads roles yet. Lesson 8 widens the CHECK.
-- `updated` carries the two ends too, so every relationship event can be filtered by entity without reading `relationships`.
-
-**Gotchas for later segments:**
-
-- **Restore vs the live-row CHECK.** A tombstone written with both `cited` and `mentioned` false cannot be restored by the strict trigger: it allows only `deleted_at` and the provenance columns to change, and clearing `deleted_at` alone leaves a live row with no reason to live, so `relationships_live_check` refuses it. Segments 5 and lesson 11 decide: either a delete leaves the flags as they were, or lesson 11 widens the restore trigger. Not a problem before lesson 11.
-- There is no unique index on `(from_id, to_id, type)`: the PRD allows the same pair to be linked twice with different labels.
-- Nothing yet stops `from_id` changing after creation (the PRD says it never does). Segment 5's PATCH never sets it; a trigger is a candidate if wanted.
-- Segment 1's gotcha stands: a migration that edits `relation_types` rows must `NO FORCE` first.
-- Create a link with the target's `version` and `revision` read in the same transaction under the user lock; the table has no default for them.
-
-**Test counts** (integration; before, then after): core 37, then 39 (the catalog test adds RLS-forced and delete-model checks for `relationships`); synergy 44, unchanged; sandbox-notes 6 and sandbox-tasks 6, unchanged. In a scratch copy a throwaway probe showed the live-row CHECK, the type foreign key, the `DELETE` refusal and the tombstone-update refusal fire; the table's behaviour is proven properly through the routes in segments 4 to 6. `pnpm turbo typecheck lint test` (synergy, core, uncached) and `pnpm prettier:check` pass.
-
-**Pratik's questions:**
-
-- Should `OUTBOX_EVENT_KINDS` be in `contracts/`? No: `contracts/` holds what crosses the API boundary, and no route accepts or returns an event kind. It moves when a non-database layer needs it.
-- Why does `updated` not carry `fromId` and `toId` like the others? It should: a link's ends never change, so repeating them can't go stale. Fixed before it was typed.
-
-**Process:** the coach verified every file in a scratch git worktree outside the repo (typecheck, lint, Prettier, `db:generate`, `test:integration`) before handing it over, and diffed Pratik's typed files against the verified copies. It caught one typo (`to_revision > 0` instead of `>= 0`).
-
-**Open items:** none for segment 3.
 
 ### Segment 6: Listing links, and the exit check
 
