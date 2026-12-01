@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-6-links
 title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
-updated: 2026-11-30
+updated: 2026-12-01
 kind: plan
 version: 1.4.0
 tags:
@@ -314,16 +314,29 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - Segment 7 added (below).
 - `db:generate` asks an interactive question for a rename, and Turbo does not pass the keyboard to the prompt, so arrow keys print characters. Run `drizzle-kit` directly from `packages/platform/synergy`: `pnpm exec dotenv -e ../../../.env.local -- drizzle-kit generate --name=<name>`, and choose `~ cited › attached rename column`-style options with the arrow keys. A migration that needs no prompt still works through `pnpm db:generate --filter=@sidekick/synergy -- --name=<name>`.
 
-**Remaining steps** (resume here; the coach checks each file in a scratch worktree first, as before):
+**Built since the first interim note** (second session, 2026-12-01; uncommitted until Pratik commits):
 
-1. `pnpm db:migrate` (dev), if not done.
-2. Schema `db/schema/idempotency-keys.ts`; `0016` (own-rows RLS forced, no soft-delete triggers, as the overview says); `idempotency_keys: 'hard delete'` in core's `catalog.test.ts`.
-3. `repository/idempotency.ts`: find a stored response, save one.
-4. Error codes in `contracts/errors.ts` (`cycle` 409, `locked` 403, `deprecated_vocabulary` 422, `idempotency_key_reused` 422) and `contracts/link.ts` (request schema and link response).
-5. `createRelationship` in `repository/relationships.ts`, written as decision 5 says.
-6. `api/create-link.ts` (`createLink(linkableTypes)`), exported from `src/server.ts`.
-7. Route `apps/app/src/app/api/synergy/links/route.ts` and `"@sidekick/features-registry": "workspace:*"` in `apps/app/package.json` (then `pnpm install --prefer-offline`).
-8. Test `tests/integration/create-link.test.ts`: the brief's cases, plus `explained-by` then `exception-to` back is `cycle`, `explained-by` then `related-to` back is created, a locked source is `locked`, and a repeated `id` without a key (record what happens: it is segment 7's starting point).
+- `db/schema/idempotency-keys.ts` and migration `0016_idempotency_keys.sql` (own-rows RLS policy; hand-written `FORCE ROW LEVEL SECURITY`; no soft-delete triggers); `idempotency_keys: 'hard delete'` in core's catalog test. Columns: `user_id`, `key`, `request_hash`, `response_status`, `response_body`, `created_at`; primary key `(user_id, key)`. No `updated_at` or provenance: written once, holds no user content. Dev is migrated through `0016`.
+- `repository/idempotency.ts`: `findStoredResponse(tx, key)` and `saveStoredResponse` (under `withUserLock`; `userId` from `currentUserId`).
+- `contracts/errors.ts`: `cycle` 409, `locked` 403, `deprecated_vocabulary` 422, `idempotency_key_reused` 422.
+- `contracts/link.ts`: `createLinkRequestSchema` (`id`, `fromId`, `toId`, optional `type` and `label`, label 1 to 500 characters), `linkSchema`, `Link`; exported from `contracts/index.ts`.
+- `repository/relationships.ts`: `RelationshipRow`, private `requireLiveEnd` and `requireLiveEnds`, `CreateRelationshipPayload`, `createRelationship` (Pratik's version; order: ends, type, cycle, insert with `attached = true`, `relationship.created`). Checked against the whole create-link test in a scratch worktree: 14 cases pass.
+- `api/link.ts`: `toLink(row)`.
+
+**Departures since:** type is checked before the ends ("Pratik's order": the vocabulary is global, so nothing private leaks); `requireLiveEnds` helper; `repository/` imports `decideLinkState` from `api/link-state.ts` (candidate: move it to `registration/` at close-out); the cycle query runs only for a reference type.
+
+**Remaining steps** (resume at 6b; the coach has the checked code for 6b to 8 in the scratch worktree and hands it over one piece at a time):
+
+1. **6b:** error code `invalid_idempotency_key` (400) in `contracts/errors.ts`, and `api/idempotency.ts` (`readIdempotencyKey`: header `Idempotency-Key`, 1 to 255 characters, none means no key; `hashRequest`: SHA-256 of `JSON.stringify(parsed.data)`).
+2. **6c:** `api/create-link.ts`: `createLink(linkableTypes)` returns the handler: parse body, read key, replay or 422 `idempotency_key_reused`, `createRelationship` with `getEnabledFeatures(tx)` and `identifyActor(caller)`, store the 201, answer 201; type defaults to `untyped`. `synergyErrorResponse` for Synergy errors.
+3. **6d:** export `createLink` from `src/server.ts`.
+4. **7:** route `apps/app/src/app/api/synergy/links/route.ts` (`withApiGuard(createLink(LINKABLE_TYPES), { lockUser: true })`) and `"@sidekick/features-registry": "workspace:*"` in `apps/app/package.json`, then `pnpm install --prefer-offline`.
+5. **8:** `tests/integration/create-link.test.ts` (14 cases: link with label and type and snapshot; untyped default; key replay with one row and one event; key reused with another body is 422; empty or oversized key is 400; reference cycle across two types is 409; association back along a reference and an association loop are created; self reference is 409; deprecated type is 422 (set through the admin client and restored in `finally`, on `inspired-by`); unknown type is 404; `locked` on either end is 403; another user's, missing and deleted entity are 404; invalid body is 400; a repeated id without a key answers 500, which segment 7 fixes).
+6. Verify (below), commit, push, then write the final handover.
+
+**Expected test counts after step 8:** core 41, synergy 58, sandbox-notes 6, sandbox-tasks 6.
+
+**Decision added in segment 4 (Pratik, 2026-12-01): idempotency rules, D272** (to write at close-out): every create is repeat-safe (client `id` first, `Idempotency-Key` for creates without one); an update states the end state, never the step, and a repeat that changes nothing writes nothing; a repeated delete of an own tombstone answers 200 with no new event (changes segment 5: `not_found` only for a missing or foreign id); a query changes nothing; side effects outside the database come from the outbox and each outbox reader tolerates a repeat; every mutation's test runs it twice. A retried content save answers `stale_content`, which the client treats as "re-read".
 
 **Pratik's questions (answers, one line each):**
 
@@ -344,6 +357,8 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - Add "never regenerate or squash migration history" to the migration doc.
 - Record in `backlogged-unplanned` whatever segment 7 leaves (pruning of `idempotency_keys` waits for the first pruning job).
 - Update this brief's frontmatter version and the plan's lesson 6 line for segment 7.
+- Write D272 (idempotency rules) and extend `03-system-design/non-functional/api/idempotent-api.md`, `best-practices.md` D9 and the agent guide's line; update the overview's `DELETE /links/:id` errors (a repeated delete is success, not `not_found`).
+- Candidates: move `decideLinkState` into `registration/`; a lint rule that bans importing `server.ts` from inside Synergy; add `invalid_idempotency_key` to the overview's error list.
 
 
 ### Segment 5: Changing and deleting links

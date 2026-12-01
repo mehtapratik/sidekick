@@ -32,3 +32,10 @@ export {
    type RelationType,
 } from './relation-type';
 export { LINK_STATES, type LinkState } from './link-state';
+export {
+   LINK_LABEL_MAX_LENGTH,
+   createLinkRequestSchema,
+   type CreateLinkRequest,
+   linkSchema,
+   type Link,
+} from './link';
