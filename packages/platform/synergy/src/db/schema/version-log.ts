@@ -8,12 +8,12 @@ import {
    uuid,
 } from 'drizzle-orm/pg-core';
 
-import { utcTimestamp } from '@sidekick/core/db/columns';
+import { toUtcTimestamp } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
-import { provenance, provenanceChecks } from './columns';
+import { createProvenanceChecks, provenance } from './columns';
 import { entityIndex } from './entity-index';
-import { ownRowsPolicy } from './policies';
+import { createOwnRowsPolicy } from './policies';
 
 /**
  * One row per version bump, written by saveEntityContent in the same transaction.
@@ -35,7 +35,7 @@ export const versionLog = pgTable(
       version: integer('version').notNull(),
       // Optional and stored as written: user content.
       changeNote: text('change_note'),
-      createdAt: utcTimestamp('created_at').notNull().defaultNow(),
+      createdAt: toUtcTimestamp('created_at').notNull().defaultNow(),
       ...provenance,
    },
    (self) => [
@@ -44,7 +44,7 @@ export const versionLog = pgTable(
          self.version,
       ),
       check('version_log_version_check', sql`${self.version} > 0`),
-      ...provenanceChecks('version_log', self),
-      ownRowsPolicy('version_log', self),
+      ...createProvenanceChecks('version_log', self),
+      createOwnRowsPolicy('version_log', self),
    ],
 );

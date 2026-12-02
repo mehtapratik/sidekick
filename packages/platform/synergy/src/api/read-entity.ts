@@ -1,11 +1,16 @@
 import { z } from 'zod';
 
-import { errorResponse, type ApiHandler } from '@sidekick/core/api';
+import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import { getEntity } from '../repository/entities';
-import { entityETag, toEntity, type EntityRouteContext } from './entity';
+import {
+   createEntityETag,
+   createEntityHeaders,
+   toEntity,
+   type EntityRouteContext,
+} from './entity';
 
 /**
  * Whether an `If-None-Match` header names this ETag. The header may list
@@ -27,7 +32,7 @@ export function matchesIfNoneMatch(
 
 /**
  * `GET /api/synergy/entities/:id`: an entity's index fields with
- * its ETag (entityETag), or 304 with no body when the caller's
+ * its ETag (createEntityETag), or 304 with no body when the caller's
  * `If-None-Match` already names it (D210). Another user's id, a deleted
  * entity and an id that never existed all answer 404 (D209).
  */
@@ -35,7 +40,7 @@ export const readEntity: ApiHandler<EntityRouteContext> =
    async function readEntity({ tx, req, ctx }) {
       const { id } = await ctx.params;
       if (z.uuid().safeParse(id).error) {
-         return errorResponse(
+         return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
             HTTP_STATUS.NOT_FOUND,
          );
@@ -43,17 +48,15 @@ export const readEntity: ApiHandler<EntityRouteContext> =
 
       const row = await getEntity(tx, id, { includeDeleted: false });
       if (!row) {
-         return errorResponse(
+         return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
             HTTP_STATUS.NOT_FOUND,
          );
       }
 
       const entity = toEntity(row);
-      const etag = entityETag(entity);
-      // private: only the caller's browser may store it; no-cache: it must ask
-      // (cheaply, with If-None-Match) before reusing it
-      const headers = { 'ETag': etag, 'Cache-Control': 'private, no-cache' };
+      const etag = createEntityETag(entity);
+      const headers = createEntityHeaders(etag);
 
       if (matchesIfNoneMatch(req.headers.get('if-none-match'), etag)) {
          return new Response(null, {

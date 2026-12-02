@@ -6,20 +6,20 @@ import { pgPolicy, type AnyPgColumn, type PgPolicy } from 'drizzle-orm/pg-core';
  * never deleted_at: tombstones stay visible to the repository, which filters
  * deleted rows itself (D66).
  */
-export function ownRow(self: { userId: AnyPgColumn }): SQL {
+export function createOwnRowCondition(self: { userId: AnyPgColumn }): SQL {
    // nullif: once a withRLS transaction ends, its pooled connection reads the
    // setting back as '' (not NULL), and ''::uuid would throw.
    return sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid`;
 }
 
 /** Synergy's row-level security: a user reads and writes only their own rows */
-export function ownRowsPolicy(
+export function createOwnRowsPolicy(
    tableName: string,
    self: { userId: AnyPgColumn },
 ): PgPolicy {
    return pgPolicy(`${tableName}_own_rows`, {
       for: 'all',
-      using: ownRow(self),
-      withCheck: ownRow(self),
+      using: createOwnRowCondition(self),
+      withCheck: createOwnRowCondition(self),
    });
 }

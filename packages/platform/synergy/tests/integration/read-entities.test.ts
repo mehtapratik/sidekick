@@ -6,7 +6,7 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { entityETag } from '../../src/api/entity';
+import { createEntityETag } from '../../src/api/entity';
 import { readEntity } from '../../src/api/read-entity';
 import { entitySchema } from '../../src/contracts';
 import {
@@ -78,7 +78,7 @@ describe('GET /api/synergy/entities/:id', () => {
       const entity = entitySchema.parse(await response.json());
 
       expect(response.status).toBe(200);
-      expect(response.headers.get('ETag')).toBe(entityETag(entity));
+      expect(response.headers.get('ETag')).toBe(createEntityETag(entity));
       expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
       expect(entity).toMatchObject({
          id,

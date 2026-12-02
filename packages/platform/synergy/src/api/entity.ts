@@ -32,10 +32,17 @@ export function toEntity(row: EntityIndexRow): Entity {
  * it changes whenever any field does (status included) and never otherwise.
  * HTTP requires an ETag to cover the whole response (RFC 9110).
  */
-export function entityETag(entity: Entity): string {
+export function createEntityETag(entity: Entity): string {
    const hash = createHash('sha256')
       .update(JSON.stringify(entity))
       .digest('base64url');
 
    return `"${hash}"`;
+}
+
+/** The cache headers every entity response carries: its ETag, revalidated each time */
+export function createEntityHeaders(etag: string): Record<string, string> {
+   // private: only the caller's browser may store it; no-cache: it must ask
+   // (cheaply, with If-None-Match) before reusing it
+   return { 'ETag': etag, 'Cache-Control': 'private, no-cache' };
 }

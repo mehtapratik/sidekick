@@ -14,7 +14,7 @@ export {
    type RegisterEntityPayload,
    type SaveEntityContentPayload,
 } from './repository/entities';
-export { synergyErrorResponse } from './api/error-response';
+export { createSynergyErrorResponse } from './api/error-response';
 export { SynergyError } from './repository/errors';
 export { identifyActor } from './api/actor';
 export { toEntity, type EntityRouteContext } from './api/entity';

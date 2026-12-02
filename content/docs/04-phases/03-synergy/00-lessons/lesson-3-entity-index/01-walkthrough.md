@@ -19,6 +19,8 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief]]"
 ---
 
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `sqlList`, `ownRow`, `ownRowsPolicy` and `provenanceChecks` are now `toUtcTimestamp`, `toSqlList`, `createOwnRowCondition`, `createOwnRowsPolicy` and `createProvenanceChecks`; Synergy also gained `createInListCheck(column, values)` for the repeated `IN (...)` checks. The code below shows the names as they were when this lesson was written.
+
 # Synergy Lesson 3 Walkthrough — Entity Index and Version Log
 
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief|lesson 3]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Synergy gets its first tables, `entity_index` and `version_log`, locked down with row-level security that compares only `user_id`, the soft-delete triggers and a strict restore. Every Synergy write takes a per-user advisory lock, enforced by a lint rule, and the first repository functions register, save and read an entity. It implements the [[03-system-design/functional-design/04-synergy/00-overview|Synergy overview]] (Tables, Tombstones, Write path), [[03-system-design/functional-design/04-synergy/content-sequence|Content sequence]] and [[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]], and writes the guide to [[03-system-design/non-functional/database/delete-models|delete models]].

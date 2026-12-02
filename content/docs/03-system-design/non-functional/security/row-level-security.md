@@ -35,7 +35,7 @@ USING (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid)
 WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-Synergy writes this policy through a Drizzle helper (`ownRowsPolicy` in `packages/platform/synergy/src/db/schema/policies.ts`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
+Synergy writes this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/platform/synergy/src/db/schema/policies.ts`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
 
 ## Tombstones hidden
 

@@ -20,6 +20,8 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-5-outbox/00-brief]]"
 ---
 
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `errorResponse`, `synergyErrorResponse` and `entityETag` are now `createErrorResponse`, `createSynergyErrorResponse` and `createEntityETag`; both entity handlers now take their headers from `createEntityHeaders(etag)` in `api/entity.ts`. The code below shows the names as they were when this lesson was written.
+
 # Synergy Lesson 5 Walkthrough — Outbox, Status and Versions
 
 Lesson 5 gave Synergy an outbox: every write now records its change events in the same transaction, for readers that will come later (notifications, search, push). It added a read-only role for those readers, two routes (`PATCH /api/synergy/entities/:id/status` and `GET /api/synergy/entities/:id/versions`), and on the way it changed the ETag to a hash of the response (D271) and made the version log start at version 1. Pratik typed the code ([sidekick#69](https://github.com/mehtapratik/sidekick/pull/69)).

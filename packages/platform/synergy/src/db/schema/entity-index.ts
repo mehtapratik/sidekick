@@ -8,12 +8,20 @@ import {
    uuid,
 } from 'drizzle-orm/pg-core';
 
-import { timestamps, tombstone, utcTimestamp } from '@sidekick/core/db/columns';
+import {
+   timestamps,
+   tombstone,
+   toUtcTimestamp,
+} from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
 import { ENTITY_STATUSES } from '../../contracts/entity';
-import { provenance, provenanceChecks, sqlList } from './columns';
-import { ownRowsPolicy } from './policies';
+import {
+   createInListCheck,
+   createProvenanceChecks,
+   provenance,
+} from './columns';
+import { createOwnRowsPolicy } from './policies';
 
 /**
  * One row per entity any provider owns: its identity, names, status and version counters.
@@ -41,7 +49,7 @@ export const entityIndex = pgTable(
       revision: integer('revision').notNull().default(0),
       // Moves on every content write, anchors included: the stale-write token.
       contentSeq: integer('content_seq').notNull().default(0),
-      editedAt: utcTimestamp('edited_at').notNull().defaultNow(),
+      editedAt: toUtcTimestamp('edited_at').notNull().defaultNow(),
       ...timestamps,
       ...provenance,
       ...tombstone,
@@ -50,13 +58,13 @@ export const entityIndex = pgTable(
       index('entity_index_user_id_status_idx').on(self.userId, self.status),
       check(
          'entity_index_status_check',
-         sql`${self.status} IN (${sqlList(ENTITY_STATUSES)})`,
+         createInListCheck(self.status, ENTITY_STATUSES),
       ),
       check(
          'entity_index_counters_check',
          sql`${self.version} > 0 AND ${self.revision} >= 0 AND ${self.contentSeq} >= 0`,
       ),
-      ...provenanceChecks('entity_index', self),
-      ownRowsPolicy('entity_index', self),
+      ...createProvenanceChecks('entity_index', self),
+      createOwnRowsPolicy('entity_index', self),
    ],
 );

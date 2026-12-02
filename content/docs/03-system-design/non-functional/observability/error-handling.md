@@ -35,7 +35,7 @@ Some failures should be swallowed:
 
 ## API Error Shape
 
-An error response's body is a stable code the client branches on and looks up words for, never words of its own ([[D201]]). Handlers build it with `errorResponse(code, status)` from `@sidekick/core/api` (Synergy lesson 4); a code may carry values the client needs, and invalid input answers 400 with one code and one issue per problem:
+An error response's body is a stable code the client branches on and looks up words for, never words of its own ([[D201]]). Handlers build it with `createErrorResponse(code, status)` from `@sidekick/core/api` (Synergy lesson 4); a code may carry values the client needs, and invalid input answers 400 with one code and one issue per problem:
 
 ```json
 { "code": "stale_content" }

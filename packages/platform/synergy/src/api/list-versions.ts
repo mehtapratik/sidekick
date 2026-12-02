@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { errorResponse, type ApiHandler } from '@sidekick/core/api';
+import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
@@ -32,7 +32,7 @@ export const listEntityVersions: ApiHandler<EntityRouteContext> =
    async function listEntityVersions({ tx, req, ctx }) {
       const { id } = await ctx.params;
       if (z.uuid().safeParse(id).error) {
-         return errorResponse(
+         return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
             HTTP_STATUS.NOT_FOUND,
          );
@@ -41,7 +41,7 @@ export const listEntityVersions: ApiHandler<EntityRouteContext> =
       const cursor = new URL(req.url).searchParams.get('cursor');
       const before = cursor === null ? undefined : decodeVersionCursor(cursor);
       if (cursor !== null && before === undefined) {
-         return errorResponse(
+         return createErrorResponse(
             SYNERGY_ERROR_CODE.INVALID_CURSOR,
             HTTP_STATUS.BAD_REQUEST,
          );
@@ -49,7 +49,7 @@ export const listEntityVersions: ApiHandler<EntityRouteContext> =
 
       const entity = await getEntity(tx, id, { includeDeleted: false });
       if (!entity) {
-         return errorResponse(
+         return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
             HTTP_STATUS.NOT_FOUND,
          );

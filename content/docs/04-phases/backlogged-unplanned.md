@@ -141,13 +141,13 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **What:** Let several people share one Sidekick workspace (Pratik's example: attorneys at a law firm sharing knowledge). Every table gets a `workspace_id`; policies become "member of this workspace", with a membership table and a role per member (viewer, editor); one user lock per workspace would queue everyone, so writes lock the rows they touch (a delete takes its index row `FOR UPDATE`, a link its target `FOR SHARE`, in a fixed order) and the cycle check runs at `SERIALIZABLE` with retries or keeps a workspace lock for reference creates; a data migration gives each existing user a personal workspace.
 
-**Why deferred:** Pratik asked during Synergy lesson 3 (2026-11-13). No PRD has it. What already helps: one RLS policy helper (`ownRowsPolicy`), the user in two helpers (`currentUserId`, the lock), the repository as the only path, and provenance separating who acted (`actor_id`) from whose data it is (`user_id`).
+**Why deferred:** Pratik asked during Synergy lesson 3 (2026-11-13). No PRD has it. What already helps: one RLS policy helper (`createOwnRowsPolicy`), the user in two helpers (`currentUserId`, the lock), the repository as the only path, and provenance separating who acted (`actor_id`) from whose data it is (`user_id`).
 
 **When to implement:** When users ask for it; it gets its own decision and phase first.
 
 ### B14 — A central ownership function for RLS policies
 
-**What:** Every policy calls one SQL function for its ownership check, `USING (app_owns_row(user_id) AND deleted_at IS NULL)`, so a single `CREATE OR REPLACE` changes ownership for every table. A TypeScript helper that writes each table's `pgPolicy` (`deleteModelPolicy(table, self, model)`, generalizing Synergy's `ownRowsPolicy`) was discussed alongside it.
+**What:** Every policy calls one SQL function for its ownership check, `USING (app_owns_row(user_id) AND deleted_at IS NULL)`, so a single `CREATE OR REPLACE` changes ownership for every table. A TypeScript helper that writes each table's `pgPolicy` (`deleteModelPolicy(table, self, model)`, generalizing Synergy's `createOwnRowsPolicy`) was discussed alongside it.
 
 **Why deferred:** [[D267]] (Synergy lesson 4, 2026-11-17). The check hasn't changed since Phase 1, the likely changes (sharing, workspaces, agents) differ per table, switching later costs the same, and a policy written out in its migration is easier to know. A procedure that writes policies from parameters was rejected outright: a rebuilt database would replay old migrations against its newest version. Core's catalog test is what catches a table missing its policy.
 
@@ -155,7 +155,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B15 — One style for every error response
 
-**What:** `withApiGuard`'s own errors are `{ error, code }` with an English `error` and an UPPER_CASE code (`FEATURE_DISABLED`), while every other error is `{ code }` in snake_case (`stale_content`, `validation_failed`). Core's codes also have no inventory like Synergy's `SYNERGY_ERROR_CODE`. Also discussed: an `HttpErrorStatus` type (statuses of 400 and above) so `errorResponse` can't be given a 200.
+**What:** `withApiGuard`'s own errors are `{ error, code }` with an English `error` and an UPPER_CASE code (`FEATURE_DISABLED`), while every other error is `{ code }` in snake_case (`stale_content`, `validation_failed`). Core's codes also have no inventory like Synergy's `SYNERGY_ERROR_CODE`. Also discussed: an `HttpErrorStatus` type (statuses of 400 and above) so `createErrorResponse` can't be given a 200.
 
 **Why deferred:** Raised in Synergy lesson 4 (2026-11-20). No client reads error codes yet, and changing the guard's codes changes a contract Phase 2 documented.
 

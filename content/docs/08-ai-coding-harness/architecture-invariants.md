@@ -3,9 +3,9 @@ publish: true
 id: harness.architecture-invariants
 title: Architecture Invariants
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-02
 kind: guidance
-version: 1.1.0
+version: 1.2.0
 tags:
    - ai-coding
    - architecture
@@ -22,6 +22,10 @@ Before changing code, use the relevant system-design note as the source of truth
 - [[03-system-design/non-functional/content/centralized-copy|Centralized copy]]
 - [[03-system-design/non-functional/nextjs/server-actions|Server actions]]
 - [[best-practices|Implementation checklist]]
+
+## Function names
+
+**D273** `rule` #naming #typescript: Every function name is a verb phrase (Pratik, 2026-12-02): `create*` builds a value (`createErrorResponse`, `createOwnRowCondition`), `to*` converts one shape into another (`toEntity`, `toUtcTimestamp`), and `is*`, `get*`, `list*`, `with*`, `require*` and `match*` keep their usual meaning. Use `add*` only when the function changes what you pass in. Names a framework fixes (`proxy`, `register`, `getStaticPaths`) are exempt. No lint rule enforces it: a rule cannot tell a noun from a verb without an allowlist that costs more than it saves.
 
 ## File names inside a package
 

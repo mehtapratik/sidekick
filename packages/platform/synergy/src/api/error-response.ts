@@ -1,4 +1,4 @@
-import { errorResponse } from '@sidekick/core/api';
+import { createErrorResponse } from '@sidekick/core/api';
 
 import { SYNERGY_ERROR_STATUS } from '../contracts';
 import { SynergyError } from '../repository/errors';
@@ -8,10 +8,10 @@ import { SynergyError } from '../repository/errors';
  * map. Anything else is rethrown, so withApiGuard rolls the transaction back
  * and answers 500.
  */
-export function synergyErrorResponse(error: unknown): Response {
+export function createSynergyErrorResponse(error: unknown): Response {
    if (!(error instanceof SynergyError)) {
       throw error;
    }
 
-   return errorResponse(error.code, SYNERGY_ERROR_STATUS[error.code]);
+   return createErrorResponse(error.code, SYNERGY_ERROR_STATUS[error.code]);
 }

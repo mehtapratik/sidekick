@@ -16,6 +16,8 @@ tags:
 status: completed
 ---
 
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `errorResponse` is now `createErrorResponse`. The code below shows the names as they were when this lesson was written.
+
 > **Lesson 5 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-4-sandbox-providers/00-brief|lesson 4]]. Next: [[04-phases/03-synergy/00-lessons/lesson-6-links/00-brief|lesson 6]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** the `outbox` table, written in the same transaction as every Synergy write, so a later reader (notifications, search indexing, push) never misses or invents an event. The entity writes from lessons 3 and 4 start writing their events. Also two small routes: `PATCH /entities/:id/status` (deprecate and back) and `GET /entities/:id/versions`.

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Entity } from '../contracts';
-import { entityETag } from './entity';
+import { createEntityETag } from './entity';
 
-describe('entityETag', () => {
+describe('createEntityETag', () => {
    const entity: Entity = {
       id: '0b5c1c0e-6f0e-4c0e-8a3e-4b3c2d1e0f9a',
       provider: 'sandbox-notes',
@@ -19,12 +19,12 @@ describe('entityETag', () => {
    };
 
    it('is the same for the same entity', () => {
-      expect(entityETag({ ...entity })).toBe(entityETag(entity));
+      expect(createEntityETag({ ...entity })).toBe(createEntityETag(entity));
    });
 
    it('changes when only the status changes', () => {
-      expect(entityETag({ ...entity, status: 'deprecated' })).not.toBe(
-         entityETag(entity),
+      expect(createEntityETag({ ...entity, status: 'deprecated' })).not.toBe(
+         createEntityETag(entity),
       );
    });
 });
