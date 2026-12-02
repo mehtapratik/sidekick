@@ -17,6 +17,8 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief]]"
 ---
 
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp` and `sqlList` are now `toUtcTimestamp` and `toSqlList`. The code below shows the names as they were when this lesson was written.
+
 These notes record what lesson 3 taught: the mental models, Pratik's questions and their answers, the surprises and the corrections. The steps to reproduce it are in [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/01-walkthrough|the walkthrough]].
 
 ## Mental models

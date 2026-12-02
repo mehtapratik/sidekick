@@ -3,7 +3,7 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-11-24
+updated: 2026-12-02
 kind: log
 version: 1.9.0
 tags:
@@ -16,6 +16,7 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-02 | [[D273]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every function name is a verb phrase: `create*` builds, `to*` converts, `add*` only for changing an argument; no lint rule (D273). |
 | 2026-11-24 | [[D271]] | [[03-system-design/functional-design/04-synergy/content-sequence\|Content Sequence]] | accepted | An entity response's ETag is a hash of the exact JSON it sends, so it changes whenever any field does; `content_seq` stays the stale-write token (D271). |
 | 2026-11-20 | [[D270]] | [[03-system-design/non-functional/api/public-api-only\|Public API Only]] | deferred | The API stays inside `apps/app`; a separate `apps/api` deployment is revisited at Phase 9 (D270). |
 | 2026-11-19 | [[D268]] | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | A handler's response of 400 or above rolls back its transaction, the same as a throw; only a response below 400 commits (D268). |

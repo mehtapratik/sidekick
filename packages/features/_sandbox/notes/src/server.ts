@@ -4,17 +4,17 @@ import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
-   errorResponse,
+   createErrorResponse,
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
+   createSynergyErrorResponse,
    identifyActor,
    registerEntity,
    saveEntityContent,
-   synergyErrorResponse,
 } from '@sidekick/synergy/server';
 
 import {
@@ -99,7 +99,10 @@ export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
    const { id } = await ctx.params;
 
    if (z.uuid().safeParse(id).error) {
-      return errorResponse(SYNERGY_ERROR_CODE.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+      return createErrorResponse(
+         SYNERGY_ERROR_CODE.NOT_FOUND,
+         HTTP_STATUS.NOT_FOUND,
+      );
    }
 
    const parsed = await parseRequestBody(req, saveNoteRequestSchema);
@@ -123,7 +126,7 @@ export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
 
       updatedContentSeq = entity.contentSeq;
    } catch (error) {
-      return synergyErrorResponse(error);
+      return createSynergyErrorResponse(error);
    }
 
    const [timestamps] = await tx
@@ -142,7 +145,10 @@ export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
    // The entity is live but the note isn't: answer not found, and the
    // rollback (D268) undoes the entity's bump
    if (!timestamps) {
-      return errorResponse(SYNERGY_ERROR_CODE.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+      return createErrorResponse(
+         SYNERGY_ERROR_CODE.NOT_FOUND,
+         HTTP_STATUS.NOT_FOUND,
+      );
    }
 
    return Response.json(

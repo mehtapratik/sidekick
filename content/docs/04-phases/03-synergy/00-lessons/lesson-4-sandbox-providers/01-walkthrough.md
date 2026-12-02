@@ -20,6 +20,8 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-4-sandbox-providers/00-brief]]"
 ---
 
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `errorResponse` and `synergyErrorResponse` are now `toUtcTimestamp`, `createErrorResponse` and `createSynergyErrorResponse`. The code below shows the names as they were when this lesson was written.
+
 # Synergy Lesson 4 Walkthrough — Sandbox Providers and the First Routes
 
 This walkthrough lets you repeat lesson 4 from the page alone and end up where [sidekick#64](https://github.com/mehtapratik/sidekick/pull/64) ended: two sandbox feature packages with their own tables and routes, Synergy's first route with an ETag and 304, write transactions that take the user lock first, one way to validate input and one way to answer errors, an error response that rolls back (D268), and tests that prove all of it. Every step gives the file, the exact code, the commands, and what you should see; a short **What** and **How** follow.

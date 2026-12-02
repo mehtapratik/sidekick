@@ -73,7 +73,7 @@ The guard's own 401 and 403s are decided before the handler runs and write nothi
 
 ## Errors
 
-Handlers build their own error responses with core's helpers: `errorResponse(code, status)` sends `{ code }` and nothing else, statuses are named with `HTTP_STATUS` (`@sidekick/core/http`, safe in the browser), and `parseRequestBody(req, schema)` returns the typed body or a ready 400 `validation_failed` ([[03-system-design/non-functional/runtime-validations|Runtime validations]]). The guard's own errors below predate this and still carry an English `error` field next to the code.
+Handlers build their own error responses with core's helpers: `createErrorResponse(code, status)` sends `{ code }` and nothing else, statuses are named with `HTTP_STATUS` (`@sidekick/core/http`, safe in the browser), and `parseRequestBody(req, schema)` returns the typed body or a ready 400 `validation_failed` ([[03-system-design/non-functional/runtime-validations|Runtime validations]]). The guard's own errors below predate this and still carry an English `error` field next to the code.
 
 Every guard error is `{ error, code }` ([[error-handling]]):
 

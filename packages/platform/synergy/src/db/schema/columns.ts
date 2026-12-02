@@ -14,8 +14,19 @@ import {
  * Renders our own constants as a SQL list: 'a', 'b'. sql.raw pastes text
  * unescaped, so never pass it anything a user typed.
  */
-export function sqlList(values: readonly string[]): SQL {
+export function toSqlList(values: readonly string[]): SQL {
    return sql.raw(values.map((value) => `'${value}'`).join(', '));
+}
+
+/**
+ * Builds a CHECK condition: the column's value must be one of the listed
+ * constants. Same warning as toSqlList: never pass it user input.
+ */
+export function createInListCheck(
+   column: AnyPgColumn,
+   values: readonly string[],
+): SQL {
+   return sql`${column} IN (${toSqlList(values)})`;
 }
 
 /** The kinds of actor that can write a row. Keys only (D201). */
@@ -30,16 +41,16 @@ export const provenance = {
 
 /**
  * The database's half of the provenance contract. Call it in each table's
- * third pgTable argument: ...provenanceChecks('entity_index', self)
+ * third pgTable argument: ...createProvenanceChecks('entity_index', self)
  */
-export function provenanceChecks(
+export function createProvenanceChecks(
    table: string,
    self: { actorKind: AnyPgColumn; actorId: AnyPgColumn },
 ): [CheckBuilder, CheckBuilder] {
    return [
       check(
          `${table}_actor_kind_check`,
-         sql`${self.actorKind} IN (${sqlList(ACTOR_KINDS)})`,
+         createInListCheck(self.actorKind, ACTOR_KINDS),
       ),
       check(
          `${table}_actor_id_check`,

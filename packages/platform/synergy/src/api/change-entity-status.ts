@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import {
-   errorResponse,
+   createErrorResponse,
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
@@ -11,8 +11,13 @@ import { setEntityStatusRequestSchema } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import { setEntityStatus } from '../repository/entities';
 import { identifyActor } from './actor';
-import { entityETag, toEntity, type EntityRouteContext } from './entity';
-import { synergyErrorResponse } from './error-response';
+import {
+   createEntityETag,
+   createEntityHeaders,
+   toEntity,
+   type EntityRouteContext,
+} from './entity';
+import { createSynergyErrorResponse } from './error-response';
 
 /**
  * `PATCH /api/synergy/entities/:id/status` with `{ "status": "deprecated" }`
@@ -24,7 +29,7 @@ export const changeEntityStatus: ApiHandler<EntityRouteContext> =
    async function changeEntityStatus({ tx, req, ctx, caller }) {
       const { id } = await ctx.params;
       if (z.uuid().safeParse(id).error) {
-         return errorResponse(
+         return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
             HTTP_STATUS.NOT_FOUND,
          );
@@ -44,12 +49,9 @@ export const changeEntityStatus: ApiHandler<EntityRouteContext> =
          const entity = toEntity(row);
 
          return Response.json(entity, {
-            headers: {
-               'ETag': entityETag(entity),
-               'Cache-Control': 'private, no-cache',
-            },
+            headers: createEntityHeaders(createEntityETag(entity)),
          });
       } catch (error) {
-         return synergyErrorResponse(error);
+         return createSynergyErrorResponse(error);
       }
    };

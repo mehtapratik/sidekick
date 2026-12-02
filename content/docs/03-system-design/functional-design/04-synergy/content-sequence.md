@@ -30,7 +30,7 @@ The entity index gets a third counter, **`content_seq`**, that goes up on every 
 
 HTTP requires an ETag to stand for the whole response (RFC 9110). Lesson 4's `ETag: "<content_seq>"` didn't: after a status change, a client's `If-None-Match` got 304 and kept a stale status (Pratik, 2026-11-24, Synergy lesson 5).
 
-- `entityETag(entity)` in Synergy's `api/entity.ts` hashes the response body `toEntity` builds, and the handler sends that same object, so the ETag and the body can't disagree. `GET /entities/:id` and `PATCH /entities/:id/status` both send it.
+- `createEntityETag(entity)` in Synergy's `api/entity.ts` hashes the response body `toEntity` builds, and the handler sends that same object, so the ETag and the body can't disagree. `GET /entities/:id` and `PATCH /entities/:id/status` both send it.
 - `content_seq` keeps its own job, the stale-write token: a hash moves on metadata changes too (a rename, a status change, a tag), so a save checked against it would get false 409s.
 - **Rejected:** `"<content_seq>.<updated_at>"`, because JavaScript's `Date` keeps milliseconds and `now()` is the transaction's start, so two writes in one millisecond that leave `content_seq` alone (deprecate, then reactivate) share an ETag; a `meta_seq` counter, correct but one more column every metadata write must remember.
 - Overrides the ETag part of the PRD's [[D177]] and of the spec's Contracts, which put `content_seq` in the ETag.

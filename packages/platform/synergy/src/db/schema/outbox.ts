@@ -12,11 +12,15 @@ import {
    uuid,
 } from 'drizzle-orm/pg-core';
 
-import { utcTimestamp } from '@sidekick/core/db/columns';
+import { toUtcTimestamp } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
-import { provenance, provenanceChecks, sqlList } from './columns';
-import { ownRow } from './policies';
+import {
+   createInListCheck,
+   createProvenanceChecks,
+   provenance,
+} from './columns';
+import { createOwnRowCondition } from './policies';
 
 /**
  * Every kind of event Synergy writes. Keys only (D201). Each lesson adds the
@@ -69,20 +73,20 @@ export const outbox = pgTable(
       // must outlive its subject (an entity erased).
       subjectId: uuid('subject_id').notNull(),
       payload: jsonb('payload').notNull().default({}),
-      createdAt: utcTimestamp('created_at').notNull().defaultNow(),
+      createdAt: toUtcTimestamp('created_at').notNull().defaultNow(),
       ...provenance,
    },
    (self) => [
       index('outbox_xact_id_id_idx').on(self.xactId, self.id),
       check(
          'outbox_kind_check',
-         sql`${self.kind} IN (${sqlList(OUTBOX_EVENT_KINDS)})`,
+         createInListCheck(self.kind, OUTBOX_EVENT_KINDS),
       ),
-      ...provenanceChecks('outbox', self),
+      ...createProvenanceChecks('outbox', self),
       // Insert only: app_runtime writes its own user's events and reads none.
       pgPolicy('outbox_insert_own_rows', {
          for: 'insert',
-         withCheck: ownRow(self),
+         withCheck: createOwnRowCondition(self),
       }),
       // Readers work across users: outbox_reader sees every row.
       pgPolicy('outbox_reader_reads_every_row', {
