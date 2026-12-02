@@ -7,7 +7,7 @@ import {
    RELATION_KINDS,
    RELATION_TYPE_STATUSES,
 } from '../../contracts/relation-type';
-import { sqlList } from './columns';
+import { createInListCheck, toSqlList } from './columns';
 
 /**
  * The vocabulary every link's type points at. Keys only (D201): the words
@@ -37,12 +37,12 @@ export const relationTypes = pgTable(
    (self) => [
       check(
          'relation_types_kind_check',
-         sql`${self.kind} IN (${sqlList(RELATION_KINDS)})`,
+         createInListCheck(self.kind, RELATION_KINDS),
       ),
       check(
          'relation_types_status_check',
          sql`${self.status} IN 
-        (${sqlList(RELATION_TYPE_STATUSES)})`,
+        (${toSqlList(RELATION_TYPE_STATUSES)})`,
       ),
       // Every user reads the same rows. No write policy: with RLS on, no
       // policy means no write, and the migration revokes the grants as well.

@@ -7,10 +7,10 @@ import {
    uuid,
 } from 'drizzle-orm/pg-core';
 
-import { utcTimestamp } from '@sidekick/core/db/columns';
+import { toUtcTimestamp } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
-import { ownRowsPolicy } from './policies';
+import { createOwnRowsPolicy } from './policies';
 
 /**
  * One row per create that came with an Idempotency-Key: what the client sent
@@ -34,10 +34,10 @@ export const idempotencyKeys = pgTable(
       requestHash: text('request_hash').notNull(),
       responseStatus: integer('response_status').notNull(),
       responseBody: jsonb('response_body').notNull(),
-      createdAt: utcTimestamp('created_at').notNull().defaultNow(),
+      createdAt: toUtcTimestamp('created_at').notNull().defaultNow(),
    },
    (self) => [
       primaryKey({ columns: [self.userId, self.key] }),
-      ownRowsPolicy('idempotency_keys', self),
+      createOwnRowsPolicy('idempotency_keys', self),
    ],
 );

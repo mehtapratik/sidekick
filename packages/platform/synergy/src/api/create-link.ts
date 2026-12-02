@@ -1,5 +1,5 @@
 import {
-   errorResponse,
+   createErrorResponse,
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
@@ -15,7 +15,7 @@ import {
 } from '../repository/idempotency';
 import { createRelationship } from '../repository/relationships';
 import { identifyActor } from './actor';
-import { synergyErrorResponse } from './error-response';
+import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
 import { toLink } from './link';
 
@@ -57,7 +57,7 @@ export function createLink(linkableTypes: LinkableTypes): ApiHandler<unknown> {
          if (storedResponse) {
             // Request hash of cached response is different than current request's hash
             if (storedResponse.requestHash !== requestHash) {
-               return errorResponse(
+               return createErrorResponse(
                   SYNERGY_ERROR_CODE.IDEMPOTENCY_KEY_REUSED,
                   HTTP_STATUS.UNPROCESSABLE_CONTENT,
                );
@@ -96,7 +96,7 @@ export function createLink(linkableTypes: LinkableTypes): ApiHandler<unknown> {
 
          return Response.json(link, { status: HTTP_STATUS.CREATED });
       } catch (error) {
-         return synergyErrorResponse(error);
+         return createSynergyErrorResponse(error);
       }
    };
 }

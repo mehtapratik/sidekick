@@ -12,9 +12,9 @@ import {
 import { timestamps, tombstone } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
-import { provenance, provenanceChecks } from './columns';
+import { createProvenanceChecks, provenance } from './columns';
 import { entityIndex } from './entity-index';
-import { ownRowsPolicy } from './policies';
+import { createOwnRowsPolicy } from './policies';
 import { relationTypes } from './relation-types';
 
 /**
@@ -81,7 +81,7 @@ export const relationships = pgTable(
          'relationships_live_check',
          sql`${self.deletedAt} IS NOT NULL OR ${self.attached} OR ${self.mentioned}`,
       ),
-      ...provenanceChecks('relationships', self),
-      ownRowsPolicy('relationships', self),
+      ...createProvenanceChecks('relationships', self),
+      createOwnRowsPolicy('relationships', self),
    ],
 );

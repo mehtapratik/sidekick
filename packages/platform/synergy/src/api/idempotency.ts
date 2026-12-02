@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { errorResponse } from '@sidekick/core/api';
+import { createErrorResponse } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
@@ -40,7 +40,7 @@ export function readIdempotencyKey(req: Request): IdempotencyKeyResult {
    if (key.length === 0 || key.length > IDEMPOTENCY_KEY_MAX_LENGTH) {
       return {
          ok: false,
-         response: errorResponse(
+         response: createErrorResponse(
             SYNERGY_ERROR_CODE.INVALID_IDEMPOTENCY_KEY,
             HTTP_STATUS.BAD_REQUEST,
          ),
