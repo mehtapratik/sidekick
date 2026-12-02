@@ -27,7 +27,7 @@ const GET = withApiGuard(listRelationTypesHandler);
 async function list(): Promise<RelationType[]> {
    const response = await GET(
       new Request('http://localhost/api/synergy/relation-types'),
-      undefined as never,
+      undefined,
    );
    expect(response.status).toBe(200);
    return relationTypeSchema.array().parse(await response.json());

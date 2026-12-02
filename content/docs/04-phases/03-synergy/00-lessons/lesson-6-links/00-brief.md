@@ -5,7 +5,7 @@ title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
 updated: 2026-12-01
 kind: plan
-version: 1.4.0
+version: 1.5.0
 tags:
    - plan
    - phase-3
@@ -122,7 +122,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 **Gotchas for later segments:**
 
 - Any later migration that changes a `relation_types` row (say, deprecating a type) must run `ALTER TABLE relation_types NO FORCE ROW LEVEL SECURITY` first and `FORCE` again after, or it runs as a role that bypasses RLS.
-- `ApiHandler<Ctx>` needs its type parameter; a handler with no second argument uses `never`.
+- `ApiHandler<Ctx>` needs its type parameter; a handler with no second argument uses `unknown` (not `never`: Next calls every route with `{ params }`, and a `never` context fails `next build`; segment 1 got this wrong and segment 4 fixed it).
 - The repo's TypeScript `lib` has no `toSorted`; use `.sort()` on a copy.
 - A route file must be named exactly `route.ts`, and a test file `*.test.ts`, or lint and Vitest skip it.
 - The coach's tool cannot write into the repo before Pratik agrees to the code, so the coach checks each file after Pratik types it.
@@ -289,7 +289,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo typecheck lint test --filter=@sidekick/synergy --output-logs=errors-only`: passes.
 - `pnpm test:integration --output-logs=errors-only`: passes, with the new `create-link` tests.
 
-**Handover (in progress; the segment is not finished: resume at step 3 below):**
+**Handover:**
 
 **Built so far** on branch `feat/synergy/links`:
 
@@ -314,27 +314,23 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - Segment 7 added (below).
 - `db:generate` asks an interactive question for a rename, and Turbo does not pass the keyboard to the prompt, so arrow keys print characters. Run `drizzle-kit` directly from `packages/platform/synergy`: `pnpm exec dotenv -e ../../../.env.local -- drizzle-kit generate --name=<name>`, and choose `~ cited › attached rename column`-style options with the arrow keys. A migration that needs no prompt still works through `pnpm db:generate --filter=@sidekick/synergy -- --name=<name>`.
 
-**Built since the first interim note** (second session, 2026-12-01; uncommitted until Pratik commits):
+**Built since the first interim note** (sessions of 2026-12-01 and 2026-12-02; commits: `bacb262` and the segment 4 closing commit; see `git log`):
 
 - `db/schema/idempotency-keys.ts` and migration `0016_idempotency_keys.sql` (own-rows RLS policy; hand-written `FORCE ROW LEVEL SECURITY`; no soft-delete triggers); `idempotency_keys: 'hard delete'` in core's catalog test. Columns: `user_id`, `key`, `request_hash`, `response_status`, `response_body`, `created_at`; primary key `(user_id, key)`. No `updated_at` or provenance: written once, holds no user content. Dev is migrated through `0016`.
 - `repository/idempotency.ts`: `findStoredResponse(tx, key)` and `saveStoredResponse` (under `withUserLock`; `userId` from `currentUserId`).
-- `contracts/errors.ts`: `cycle` 409, `locked` 403, `deprecated_vocabulary` 422, `idempotency_key_reused` 422.
-- `contracts/link.ts`: `createLinkRequestSchema` (`id`, `fromId`, `toId`, optional `type` and `label`, label 1 to 500 characters), `linkSchema`, `Link`; exported from `contracts/index.ts`.
-- `repository/relationships.ts`: `RelationshipRow`, private `requireLiveEnd` and `requireLiveEnds`, `CreateRelationshipPayload`, `createRelationship` (Pratik's version; order: ends, type, cycle, insert with `attached = true`, `relationship.created`). Checked against the whole create-link test in a scratch worktree: 14 cases pass.
-- `api/link.ts`: `toLink(row)`.
+- `contracts/errors.ts`: `cycle` 409, `locked` 403, `deprecated_vocabulary` 422, `idempotency_key_reused` 422, and a fifth, `invalid_idempotency_key` 400 (an empty or over-255-character header).
+- `contracts/link.ts`: `createLinkRequestSchema` (`id`, `fromId`, `toId`, optional `type` and `label`; label 1 to 500 characters), `linkSchema`, `Link`; exported from `contracts/index.ts`.
+- `repository/relationships.ts`: `RelationshipRow`, private `requireLiveEnd` and `requireLiveEnds`, `CreateRelationshipPayload`, `createRelationship` (Pratik's version; order: type, then both ends, then the cycle query for a reference type only, then the insert with `attached = true`, then `relationship.created`).
+- `api/link.ts` (`toLink`), `api/idempotency.ts` (`readIdempotencyKey`, `hashRequest`: SHA-256, base64url, of `JSON.stringify(parsed.data)`), `api/create-link.ts` (`createLink(linkableTypes)` returns the handler), exported from `src/server.ts`.
+- `apps/app/src/app/api/synergy/links/route.ts` (`withApiGuard(createLink(LINKABLE_TYPES), { lockUser: true })`, the map from `@sidekick/features-registry/server`), and `"@sidekick/features-registry": "workspace:*"` in `apps/app/package.json` (lockfile changed).
+- `tests/integration/create-link.test.ts`: 14 cases (see Decisions).
+- **Fix to segment 1:** `listRelationTypesHandler` was typed `ApiHandler<never>`, which failed `next build` ("`{ params }` is not assignable to `never`"); typecheck, lint and tests did not catch it because segment 1's verify list had no build. It is now `ApiHandler<unknown>`, and `relation-types.test.ts` passes `undefined` again.
 
-**Departures since:** type is checked before the ends ("Pratik's order": the vocabulary is global, so nothing private leaks); `requireLiveEnds` helper; `repository/` imports `decideLinkState` from `api/link-state.ts` (candidate: move it to `registration/` at close-out); the cycle query runs only for a reference type.
+**Departures since:** type is checked before the ends (the vocabulary is global, so nothing private leaks); a `requireLiveEnds` helper; `repository/` imports `decideLinkState` from `api/link-state.ts` (candidate: move it to `registration/`); the cycle query runs only for a reference type; the fifth error code above; `createLink` is a function that returns the handler, so the app passes in the registry's map.
 
-**Remaining steps** (resume at 6b; the coach has the checked code for 6b to 8 in the scratch worktree and hands it over one piece at a time):
+**Test counts** (integration; before, then after): core 39, then 41 (the catalog test adds two checks for `idempotency_keys`); synergy 44, then 58 (14 create-link cases); sandbox-notes 6 and sandbox-tasks 6, unchanged. `pnpm turbo typecheck lint test build --force` (35 tasks) and `pnpm prettier:check` pass.
 
-1. **6b:** error code `invalid_idempotency_key` (400) in `contracts/errors.ts`, and `api/idempotency.ts` (`readIdempotencyKey`: header `Idempotency-Key`, 1 to 255 characters, none means no key; `hashRequest`: SHA-256 of `JSON.stringify(parsed.data)`).
-2. **6c:** `api/create-link.ts`: `createLink(linkableTypes)` returns the handler: parse body, read key, replay or 422 `idempotency_key_reused`, `createRelationship` with `getEnabledFeatures(tx)` and `identifyActor(caller)`, store the 201, answer 201; type defaults to `untyped`. `synergyErrorResponse` for Synergy errors.
-3. **6d:** export `createLink` from `src/server.ts`.
-4. **7:** route `apps/app/src/app/api/synergy/links/route.ts` (`withApiGuard(createLink(LINKABLE_TYPES), { lockUser: true })`) and `"@sidekick/features-registry": "workspace:*"` in `apps/app/package.json`, then `pnpm install --prefer-offline`.
-5. **8:** `tests/integration/create-link.test.ts` (14 cases: link with label and type and snapshot; untyped default; key replay with one row and one event; key reused with another body is 422; empty or oversized key is 400; reference cycle across two types is 409; association back along a reference and an association loop are created; self reference is 409; deprecated type is 422 (set through the admin client and restored in `finally`, on `inspired-by`); unknown type is 404; `locked` on either end is 403; another user's, missing and deleted entity are 404; invalid body is 400; a repeated id without a key answers 500, which segment 7 fixes).
-6. Verify (below), commit, push, then write the final handover.
-
-**Expected test counts after step 8:** core 41, synergy 58, sandbox-notes 6, sandbox-tasks 6.
+The 14 create-link cases: link with label and type and snapshot; untyped default; key replay with one row and one event; key reused with another body is 422; empty or oversized key is 400; reference cycle across two types is 409; association back along a reference and an association loop are created; self reference is 409; deprecated type is 422 (set through the admin client and restored in `finally`, on `inspired-by`); unknown type is 404; `locked` on either end is 403; another user's, missing and deleted entity are 404; invalid body is 400; a repeated id without a key answers 500 (**segment 7 edits this case**).
 
 **Decision added in segment 4 (Pratik, 2026-12-01): idempotency rules, D272** (to write at close-out): every create is repeat-safe (client `id` first, `Idempotency-Key` for creates without one); an update states the end state, never the step, and a repeat that changes nothing writes nothing; a repeated delete of an own tombstone answers 200 with no new event (changes segment 5: `not_found` only for a missing or foreign id); a query changes nothing; side effects outside the database come from the outbox and each outbox reader tolerates a repeat; every mutation's test runs it twice. A retried content save answers `stale_content`, which the client treats as "re-read".
 
@@ -348,15 +344,20 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - Should two different reference types in a loop be refused? They already are: the walk looks at `kind = reference`, not at the type.
 - Can the `cited` name be changed? Yes: done, see "Built so far".
 - Should the repeated-id fix come before lesson 7? Yes: segment 7, so the one code PR closes it.
+- Is idempotency only for creates? State, yes (`PATCH` with absolute values and `DELETE` end in the same state); but a retried update repeats its side effects (outbox event, `updated_at`, a version bump) and a retried delete answers `not_found` instead of success. Rules recorded as D272 (see below).
+- Why not cap the key at 36 characters, a UUID's length? Length and format are different rules: 36 refuses a ULID and still accepts 36 characters of garbage. The 255 cap stops abuse only; keys stay any string up to 255 (the common convention for an API other callers learn). A UUID-only contract is a three-line change if Pratik wants it later.
+- Why does the cycle query run only for a reference type? It is a recursive walk; an association's answer is thrown away, so the `&&` order keeps it from running.
 
 **Process:** Pratik's first cycle-check had four faults, found by running it against a planted graph in the scratch worktree: `deletedAt` for `deleted_at`, `firstRow[0]` for `firstRow?.forms_cycle` (always false), no join to `relation_types` (associations walked), and no self-link rule. The second version matched.
+
+**Process (second half):** the coach checked every file in a scratch worktree before handing it over, and diffed Pratik's typed files against the checked copies. Faults caught: `tx.user.id` instead of `currentUserId`; an import of Synergy's own `server.ts` and of its own package name from inside `repository/` (a cycle once `server.ts` exports `createLink`); the cycle query running for every type; `LINKABLE_TYPES` imported from one sandbox package (an array) instead of the registry (the map) and the route in `api/links` instead of `api/synergy/links`. `pnpm turbo ... build` found segment 1's `ApiHandler<never>`: **every segment's Verify now includes `build`** (`pnpm turbo typecheck lint test build --force`).
 
 **Open items for the close-out:**
 
 - Rename `cited` to `attached` in the docs: PRD relationships, foundations, `spec.md`, tickets 04 and 11, the Synergy overview (event list, link lifetime), `anchors-survey`, `capture-external-content`, `mentions-and-link-lifetime`, the glossary page `mention`, the phase plan, lessons 5 notes and 9 brief, and `_assets_/images/synergy-tables.svg`. A glossary entry for `attached` (and a line saying `cites` is a relation type).
 - Add "never regenerate or squash migration history" to the migration doc.
 - Record in `backlogged-unplanned` whatever segment 7 leaves (pruning of `idempotency_keys` waits for the first pruning job).
-- Update this brief's frontmatter version and the plan's lesson 6 line for segment 7.
+- Update the plan's lesson 6 line for segment 7.
 - Write D272 (idempotency rules) and extend `03-system-design/non-functional/api/idempotent-api.md`, `best-practices.md` D9 and the agent guide's line; update the overview's `DELETE /links/:id` errors (a repeated delete is success, not `not_found`).
 - Candidates: move `decideLinkState` into `registration/`; a lint rule that bans importing `server.ts` from inside Synergy; add `invalid_idempotency_key` to the overview's error list.
 
@@ -365,19 +366,19 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 5, `PATCH` and `DELETE`.
 
-**Goal:** a link's label, type and `cited` change in place, a retype is checked like a create, and a delete leaves a tombstone.
+**Goal:** a link's label, type and `attached` change in place, a retype is checked like a create, and a delete leaves a tombstone.
 
 **Steps:**
 
-1. In `packages/platform/synergy/src/repository/relationships.ts`, `updateRelationship` inside `withUserLock`: a new type must be active; a new reference type runs the cycle check; association to reference moves the snapshot to the target's current version and revision; `cited` false with `mentioned` false tombstones the link. Events: `relationship_updated` (label or type), `relationship_cited`, `relationship_uncited`, `relationship_deleted`.
-2. `deleteRelationship` in the same file: tombstone with a new `deletion_batch_id`, `relationship_deleted`.
+1. In `packages/platform/synergy/src/repository/relationships.ts`, `updateRelationship` inside `withUserLock`: a new type must be active; a new reference type runs the cycle check; association to reference moves the snapshot to the target's current version and revision; `attached` false with `mentioned` false tombstones the link. Events: `relationship.updated` (label or type), `relationship.attached`, `relationship.detached`, `relationship.deleted`.
+2. `deleteRelationship` in the same file: tombstone with a new `deletion_batch_id`, `relationship.deleted`.
 3. Handlers `packages/platform/synergy/src/api/update-link.ts` and `packages/platform/synergy/src/api/delete-link.ts`, exported from `src/server.ts`; the update request schema goes in `src/contracts/link.ts`.
 4. Route `apps/app/src/app/api/synergy/links/[id]/route.ts`: `PATCH` and `DELETE`, both `{ lockUser: true }`.
-5. Tests `packages/platform/synergy/tests/integration/update-link.test.ts` and `delete-link.test.ts`: retyping `violates` to `exception-to` keeps the id and moves the snapshot to the target's current version; the same retype is `cycle` when the reference would close a loop; a deprecated new type is refused; uncite of a cited-only link tombstones it; delete tombstones and records the event; another user's link is `not_found`.
+5. Tests `packages/platform/synergy/tests/integration/update-link.test.ts` and `delete-link.test.ts`: retyping `violates` to `exception-to` keeps the id and moves the snapshot to the target's current version; the same retype is `cycle` when the reference would close a loop; a deprecated new type is refused; detaching an attached-only link tombstones it; delete tombstones and records the event; **a repeated delete of the same link answers 200 with no second event (D272)**; another user's link is `not_found`.
 
 **Verify:**
 
-- `pnpm turbo typecheck lint test --filter=@sidekick/synergy --output-logs=errors-only`: passes.
+- `pnpm turbo typecheck lint test build --force --output-logs=errors-only`: passes (`build` runs `next build`, which typechecks the routes).
 - `pnpm test:integration --output-logs=errors-only`: passes, with the new tests.
 
 **Handover:**

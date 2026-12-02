@@ -256,6 +256,9 @@ importers:
       '@sidekick/core':
         specifier: workspace:*
         version: link:../../packages/foundation/core
+      '@sidekick/features-registry':
+        specifier: workspace:*
+        version: link:../../packages/features-registry
       '@sidekick/sandbox-notes':
         specifier: workspace:*
         version: link:../../packages/features/_sandbox/notes

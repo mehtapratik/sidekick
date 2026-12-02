@@ -29,3 +29,4 @@ export {
    type LinkableTypes,
 } from './registration/linkable-type';
 export { decideLinkState, type LinkTarget } from './api/link-state';
+export { createLink } from './api/create-link';

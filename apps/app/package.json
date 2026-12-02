@@ -17,6 +17,7 @@
       "@mantine/notifications": "^9.8.1",
       "@sidekick/copy": "workspace:*",
       "@sidekick/core": "workspace:*",
+      "@sidekick/features-registry": "workspace:*",
       "@sidekick/sandbox-notes": "workspace:*",
       "@sidekick/sandbox-tasks": "workspace:*",
       "@sidekick/synergy": "workspace:*",

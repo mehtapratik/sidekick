@@ -12,6 +12,7 @@ export const SYNERGY_ERROR_CODE = Object.freeze({
    LOCKED: 'locked',
    DEPRECATED_VOCABULARY: 'deprecated_vocabulary',
    IDEMPOTENCY_KEY_REUSED: 'idempotency_key_reused',
+   INVALID_IDEMPOTENCY_KEY: 'invalid_idempotency_key',
 });
 
 /** One of Synergy's error codes */
@@ -34,4 +35,5 @@ export const SYNERGY_ERROR_STATUS: Readonly<
       HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.IDEMPOTENCY_KEY_REUSED]:
       HTTP_STATUS.UNPROCESSABLE_CONTENT,
+   [SYNERGY_ERROR_CODE.INVALID_IDEMPOTENCY_KEY]: HTTP_STATUS.BAD_REQUEST,
 };

@@ -16,7 +16,7 @@ export function toRelationType(row: RelationTypeRow): RelationType {
  * included. The table is small and the same for every user, so there is
  * no paging.
  */
-export const listRelationTypesHandler: ApiHandler<never> =
+export const listRelationTypesHandler: ApiHandler<unknown> =
    async function listRelationTypesHandler({ tx }) {
       const rows = await listRelationTypes(tx);
       const body: RelationType[] = rows.map(toRelationType);
