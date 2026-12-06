@@ -1,6 +1,7 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { requireRow } from '../db';
 import {
    logEvent,
    toLoggedError,
@@ -60,7 +61,7 @@ describe('logEvent', () => {
          logEvent(mockEvent);
 
          expect(consoleSpy).toHaveBeenCalledOnce();
-         const [line] = consoleSpy.mock.calls[0];
+         const [line] = requireRow(consoleSpy.mock.calls);
          expect(line).not.toContain('\n');
          expect(JSON.parse(line)).toEqual(mockEvent);
       },
@@ -76,7 +77,7 @@ describe('logEvent', () => {
          error: { name: 'Error', message: 'first line\nsecond line' },
       });
 
-      expect(consoleErrorSpy.mock.calls[0][0]).not.toContain('\n');
+      expect(requireRow(consoleErrorSpy.mock.calls)[0]).not.toContain('\n');
    });
 });
 

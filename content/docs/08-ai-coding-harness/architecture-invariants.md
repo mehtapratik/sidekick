@@ -3,9 +3,9 @@ publish: true
 id: harness.architecture-invariants
 title: Architecture Invariants
 created: 2026-09-19
-updated: 2026-12-02
+updated: 2026-12-06
 kind: guidance
-version: 1.2.0
+version: 1.3.0
 tags:
    - ai-coding
    - architecture
@@ -26,6 +26,10 @@ Before changing code, use the relevant system-design note as the source of truth
 ## Function names
 
 **D273** `rule` #naming #typescript: Every function name is a verb phrase (Pratik, 2026-12-02): `create*` builds a value (`createErrorResponse`, `createOwnRowCondition`), `to*` converts one shape into another (`toEntity`, `toUtcTimestamp`), and `is*`, `get*`, `list*`, `with*`, `require*` and `match*` keep their usual meaning. Use `add*` only when the function changes what you pass in. Names a framework fixes (`proxy`, `register`, `getStaticPaths`) are exempt. No lint rule enforces it: a rule cannot tell a noun from a verb without an allowlist that costs more than it saves.
+
+## Indexed access
+
+**D274** `rule` #typescript #database: `noUncheckedIndexedAccess` is on in `tsconfig.base.json` (Pratik, 2026-12-06), so `rows[0]`, `const [row] = …` and `array[i]` have type `T | undefined`. When a query must return a row (an `insert`, `update` or `delete` with `.returning()`, or a `select` the code just proved exists), wrap the result in `requireRow` from `@sidekick/core/db`: `const row = requireRow(await tx.insert(…).returning())`. It returns the first row or throws. When a missing row is a normal answer (`getEntity`), keep `const [row] = …` and handle `undefined`. Do not silence the type with `!` or `as`.
 
 ## File names inside a package
 

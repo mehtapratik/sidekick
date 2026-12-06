@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import type { ExplicitEntityStatus } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
@@ -38,18 +38,20 @@ export const registerEntity = withUserLock(
       tx,
       payload: RegisterEntityPayload,
    ): Promise<EntityIndexRow> {
-      const [entity] = await tx
-         .insert(entityIndex)
-         .values({
-            id: payload.id,
-            provider: payload.provider,
-            type: payload.type,
-            displayName: payload.displayName,
-            title: payload.title,
-            ...toActorColumns(payload.actor),
-            userId: currentUserId,
-         })
-         .returning();
+      const entity = requireRow(
+         await tx
+            .insert(entityIndex)
+            .values({
+               id: payload.id,
+               provider: payload.provider,
+               type: payload.type,
+               displayName: payload.displayName,
+               title: payload.title,
+               ...toActorColumns(payload.actor),
+               userId: currentUserId,
+            })
+            .returning(),
+      );
 
       // Version 1 is a version too: the log starts at creation, so the history
       // is complete without the API or the UI adding the first entry
@@ -216,16 +218,18 @@ export const setEntityStatus = withUserLock(
          return current;
       }
 
-      const [updated] = await tx
-         .update(entityIndex)
-         .set({
-            status,
-            updatedAt: sql`now()`,
-            ...toActorColumns(actor),
-            reason: null,
-         })
-         .where(eq(entityIndex.id, id))
-         .returning();
+      const updated = requireRow(
+         await tx
+            .update(entityIndex)
+            .set({
+               status,
+               updatedAt: sql`now()`,
+               ...toActorColumns(actor),
+               reason: null,
+            })
+            .where(eq(entityIndex.id, id))
+            .returning(),
+      );
 
       await recordEvent(tx, {
          kind: 'entity.status_changed',
