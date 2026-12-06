@@ -29,7 +29,7 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Imports inside a package
 
-**D274** `rule` #imports #typescript: Inside a package, a relative import names the file that defines the thing, never a barrel (an `index.ts` that only re-exports): write `from '../contracts/entity'`, not `from '../contracts'` (Pratik, 2026-12-05, Synergy lesson 6). A barrel exists for what leaves the package, so it may stay in `package.json` `exports`. An `index.ts` that defines code is not a barrel. The lint rule `sidekick/no-barrel-imports` enforces it in `packages/` and `apps/`. Related: never import a package's own public entry (`server.ts`) from inside it; no lint rule enforces that yet. [[D21]] bans barrel exports in apps; this rule bans importing them. derived-from [[D21]]
+**D275** `rule` #imports #typescript: Inside a package, a relative import names the file that defines the thing, never a barrel (an `index.ts` that only re-exports): write `from '../contracts/entity'`, not `from '../contracts'` (Pratik, 2026-12-05, Synergy lesson 6). A barrel exists for what leaves the package, so it may stay in `package.json` `exports`. An `index.ts` that defines code is not a barrel. The lint rule `sidekick/no-barrel-imports` enforces it in `packages/` and `apps/`. Related: never import a package's own public entry (`server.ts`) from inside it; no lint rule enforces that yet. [[D21]] bans barrel exports in apps; this rule bans importing them. derived-from [[D21]]
 
 ## File names inside a package
 
