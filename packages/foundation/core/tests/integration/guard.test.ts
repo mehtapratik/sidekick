@@ -18,9 +18,8 @@ import {
 } from '@sidekick/test-utils/http';
 
 import { resolveApiCaller } from '../../src/api/auth';
-import { requireRow } from '../../src/db';
-import { profiles } from '../../src/db/schema';
 import { withApiGuard } from '../../src/api/guard';
+import { requireRow } from '../../src/db/rows';
 import { profiles } from '../../src/db/schema/profiles';
 
 // Proves the guard end to end on a database built from our migrations. Only the caller

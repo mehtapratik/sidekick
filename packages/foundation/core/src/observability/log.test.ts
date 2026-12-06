@@ -1,7 +1,7 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { requireRow } from '../db';
+import { requireRow } from '../db/rows';
 import {
    logEvent,
    toLoggedError,

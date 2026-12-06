@@ -4,9 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createTestAuthDb, createTestRuntimeDb } from '@sidekick/test-utils/db';
 
-import { requireRow, withRLS } from '../../src/db';
-import { profiles } from '../../src/db/schema';
 import { withRLS } from '../../src/db/rls';
+import { requireRow } from '../../src/db/rows';
 import { profiles } from '../../src/db/schema/profiles';
 
 // Proves row-level security on the runtime connection. Runs inside
