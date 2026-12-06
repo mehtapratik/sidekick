@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { idempotencyKeys } from '../db/schema';
+import { idempotencyKeys } from '../db/schema/idempotency-keys';
 import { currentUserId } from './actor';
 
 export interface StoredResponse {

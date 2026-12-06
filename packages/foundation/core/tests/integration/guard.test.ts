@@ -17,9 +17,9 @@ import {
    NO_ROUTE_CONTEXT,
 } from '@sidekick/test-utils/http';
 
-import { withApiGuard } from '../../src/api';
 import { resolveApiCaller } from '../../src/api/auth';
-import { profiles } from '../../src/db/schema';
+import { withApiGuard } from '../../src/api/guard';
+import { profiles } from '../../src/db/schema/profiles';
 
 // Proves the guard end to end on a database built from our migrations. Only the caller
 // is mocked (there is no Supabase Auth here); withRLS, the RLS policies, entitlements,

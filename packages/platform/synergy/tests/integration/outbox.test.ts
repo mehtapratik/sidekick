@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { outbox } from '../../src/db/schema';
+import { outbox } from '../../src/db/schema/outbox';
 import type { Actor } from '../../src/repository/actor';
 import {
    registerEntity,

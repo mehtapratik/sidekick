@@ -1,4 +1,4 @@
-import type { RelationshipState } from '../contracts';
+import type { RelationshipState } from '../contracts/relationship-state';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

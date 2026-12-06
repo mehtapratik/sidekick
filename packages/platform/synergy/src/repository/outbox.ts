@@ -1,7 +1,7 @@
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import type { EntityStatus } from '../contracts/entity';
-import { outbox, type OUTBOX_EVENT_KINDS } from '../db/schema';
+import { outbox, type OUTBOX_EVENT_KINDS } from '../db/schema/outbox';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 
 /** One of the kinds in OUTBOX_EVENT_KINDS */

@@ -1,6 +1,6 @@
 import type { ApiHandler } from '@sidekick/core/api';
 
-import type { RelationType } from '../contracts';
+import type { RelationType } from '../contracts/relation-type';
 import {
    listRelationTypes,
    type RelationTypeRow,

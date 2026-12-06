@@ -23,7 +23,7 @@ import {
    saveNoteRequestSchema,
    type Note,
 } from './contracts';
-import { sandboxNotes } from './db/schema';
+import { sandboxNotes } from './db/schema/notes';
 import { ENTITY_TYPE, FEATURE_KEY } from './index';
 
 /**

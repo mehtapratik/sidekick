@@ -10,7 +10,7 @@ import type {
    KeyBasedApiCaller,
    SessionBasedApiCaller,
 } from '../../src/api/auth';
-import type { RlsTx } from '../../src/db';
+import type { RlsTx } from '../../src/db/rls';
 
 // Shared mock values. Every export carries its full qualifier (MOCK_…, createMock…), so a
 // reader of any test file can tell a mock from real code without opening this file.

@@ -3,7 +3,8 @@ import 'server-only';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
-import * as schema from './schema';
+import * as profilesSchema from './schema/profiles';
+import * as userFeatureEntitlementsSchema from './schema/user-feature-entitlements';
 
 function createUnsafeDb() {
    const url = process.env.DATABASE_URL;
@@ -20,7 +21,9 @@ function createUnsafeDb() {
    // UNSAFE_TRANSACTION. Caught by tests/integration/rls.test.ts.
    const client = postgres(url, { prepare: false });
 
-   return drizzle(client, { schema });
+   return drizzle(client, {
+      schema: { ...profilesSchema, ...userFeatureEntitlementsSchema },
+   });
 }
 
 type UnsafeDb = ReturnType<typeof createUnsafeDb>;
