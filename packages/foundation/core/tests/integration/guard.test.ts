@@ -19,6 +19,7 @@ import {
 
 import { resolveApiCaller } from '../../src/api/auth';
 import { withApiGuard } from '../../src/api/guard';
+import { requireRow } from '../../src/db/rows';
 import { profiles } from '../../src/db/schema/profiles';
 
 // Proves the guard end to end on a database built from our migrations. Only the caller
@@ -38,8 +39,9 @@ function mockSignedInAs(userId: string) {
 
 // Reads as postgres, which bypasses RLS, so the check doesn't depend on the code under test
 async function getProfileEmail(userId: string) {
-   const [row] =
-      await testAdminDb`SELECT email FROM profiles WHERE id = ${userId}`;
+   const row = requireRow(
+      await testAdminDb`SELECT email FROM profiles WHERE id = ${userId}`,
+   );
    return row.email;
 }
 

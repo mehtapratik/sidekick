@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { withRLS } from '@sidekick/core/db';
+import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { entityIndex } from '../../src/db/schema/entity-index';
@@ -277,11 +277,13 @@ describe('version_log is append-only', () => {
             actor: actorA,
          }),
       );
-      const [row] = await withRLS(userA, (tx) =>
-         tx
-            .select({ id: versionLog.id })
-            .from(versionLog)
-            .where(eq(versionLog.entityId, entityId)),
+      const row = requireRow(
+         await withRLS(userA, (tx) =>
+            tx
+               .select({ id: versionLog.id })
+               .from(versionLog)
+               .where(eq(versionLog.entityId, entityId)),
+         ),
       );
       return row.id;
    }

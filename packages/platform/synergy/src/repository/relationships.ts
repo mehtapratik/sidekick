@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { eq, sql, type InferSelectModel } from 'drizzle-orm';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { decideRelationshipState } from '../api/relationship-state';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
@@ -172,22 +172,24 @@ export const createRelationship = withUserLock(
          throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
       }
 
-      const [createdRow] = await tx
-         .insert(relationships)
-         .values({
-            id,
-            fromId,
-            toId,
-            type,
-            label,
-            // What "the target changed since" compares against
-            toVersion: target.version,
-            toRevision: target.revision,
-            userId: currentUserId,
-            attached: true,
-            ...toActorColumns(actor),
-         })
-         .returning();
+      const createdRow = requireRow(
+         await tx
+            .insert(relationships)
+            .values({
+               id,
+               fromId,
+               toId,
+               type,
+               label,
+               // What "the target changed since" compares against
+               toVersion: target.version,
+               toRevision: target.revision,
+               userId: currentUserId,
+               attached: true,
+               ...toActorColumns(actor),
+            })
+            .returning(),
+      );
 
       await recordEvent(tx, {
          subjectId: id,
@@ -380,11 +382,13 @@ export const updateRelationship = withUserLock(
            );
       const snapshot = await readMovedSnapshot(tx, current, allowedChange);
 
-      const [updated] = await tx
-         .update(relationships)
-         .set(createUpdateColumns(plan, snapshot, actor))
-         .where(eq(relationships.id, relationshipId))
-         .returning();
+      const updated = requireRow(
+         await tx
+            .update(relationships)
+            .set(createUpdateColumns(plan, snapshot, actor))
+            .where(eq(relationships.id, relationshipId))
+            .returning(),
+      );
 
       await recordEvents(
          tx,
@@ -431,16 +435,18 @@ export const deleteRelationship = withUserLock(
          return current;
       }
 
-      const [deleted] = await tx
-         .update(relationships)
-         .set({
-            ...createTombstone(),
-            updatedAt: sql`now()`,
-            ...toActorColumns(actor),
-            reason: null,
-         })
-         .where(eq(relationships.id, relationshipId))
-         .returning();
+      const deleted = requireRow(
+         await tx
+            .update(relationships)
+            .set({
+               ...createTombstone(),
+               updatedAt: sql`now()`,
+               ...toActorColumns(actor),
+               reason: null,
+            })
+            .where(eq(relationships.id, relationshipId))
+            .returning(),
+      );
 
       await recordEvent(tx, {
          subjectId: relationshipId,

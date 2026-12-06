@@ -8,6 +8,7 @@ import {
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
+import { requireRow } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
@@ -53,18 +54,20 @@ export const createTask: ApiHandler = async function createTask({
       actor: identifyActor(caller),
    });
 
-   const [timestamps] = await tx
-      .insert(sandboxTasks)
-      .values({
-         id,
-         userId: caller.userId,
-         title,
-         done,
-      })
-      .returning({
-         createdAt: sandboxTasks.createdAt,
-         updatedAt: sandboxTasks.updatedAt,
-      });
+   const timestamps = requireRow(
+      await tx
+         .insert(sandboxTasks)
+         .values({
+            id,
+            userId: caller.userId,
+            title,
+            done,
+         })
+         .returning({
+            createdAt: sandboxTasks.createdAt,
+            updatedAt: sandboxTasks.updatedAt,
+         }),
+   );
 
    const task: Task = {
       id,

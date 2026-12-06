@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
+import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
@@ -103,9 +103,9 @@ async function newEntity(
 
 // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
 async function relationshipRow(id: string) {
-   const [row] =
-      await testAdminDb`SELECT * FROM relationships WHERE id = ${id}`;
-   return row;
+   return requireRow(
+      await testAdminDb`SELECT * FROM relationships WHERE id = ${id}`,
+   );
 }
 
 async function relationshipEventKinds(id: string) {

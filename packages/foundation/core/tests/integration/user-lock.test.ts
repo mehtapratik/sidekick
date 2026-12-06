@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createTestRuntimeDb } from '@sidekick/test-utils/db';
 
 import { withRLS, type RlsTx } from '../../src/db/rls';
+import { requireRow } from '../../src/db/rows';
 
 // Proves withRLS's lockUser option against a real database: the lock is taken,
 // and it makes one user's locked transactions run one at a time. Runs inside
@@ -22,17 +23,21 @@ afterAll(async () => {
 
 /** How many advisory locks this transaction's own connection holds */
 async function advisoryLocksHeld(tx: RlsTx): Promise<number> {
-   const [row] = await tx.execute<{ held: number }>(
-      sql`select count(*)::int as held from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()`,
+   const row = requireRow(
+      await tx.execute<{ held: number }>(
+         sql`select count(*)::int as held from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()`,
+      ),
    );
    return row.held;
 }
 
 /** How many advisory locks any connection is waiting for */
 async function advisoryLocksAwaited(): Promise<number> {
-   const [row] = await testRuntimeDb<{ awaited: number }[]>`
-      select count(*)::int as awaited from pg_locks
-      where locktype = 'advisory' and not granted`;
+   const row = requireRow(
+      await testRuntimeDb<{ awaited: number }[]>`
+         select count(*)::int as awaited from pg_locks
+         where locktype = 'advisory' and not granted`,
+   );
    return row.awaited;
 }
 
