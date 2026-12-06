@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { entityIndex, versionLog } from '../../src/db/schema';
+import { entityIndex } from '../../src/db/schema/entity-index';
+import { versionLog } from '../../src/db/schema/version-log';
 import type { Actor } from '../../src/repository/actor';
 import {
    getEntity,

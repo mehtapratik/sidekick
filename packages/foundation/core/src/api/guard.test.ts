@@ -10,14 +10,14 @@ import {
    MOCK_RLS_TX,
    MOCK_SESSION_CALLER,
 } from '../../tests/helpers/mocks';
-import { withRLS } from '../db';
+import { withRLS } from '../db/rls';
 import { getEnabledFeatures } from '../features/entitlements';
 import { logEvent, type LogEvent } from '../observability/log';
 import { resolveApiCaller } from './auth';
 import { withApiGuard, type ApiHandler } from './guard';
 
 vi.mock('./auth', () => ({ resolveApiCaller: vi.fn() }));
-vi.mock('../db', () => ({ withRLS: vi.fn() }));
+vi.mock('../db/rls', () => ({ withRLS: vi.fn() }));
 vi.mock('../features/entitlements', () => ({ getEnabledFeatures: vi.fn() }));
 // Spies that keep the real code: toLoggedError runs for real, logEvent is silenced below
 vi.mock('../observability/log', { spy: true });

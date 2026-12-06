@@ -30,6 +30,9 @@ Before changing code, use the relevant system-design note as the source of truth
 ## Indexed access
 
 **D274** `rule` #typescript #database: `noUncheckedIndexedAccess` is on in `tsconfig.base.json` (Pratik, 2026-12-06), so `rows[0]`, `const [row] = …` and `array[i]` have type `T | undefined`. When a query must return a row (an `insert`, `update` or `delete` with `.returning()`, or a `select` the code just proved exists), wrap the result in `requireRow` from `@sidekick/core/db`: `const row = requireRow(await tx.insert(…).returning())`. It returns the first row or throws. When a missing row is a normal answer (`getEntity`), keep `const [row] = …` and handle `undefined`. Do not silence the type with `!` or `as`.
+## Imports inside a package
+
+**D275** `rule` #imports #typescript: Inside a package, a relative import names the file that defines the thing, never a barrel (an `index.ts` that only re-exports): write `from '../contracts/entity'`, not `from '../contracts'` (Pratik, 2026-12-05, Synergy lesson 6). A barrel exists for what leaves the package, so it may stay in `package.json` `exports`. An `index.ts` that defines code is not a barrel. The lint rule `sidekick/no-barrel-imports` enforces it in `packages/` and `apps/`. Related: never import a package's own public entry (`server.ts`) from inside it; no lint rule enforces that yet. [[D21]] bans barrel exports in apps; this rule bans importing them. derived-from [[D21]]
 
 ## File names inside a package
 

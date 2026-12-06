@@ -7,7 +7,10 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { listEntityVersions } from '../../src/api/list-versions';
-import { versionsPageSchema, type VersionsPage } from '../../src/contracts';
+import {
+   versionsPageSchema,
+   type VersionsPage,
+} from '../../src/contracts/version';
 import type { Actor } from '../../src/repository/actor';
 import {
    registerEntity,

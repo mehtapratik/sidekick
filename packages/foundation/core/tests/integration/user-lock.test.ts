@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createTestRuntimeDb } from '@sidekick/test-utils/db';
 
 import { requireRow, withRLS, type RlsTx } from '../../src/db';
+import { withRLS, type RlsTx } from '../../src/db/rls';
 
 // Proves withRLS's lockUser option against a real database: the lock is taken,
 // and it makes one user's locked transactions run one at a time. Runs inside

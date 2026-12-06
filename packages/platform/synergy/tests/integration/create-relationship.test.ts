@@ -8,7 +8,7 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { relationshipSchema } from '../../src/contracts';
+import { relationshipSchema } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

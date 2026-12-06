@@ -4,7 +4,8 @@ import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import type { ExplicitEntityStatus } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { entityIndex, versionLog } from '../db/schema';
+import { entityIndex } from '../db/schema/entity-index';
+import { versionLog } from '../db/schema/version-log';
 import { increment } from '../db/utils';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { SynergyError } from './errors';

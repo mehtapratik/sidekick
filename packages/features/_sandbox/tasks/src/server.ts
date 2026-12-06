@@ -24,7 +24,7 @@ import {
    saveTaskRequestSchema,
    type Task,
 } from './contracts';
-import { sandboxTasks } from './db/schema';
+import { sandboxTasks } from './db/schema/tasks';
 import { ENTITY_TYPE, FEATURE_KEY } from './index';
 
 /**

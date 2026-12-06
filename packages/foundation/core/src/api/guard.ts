@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { withRLS, type RlsTx } from '../db';
+import { withRLS, type RlsTx } from '../db/rls';
 import { getEnabledFeatures } from '../features/entitlements';
 import { HTTP_STATUS } from '../http/status';
 import {

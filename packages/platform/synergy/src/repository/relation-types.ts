@@ -2,7 +2,7 @@ import { asc, eq, type InferSelectModel } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
-import { relationTypes } from '../db/schema';
+import { relationTypes } from '../db/schema/relation-types';
 
 /** A row of relation_types, exactly as Drizzle returns it */
 export interface RelationTypeRow extends InferSelectModel<

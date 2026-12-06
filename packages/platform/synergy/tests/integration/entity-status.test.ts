@@ -8,7 +8,7 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { changeEntityStatus } from '../../src/api/change-entity-status';
 import { readEntity } from '../../src/api/read-entity';
-import { entitySchema } from '../../src/contracts';
+import { entitySchema } from '../../src/contracts/entity';
 import { registerEntity } from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 

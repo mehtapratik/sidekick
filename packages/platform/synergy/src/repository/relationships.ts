@@ -7,7 +7,7 @@ import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { decideRelationshipState } from '../api/relationship-state';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { UpdateRelationshipRequest } from '../contracts/relationship';
-import { relationships } from '../db/schema';
+import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { wouldCloseCycle } from './cycle-check';

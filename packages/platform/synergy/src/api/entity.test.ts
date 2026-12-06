@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Entity } from '../contracts';
+import type { Entity } from '../contracts/entity';
 import { createEntityETag } from './entity';
 
 describe('createEntityETag', () => {

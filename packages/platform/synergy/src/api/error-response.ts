@@ -1,6 +1,6 @@
 import { createErrorResponse } from '@sidekick/core/api';
 
-import { SYNERGY_ERROR_STATUS } from '../contracts';
+import { SYNERGY_ERROR_STATUS } from '../contracts/errors';
 import { SynergyError } from '../repository/errors';
 
 /**
