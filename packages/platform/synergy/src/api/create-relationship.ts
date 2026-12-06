@@ -3,7 +3,6 @@ import {
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
-import { getEnabledFeatures } from '@sidekick/core/features';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
@@ -32,8 +31,13 @@ const DEFAULT_RELATION_TYPE = 'untyped';
  */
 export function createCreateRelationshipHandler(
    linkableTypes: LinkableTypes,
-): ApiHandler<unknown> {
-   return async function handleCreateRelationship({ tx, req, caller }) {
+): ApiHandler {
+   return async function handleCreateRelationship({
+      tx,
+      req,
+      caller,
+      readEnabledFeatures,
+   }) {
       // create typed request object
       const parsedReq = await parseRequestBody(
          req,
@@ -86,7 +90,7 @@ export function createCreateRelationshipHandler(
             type: parsedReq.data.type ?? DEFAULT_RELATION_TYPE,
             actor: identifyActor(caller),
             linkableTypes,
-            enabledFeatures: await getEnabledFeatures(tx),
+            enabledFeatures: await readEnabledFeatures(),
          });
 
          const relationship = toRelationship(row);

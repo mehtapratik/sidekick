@@ -6,6 +6,8 @@ export {
    type ApiHandler,
    type ApiHandlerArgs,
    type GuardOptions,
+   type NoRouteParams,
+   type RouteContext,
    withApiGuard,
 } from './guard';
 export type { ApiCaller } from './auth';

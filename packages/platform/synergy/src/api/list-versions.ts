@@ -7,7 +7,7 @@ import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { Version, VersionsPage } from '../contracts/version';
 import { getEntity } from '../repository/entities';
 import { listVersions, type VersionLogRow } from '../repository/versions';
-import type { EntityRouteContext } from './entity';
+import type { EntityRouteParams } from './entity';
 import { decodeVersionCursor, encodeVersionCursor } from './version-cursor';
 
 /** How many versions one page holds */
@@ -28,9 +28,9 @@ function toVersion(row: VersionLogRow): Version {
  * Another user's id, a deleted entity and an id that never existed all
  * answer 404 (D209); a cursor this API didn't make answers 400.
  */
-export const listEntityVersions: ApiHandler<EntityRouteContext> =
-   async function listEntityVersions({ tx, req, ctx }) {
-      const { id } = await ctx.params;
+export const listEntityVersions: ApiHandler<EntityRouteParams> =
+   async function listEntityVersions({ tx, req, params }) {
+      const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,

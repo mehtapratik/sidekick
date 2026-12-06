@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
 import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
@@ -70,7 +71,7 @@ async function createRelationshipThroughApi(
          method: 'POST',
          body: JSON.stringify({ id, ...body }),
       }),
-      undefined,
+      NO_ROUTE_CONTEXT,
    );
    expect(response.status).toBe(201);
    return id;

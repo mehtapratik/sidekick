@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.with-api-guard
 title: With API Guard
 created: 2026-09-19
-updated: 2026-11-21
+updated: 2026-12-06
 kind: spec
-version: 2.2.0
+version: 3.0.0
 tags:
    - system-design
    - security
@@ -19,7 +19,7 @@ tags:
 1. Centralizes common security concerns at public API layer so these checks aren’t scattered across multiple clients.
 2. Funnels request through auth, feature entitlement checks, API scope validations, and RLS context setup before handing over request to handler.
 
-This note is the short spec. The source of truth for the details is [[04-phases/02-gatekeeper/01-contracts#Guard|Phase 2 contracts]] (guard, error shape and logging), and the code is `packages/core/src/api/guard.ts`, exported from `@sidekick/core/api`. It shipped in Phase 2 ([[04-phases/02-gatekeeper/02-walkthrough]]).
+This note is the short spec. The source of truth for the details is [[04-phases/02-gatekeeper/01-contracts#Guard|Phase 2 contracts]] (guard, error shape and logging), and the code is `packages/foundation/core/src/api/guard.ts`, exported from `@sidekick/core/api`. It shipped in Phase 2 ([[04-phases/02-gatekeeper/02-walkthrough]]).
 
 ## Signature
 
@@ -33,30 +33,45 @@ export interface GuardOptions {
   lockUser?: boolean;
 }
 
-export interface ApiHandlerArgs<Ctx> {
+/** A route with no dynamic segments */
+export type NoRouteParams = Record<string, never>;
+
+/** Next.js's second route-handler argument; a route with no dynamic segments gets no params */
+export interface RouteContext<Params> {
+  params?: Promise<Params>;
+}
+
+export interface ApiHandlerArgs<Params> {
   tx: RlsTx; // one RLS transaction for the caller
   caller: ApiCaller; // handlers read caller.userId
   req: Request;
-  ctx: Ctx; // Next.js's second route-handler argument, passed through
+  params: Params; // the route's dynamic segments, already awaited, such as { id }
+  readEnabledFeatures: () => Promise<string[]>; // queries at most once per request
 }
 
-export type ApiHandler<Ctx> = (args: ApiHandlerArgs<Ctx>) => Promise<Response>;
+export type ApiHandler<Params = NoRouteParams> = (
+  args: ApiHandlerArgs<Params>,
+) => Promise<Response>;
 
-export function withApiGuard<Ctx = unknown>(
-  handler: ApiHandler<Ctx>,
+export function withApiGuard<Params = NoRouteParams>(
+  handler: ApiHandler<Params>,
   opts?: GuardOptions,
-): (req: Request, ctx: Ctx) => Promise<Response>;
+): (req: Request, ctx: RouteContext<Params>) => Promise<Response>;
 ```
+
+A handler names its route's segments, not Next.js's context: `ApiHandler<{ id: string }>` reads `params.id`. Only the guard knows that Next.js sends `params` as a promise, so a handler stays a plain function of its inputs, and a test passes `params` as a value. A route with no dynamic segments takes the default `NoRouteParams` and gets `{}`.
+
+`readEnabledFeatures` lives for one request. The first call queries `user_feature_entitlements`; later calls in the same request, the guard's `feature` check included, reuse that result. Nothing caches entitlements across requests: the query is cheap, the App runs on many instances, and a revoked feature must stop on the next request.
 
 ## Order of checks
 
 Cheapest first; a request stops at the first failure.
 
 1. `resolveApiCaller(req)`. No caller (no session, or any `Authorization` header until Phase 9) → 401 `UNAUTHENTICATED`.
-2. `requireScope` set and a key caller without it → 403 `SCOPE_MISSING`. Needs no database, so it runs before a transaction takes a pooled connection.
+2. `requireScope` set and a key caller without it → 403 `SCOPE_MISSING`. Needs no database, so it runs before a transaction takes a pooled connection. The guard then awaits the route's `params`, also before the transaction.
 3. `withRLS(caller.userId, …, { lockUser })` opens one transaction with `app.current_user_id` set. With `lockUser`, it then takes the user's advisory lock before anything else, so every row lock comes after it and two of the user's writes can't deadlock (Synergy lesson 4). Write routes set it; reads don't, and never wait.
-4. `feature` set and `getEnabledFeatures(tx)` doesn't include it → 403 `FEATURE_DISABLED`. Entitlements are RLS-protected, so they're read inside the transaction.
-5. `handler({ tx, caller, req, ctx })`. A response below 400 commits. A response of 400 or above, or a throw, rolls back everything the handler wrote ([[D268]], below), so the order of writes inside a handler doesn't matter for correctness.
+4. `feature` set and `readEnabledFeatures()` doesn't include it → 403 `FEATURE_DISABLED`. Entitlements are RLS-protected, so they're read inside the transaction.
+5. `handler({ tx, caller, req, params, readEnabledFeatures })`. A response below 400 commits. A response of 400 or above, or a throw, rolls back everything the handler wrote ([[D268]], below), so the order of writes inside a handler doesn't matter for correctness.
 6. Anything thrown → rolled back, logged, and 500 `INTERNAL`. No details reach the client.
 
 ## Error responses roll back

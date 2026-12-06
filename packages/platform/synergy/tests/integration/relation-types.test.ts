@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { listRelationTypesHandler } from '../../src/api/list-relation-types';
 import { relationTypeSchema, type RelationType } from '../../src/contracts';
@@ -27,7 +28,7 @@ const GET = withApiGuard(listRelationTypesHandler);
 async function list(): Promise<RelationType[]> {
    const response = await GET(
       new Request('http://localhost/api/synergy/relation-types'),
-      undefined,
+      NO_ROUTE_CONTEXT,
    );
    expect(response.status).toBe(200);
    return relationTypeSchema.array().parse(await response.json());

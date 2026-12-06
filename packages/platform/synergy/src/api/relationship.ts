@@ -18,8 +18,7 @@ export function toRelationship(row: RelationshipRow): Relationship {
    };
 }
 
-/** Next.js's second route-handler argument for `/api/synergy/relationships/[id]` */
-export interface RelationshipRouteContext {
-   /** The route's dynamic segments */
-   params: Promise<{ id: string }>;
+/** The dynamic segments of `/api/synergy/relationships/[id]` */
+export interface RelationshipRouteParams {
+   id: string;
 }

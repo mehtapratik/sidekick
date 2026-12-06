@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
 import { relationshipSchema } from '../../src/contracts';
@@ -64,7 +65,7 @@ function create(body: RelationshipBody, key?: string) {
          headers: key === undefined ? {} : { 'Idempotency-Key': key },
          body: JSON.stringify({ id: randomUUID(), ...body }),
       }),
-      undefined,
+      NO_ROUTE_CONTEXT,
    );
 }
 

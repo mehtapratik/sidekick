@@ -5,7 +5,6 @@ import {
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
-import { getEnabledFeatures } from '@sidekick/core/features';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
@@ -14,7 +13,7 @@ import type { LinkableTypes } from '../registration/linkable-type';
 import { updateRelationship } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
-import { toRelationship, type RelationshipRouteContext } from './relationship';
+import { toRelationship, type RelationshipRouteParams } from './relationship';
 
 /**
  * `PATCH /api/synergy/relationships/:id` with the end state of `label`, `type` or
@@ -25,9 +24,15 @@ import { toRelationship, type RelationshipRouteContext } from './relationship';
  */
 export function createUpdateRelationshipHandler(
    linkableTypes: LinkableTypes,
-): ApiHandler<RelationshipRouteContext> {
-   return async function handleUpdateRelationship({ tx, req, ctx, caller }) {
-      const { id } = await ctx.params;
+): ApiHandler<RelationshipRouteParams> {
+   return async function handleUpdateRelationship({
+      tx,
+      req,
+      params,
+      caller,
+      readEnabledFeatures,
+   }) {
+      const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
@@ -49,7 +54,7 @@ export function createUpdateRelationshipHandler(
             changes: parsed.data,
             actor: identifyActor(caller),
             linkableTypes,
-            enabledFeatures: await getEnabledFeatures(tx),
+            enabledFeatures: await readEnabledFeatures(),
          });
 
          return Response.json(toRelationship(row));

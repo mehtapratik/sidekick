@@ -30,7 +30,7 @@ import { ENTITY_TYPE, FEATURE_KEY } from './index';
  * `POST /api/sandbox/tasks`: creates a task and registers its entity with
  * Synergy, in the guard's transaction. Answers 201 with the task.
  */
-export const createTask: ApiHandler<unknown> = async function createTask({
+export const createTask: ApiHandler = async function createTask({
    tx,
    req,
    caller,
@@ -78,10 +78,9 @@ export const createTask: ApiHandler<unknown> = async function createTask({
    return Response.json(task, { status: HTTP_STATUS.CREATED });
 };
 
-/** Next.js's second route-handler argument for `/api/sandbox/tasks/[id]` */
-export interface TaskRouteContext {
-   /** The route's dynamic segments */
-   params: Promise<{ id: string }>;
+/** The dynamic segments of `/api/sandbox/tasks/[id]` */
+export interface TaskRouteParams {
+   id: string;
 }
 
 /**
@@ -90,14 +89,14 @@ export interface TaskRouteContext {
  * for the caller, or 409 `stale_content` when someone saved since the
  * editor's baseline.
  */
-export const saveTask: ApiHandler<TaskRouteContext> = async function saveTask({
+export const saveTask: ApiHandler<TaskRouteParams> = async function saveTask({
    tx,
-   ctx,
+   params,
    req,
    caller,
 }) {
    // An id that isn't a uuid can't name a task: not found, never a 500
-   const { id } = await ctx.params;
+   const { id } = params;
 
    if (z.uuid().safeParse(id).error) {
       return createErrorResponse(
