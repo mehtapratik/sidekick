@@ -8,8 +8,11 @@ import { createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { listRelationTypesHandler } from '../../src/api/list-relation-types';
-import { relationTypeSchema, type RelationType } from '../../src/contracts';
-import { relationTypes } from '../../src/db/schema';
+import {
+   relationTypeSchema,
+   type RelationType,
+} from '../../src/contracts/relation-type';
+import { relationTypes } from '../../src/db/schema/relation-types';
 import { signInAs } from '../helpers';
 
 // Proves GET /api/synergy/relation-types end to end: the real guard, handler

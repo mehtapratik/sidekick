@@ -2,7 +2,7 @@ import { and, desc, eq, lt, type InferSelectModel } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
-import { versionLog } from '../db/schema';
+import { versionLog } from '../db/schema/version-log';
 
 /** A row of version_log, exactly as Drizzle returns it */
 export interface VersionLogRow extends InferSelectModel<typeof versionLog> {}

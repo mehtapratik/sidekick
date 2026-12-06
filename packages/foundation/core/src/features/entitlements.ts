@@ -1,7 +1,7 @@
 import 'server-only';
 
-import type { RlsTx } from '../db';
-import { userFeatureEntitlements } from '../db/schema';
+import type { RlsTx } from '../db/rls';
+import { userFeatureEntitlements } from '../db/schema/user-feature-entitlements';
 
 const selectFeatureKeys = async (tx: RlsTx) =>
    tx

@@ -348,6 +348,15 @@ export default defineConfig(
       },
    },
    {
+      // Inside a package, import the file that defines a name, not a barrel
+      // (an index file that only re-exports). Barrels are for what leaves the package.
+      files: ['packages/**/*.{ts,tsx}', 'apps/**/*.{ts,tsx}'],
+      plugins: { sidekick: sidekickPlugin },
+      rules: {
+         'sidekick/no-barrel-imports': 'error',
+      },
+   },
+   {
       // Every App Router route handler must be wrapped in withApiGuard: the proxy
       // does not authenticate /api routes, so an unguarded handler is public.
       // Matches Next.js route files in every app — not utilities such as

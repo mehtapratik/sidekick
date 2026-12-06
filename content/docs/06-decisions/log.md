@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-02
+updated: 2026-12-06
 kind: log
-version: 1.9.0
+version: 1.10.0
 tags:
    - decision
 ---
@@ -16,6 +16,7 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-05 | [[D275]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Inside a package, import the file that defines a name, never a barrel; lint rule `sidekick/no-barrel-imports` enforces it (D275). |
 | 2026-12-02 | [[D273]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every function name is a verb phrase: `create*` builds, `to*` converts, `add*` only for changing an argument; no lint rule (D273). |
 | 2026-11-24 | [[D271]] | [[03-system-design/functional-design/04-synergy/content-sequence\|Content Sequence]] | accepted | An entity response's ETag is a hash of the exact JSON it sends, so it changes whenever any field does; `content_seq` stays the stale-write token (D271). |
 | 2026-11-20 | [[D270]] | [[03-system-design/non-functional/api/public-api-only\|Public API Only]] | deferred | The API stays inside `apps/app`; a separate `apps/api` deployment is revisited at Phase 9 (D270). |
