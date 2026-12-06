@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-6-links
 title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
-updated: 2026-12-01
+updated: 2026-12-05
 kind: plan
 version: 1.5.0
 tags:
@@ -383,8 +383,32 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 
 **Handover:**
 
-_Filled by the segment session: what was built (files, commit), departures from this plan, Pratik's questions with a one-line answer each, test counts, open items._
+**Built** on branch `feat/synergy/links` (sessions of 2026-12-02 to 2026-12-06; commit: the segment 5 commit, see `git log`). Every file matched the coach's checked scratch copy:
 
+- `contracts/link.ts`: `updateLinkRequestSchema` (`label` string or `null`, `type`, `attached`; `.partial()`; `.refine` with no message, so `{}` answers `common.validation.custom`, D252) and `UpdateLinkRequest`; both exported from `contracts/index.ts`.
+- `repository/relationship-update-plan.ts` (pure): `createRelationshipUpdatePlan(current, changes)` returns `next`, `changedFields`, `attachedChanges`, `changesNothing`, `onlyRemoves`, `becomesTombstone`; `createRelationshipUpdateEvents(plan, subject)` returns the events as rules-as-data (`filter`, `map`). Unit test `relationship-update-plan.test.ts`, 6 cases.
+- `repository/relationships.ts`: `getRelationship` (live or tombstone), `requireActiveRelationType` (create uses it too), `requireLiveRelationship`, `requireAllowedChange` (returns `{ target, newType }`), `readMovedSnapshot`, `createTombstone`, `createUpdateColumns`, `updateRelationship` (thin shell), `deleteRelationship`.
+- `repository/outbox.ts`: `recordEvents(tx, events)`, in order.
+- `api/link.ts` `LinkRouteContext`; `api/update-link.ts` `createUpdateLinkHandler(linkableTypes)`; `api/delete-link.ts` `deleteLink` (200, empty body); both exported from `server.ts`. Route `apps/app/src/app/api/synergy/links/[id]/route.ts` (`PATCH`, `DELETE`, both `lockUser`).
+
+- Tests `tests/integration/update-link.test.ts` (10 cases: association → reference moves the snapshot and a repeat writes one event; a label change keeps the snapshot; a retype that closes a loop is `cycle`; a deprecated type is 422; set and clear the label, a repeat writes nothing; detaching an attached-only link tombstones it and a repeat is 404; a mentioned link survives a detach and reattaches; through a locked end a label change is 403 and a removal is 200; foreign and non-UUID ids are 404; `{}` is 400) and `tests/integration/delete-link.test.ts` (4 cases: delete and a repeat answer 200 with one event and the flags kept; through a locked end; to a deleted target; foreign, missing and non-UUID ids are 404).
+
+**Test counts** (before, then after): integration core 41, unchanged; synergy 58, then 72; sandbox-notes 6 and sandbox-tasks 6, unchanged. Unit: synergy gains 6 (`relationship-update-plan.test.ts`). `pnpm turbo typecheck lint test build --force` (35 tasks), `pnpm prettier:check` and `pnpm test:integration` pass.
+
+**Departures from the plan:** the steps grew from 5 to 9 (a read helper, `requireActiveRelationType`, the pure plan, the snapshot split); a removal needs no entitlement and DELETE reads no end (decision 1); the update logic is a pure plan plus a thin shell (decision 4); DELETE answers 200 with an empty body; `noUncheckedIndexedAccess` moved out of this segment (below).
+
+**Decisions** (all with Pratik; record at close-out as decisions and agent coding standards):
+
+1. **Removal rule:** a write that adds or changes a link needs both ends live and unlocked; a write that only removes (DELETE, PATCH with only `attached: false`) needs no entitlement and reads no end. Restore (lesson 11) is an add and checks. Reads stay open and report `locked`.
+2. PATCH states the end state (D272); `label: null` clears, a left-out field stays; a no-change repeat writes nothing. PATCH on a tombstone is `not_found`. A repeated DELETE of an own tombstone answers 200 with no event. A delete leaves `attached` and `mentioned` as they were. Only association → reference moves the snapshot. A detach that leaves neither flag tombstones the link in the same `UPDATE` (`detached`, then `deleted`). A non-UUID path id answers 404.
+3. **Import rule:** inside a package, import the file that defines the thing; a barrel (`index.ts`) only for what leaves the package (`./contracts`). The existing lint rule `no-barrel-exports` (apps only) is the precedent. Sweep the 11 old barrel imports and add a lint rule at close-out.
+4. **Code style policy:** functional core, imperative shell (a pure `create*Plan` decides, the shell reads, checks, writes and records); no `let` or `push`; rules as data with `filter` and `map`; guard clauses are the `if` we keep; native array methods, no Ramda or home-made combinators; a generic helper only by the rule of three; a `require*` function only checks (what it reads for later goes in a `read*`); a decision rule stays visible in the shell.
+5. **Never cache authorization across requests:** cache it only when the lookup is expensive (a remote identity provider), then with a short expiry and explicit invalidation. Entitlements are one cheap query in the open transaction.
+6. **One name, "relationship", in code** (Pratik, 2026-12-05): rename the API side's "link" (`/links` routes, `Link` contract, `toLink`, handlers, tests) to "relationship". User-facing copy may still say "link". Done as one mechanical commit by the coach after segment 5's commit, before segment 6 adds `GET /entities/:id/links`; the overview's API section and glossary follow at close-out.
+
+**Follow-up PR after this segment (coach writes, Pratik reviews):** the guard awaits Next's `params`, so handlers take a plain `{ id }`; the guard gives handlers a per-request `readEnabledFeatures()` that queries at most once.
+
+**Open items:** `noUncheckedIndexedAccess` is its own PR: turning it on fails 58 places in 14 files, mostly `const [row] = await ….returning()` (plan: one `requireRow(rows)` helper in core's `db`, then the sweep; the coach writes it, Pratik reviews); a `parseRouteId` helper (the UUID check is in five handlers); the `createLink` builder's name; multi-user link removal is an open question for the sharing phase (follow the right to edit the source end).
 
 ### Segment 6: Listing links, and the exit check
 

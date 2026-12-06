@@ -1,22 +1,47 @@
-import type { InferSelectModel } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+
+import { eq, sql, type InferSelectModel } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { decideLinkState } from '../api/link-state';
-import { SYNERGY_ERROR_CODE } from '../contracts';
+import { SYNERGY_ERROR_CODE } from '../contracts/errors';
+import type { UpdateLinkRequest } from '../contracts/link';
 import { relationships } from '../db/schema';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { wouldCloseCycle } from './cycle-check';
 import { getEntity, type EntityIndexRow } from './entities';
 import { SynergyError } from './errors';
-import { recordEvent } from './outbox';
-import { getRelationType } from './relation-types';
+import { recordEvent, recordEvents } from './outbox';
+import { getRelationType, type RelationTypeRow } from './relation-types';
+import {
+   createRelationshipUpdateEvents,
+   createRelationshipUpdatePlan,
+   type RelationshipUpdatePlan,
+} from './relationship-update-plan';
 
 /** A row of relationships, exactly as Drizzle returns it */
 export interface RelationshipRow extends InferSelectModel<
    typeof relationships
 > {}
+
+/**
+ * Reads one link by id, live or tombstone, or `undefined` if the user has
+ * none with that id. Row-level security hides other users' links, so a
+ * foreign id and a missing id look the same.
+ */
+export async function getRelationship(
+   tx: RlsTx,
+   id: string,
+): Promise<RelationshipRow | undefined> {
+   const [relationship] = await tx
+      .select()
+      .from(relationships)
+      .where(eq(relationships.id, id));
+
+   return relationship;
+}
 
 async function requireLiveEnds(
    tx: RlsTx,
@@ -58,6 +83,28 @@ async function requireLiveEnd(
    }
 
    return entity;
+}
+
+/**
+ * Reads a relation type a link may use. Throws SynergyError `not_found` for a
+ * key that is not in the vocabulary and `deprecated_vocabulary` for one that
+ * is deprecated.
+ */
+async function requireActiveRelationType(
+   tx: RlsTx,
+   sourceKey: string,
+): Promise<RelationTypeRow> {
+   const relationType = await getRelationType(tx, sourceKey);
+
+   if (!relationType) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
+   if (relationType.status === 'deprecated') {
+      throw new SynergyError(SYNERGY_ERROR_CODE.DEPRECATED_VOCABULARY);
+   }
+
+   return relationType;
 }
 
 /** What createRelationship needs to create a link */
@@ -111,14 +158,7 @@ export const createRelationship = withUserLock(
          enabledFeatures,
       );
 
-      const relationType = await getRelationType(tx, type);
-
-      if (!relationType) {
-         throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
-      }
-      if (relationType.status === 'deprecated') {
-         throw new SynergyError(SYNERGY_ERROR_CODE.DEPRECATED_VOCABULARY);
-      }
+      const relationType = await requireActiveRelationType(tx, type);
 
       // Associations may cycle; only a reference can close a loop.
       if (
@@ -157,5 +197,254 @@ export const createRelationship = withUserLock(
       });
 
       return createdRow;
+   },
+);
+
+/**
+ * Reads one live link. Throws SynergyError `not_found` for a link that is
+ * missing, someone else's or a tombstone: a deleted link can't change until
+ * lesson 11 restores it.
+ */
+async function requireLiveRelationship(
+   tx: RlsTx,
+   relationshipId: string,
+): Promise<RelationshipRow> {
+   const relationship = await getRelationship(tx, relationshipId);
+
+   if (!relationship || relationship.deletedAt) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
+   return relationship;
+}
+
+/** The target's counters a reference compares against (lesson 7) */
+type SnapshotColumns = Pick<RelationshipRow, 'toVersion' | 'toRevision'>;
+
+/** What requireAllowedChange confirmed about a change */
+interface AllowedChange {
+   /** The link's target, live and unlocked */
+   target: EntityIndexRow;
+   /** The new relation type, when the type changes */
+   newType: RelationTypeRow | undefined;
+}
+
+/**
+ * Checks a change that adds or changes something:
+ * 1) the new type is active,
+ * 2) both ends are live and unlocked, and
+ * 3) a new reference closes no loop.
+ *
+ * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary` or `cycle`.
+ */
+async function requireAllowedChange(
+   tx: RlsTx,
+   current: RelationshipRow,
+   plan: RelationshipUpdatePlan,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): Promise<AllowedChange> {
+   const typeChanges = plan.changedFields.includes('type');
+   const newType = typeChanges
+      ? await requireActiveRelationType(tx, plan.next.type)
+      : undefined;
+   const { target } = await requireLiveEnds(
+      tx,
+      current.fromId,
+      current.toId,
+      linkableTypes,
+      enabledFeatures,
+   );
+
+   const closesCycle =
+      newType?.kind === 'reference' &&
+      (await wouldCloseCycle(tx, {
+         fromId: current.fromId,
+         toId: current.toId,
+      }));
+   if (closesCycle) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
+   }
+
+   return { target, newType };
+}
+
+/**
+ * Reads the snapshot a change moves the link to: the target's current
+ * version and revision when the link turns from an association into a
+ * reference, and `undefined` when the snapshot stays. An association never
+ * promised the target stays the same; a reference does, so it starts from
+ * the target as it is now.
+ */
+async function readMovedSnapshot(
+   tx: RlsTx,
+   current: RelationshipRow,
+   allowedChange: AllowedChange | undefined,
+): Promise<SnapshotColumns | undefined> {
+   if (allowedChange?.newType?.kind !== 'reference') {
+      return undefined;
+   }
+
+   const oldType = await getRelationType(tx, current.type);
+   const wasAssociation = oldType?.kind === 'association';
+
+   return wasAssociation
+      ? {
+           toVersion: allowedChange.target.version,
+           toRevision: allowedChange.target.revision,
+        }
+      : undefined;
+}
+
+/**
+ * The columns that turn a live link into a tombstone: when it was deleted,
+ * and the batch it belongs to (a restore brings back one whole batch).
+ */
+function createTombstone() {
+   return {
+      deletedAt: sql`now()`,
+      deletionBatchId: randomUUID(),
+   };
+}
+
+/** The columns one update writes, from its plan */
+function createUpdateColumns(
+   plan: RelationshipUpdatePlan,
+   snapshot: SnapshotColumns | undefined,
+   actor: Actor,
+) {
+   return {
+      ...plan.next,
+      ...snapshot,
+      ...(plan.becomesTombstone ? createTombstone() : {}),
+      updatedAt: sql`now()`,
+      ...toActorColumns(actor),
+      reason: null,
+   };
+}
+
+/** What updateRelationship needs to change a link */
+export interface UpdateRelationshipPayload {
+   /** The id of the link */
+   relationshipId: string;
+   /** The end state of the fields to change; a field left out stays as it is */
+   changes: UpdateLinkRequest;
+   /** Who is changing the link */
+   actor: Actor;
+   /** The registry's map of linkable types */
+   linkableTypes: LinkableTypes;
+   /** The caller's enabled feature keys */
+   enabledFeatures: ReadonlyArray<string>;
+}
+
+/**
+ * Changes a link's label, type or `attached` flag to the end state in
+ * `changes` (D272). The plan decides what happens; this function only reads,
+ * checks, writes and records:
+ *
+ * 1. A change that matches the row writes nothing.
+ * 2. A change that only removes (`attached: false`) needs no entitlement.
+ * 3. Any other change is checked by requireAllowedChange, and a link that
+ *    becomes a reference may move its snapshot (readMovedSnapshot).
+ * 4. A link left with neither `attached` nor `mentioned` becomes a tombstone.
+ *
+ * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary` or `cycle`.
+ */
+export const updateRelationship = withUserLock(
+   async function updateRelationship(
+      tx: RlsTx,
+      payload: UpdateRelationshipPayload,
+   ): Promise<RelationshipRow> {
+      const { relationshipId, changes, actor, linkableTypes, enabledFeatures } =
+         payload;
+
+      const current = await requireLiveRelationship(tx, relationshipId);
+      const plan = createRelationshipUpdatePlan(current, changes);
+
+      if (plan.changesNothing) {
+         return current;
+      }
+
+      const allowedChange = plan.onlyRemoves
+         ? undefined
+         : await requireAllowedChange(
+              tx,
+              current,
+              plan,
+              linkableTypes,
+              enabledFeatures,
+           );
+      const snapshot = await readMovedSnapshot(tx, current, allowedChange);
+
+      const [updated] = await tx
+         .update(relationships)
+         .set(createUpdateColumns(plan, snapshot, actor))
+         .where(eq(relationships.id, relationshipId))
+         .returning();
+
+      await recordEvents(
+         tx,
+         createRelationshipUpdateEvents(plan, {
+            subjectId: relationshipId,
+            actor,
+            ends: { fromId: updated.fromId, toId: updated.toId },
+         }),
+      );
+
+      return updated;
+   },
+);
+
+/** What deleteRelationship needs to delete a link */
+export interface DeleteRelationshipPayload {
+   /** The id of the link */
+   relationshipId: string;
+   /** Who is deleting the link */
+   actor: Actor;
+}
+
+/**
+ * Deletes a link: it becomes a tombstone, with `attached` and `mentioned` as
+ * they were, so lesson 11 can restore it as it was. Removing needs no
+ * entitlement, so neither end is checked. A link that is already a tombstone
+ * stays as it is and records nothing (D272).
+ * Throws SynergyError `not_found` for a link that is missing or someone else's.
+ */
+export const deleteRelationship = withUserLock(
+   async function deleteRelationship(
+      tx: RlsTx,
+      payload: DeleteRelationshipPayload,
+   ): Promise<RelationshipRow> {
+      const { relationshipId, actor } = payload;
+
+      const current = await getRelationship(tx, relationshipId);
+      if (!current) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+      }
+
+      const alreadyDeleted = current.deletedAt !== null;
+      if (alreadyDeleted) {
+         return current;
+      }
+
+      const [deleted] = await tx
+         .update(relationships)
+         .set({
+            ...createTombstone(),
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: null,
+         })
+         .where(eq(relationships.id, relationshipId))
+         .returning();
+
+      await recordEvent(tx, {
+         subjectId: relationshipId,
+         kind: 'relationship.deleted',
+         actor,
+         payload: { fromId: deleted.fromId, toId: deleted.toId },
+      });
+
+      return deleted;
    },
 );

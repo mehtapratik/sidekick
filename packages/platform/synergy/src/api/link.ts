@@ -17,3 +17,9 @@ export function toLink(row: RelationshipRow): Link {
       updatedAt: row.updatedAt.toISOString(),
    };
 }
+
+/** Next.js's second route-handler argument for `/api/synergy/links/[id]` */
+export interface LinkRouteContext {
+   /** The route's dynamic segments */
+   params: Promise<{ id: string }>;
+}

@@ -30,3 +30,5 @@ export {
 } from './registration/linkable-type';
 export { decideLinkState, type LinkTarget } from './api/link-state';
 export { createLink } from './api/create-link';
+export { createUpdateLinkHandler } from './api/update-link';
+export { deleteLink } from './api/delete-link';

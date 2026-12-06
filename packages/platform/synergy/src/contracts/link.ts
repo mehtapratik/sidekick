@@ -20,6 +20,27 @@ export interface CreateLinkRequest extends z.infer<
 > {}
 
 /**
+ * The body of `PATCH /api/synergy/links/:id`: the end state of the fields the
+ * client wants to change (D272), never a step. A field left out stays as it
+ * is. `label: null` clears the label. `fromId` and `toId` can't change.
+ */
+export const updateLinkRequestSchema = z
+   .object({
+      label: z.string().min(1).max(LINK_LABEL_MAX_LENGTH).nullable(),
+      // A relation type's source key
+      type: z.string().min(1),
+      attached: z.boolean(),
+   })
+   .partial()
+   // No message: the issue's key is `common.validation.custom` (D252)
+   .refine((body) => Object.keys(body).length > 0);
+
+/** The body of `PATCH /api/synergy/links/:id` */
+export interface UpdateLinkRequest extends z.infer<
+   typeof updateLinkRequestSchema
+> {}
+
+/**
  * A link as Synergy's API returns it: its fields, never its owner or
  * provenance. Timestamps are ISO 8601 strings.
  */

@@ -1,4 +1,4 @@
-import { withUserLock } from '@sidekick/core/db';
+import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import type { EntityStatus } from '../contracts/entity';
 import { outbox, type OUTBOX_EVENT_KINDS } from '../db/schema';
@@ -68,3 +68,16 @@ export const recordEvent = withUserLock(async function recordEventWrite(
       ...toActorColumns(event.actor),
    });
 });
+
+/**
+ * Writes several events in order, in the caller's transaction. One at a
+ * time, not in parallel: readers see them in the order they happened.
+ */
+export async function recordEvents(
+   tx: RlsTx,
+   events: ReadonlyArray<OutboxEvent>,
+): Promise<void> {
+   for (const event of events) {
+      await recordEvent(tx, event);
+   }
+}

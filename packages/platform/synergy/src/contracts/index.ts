@@ -38,4 +38,6 @@ export {
    type CreateLinkRequest,
    linkSchema,
    type Link,
+   updateLinkRequestSchema,
+   type UpdateLinkRequest,
 } from './link';
