@@ -9,7 +9,7 @@ import {
    createEntityETag,
    createEntityHeaders,
    toEntity,
-   type EntityRouteContext,
+   type EntityRouteParams,
 } from './entity';
 
 /**
@@ -36,9 +36,9 @@ export function matchesIfNoneMatch(
  * `If-None-Match` already names it (D210). Another user's id, a deleted
  * entity and an id that never existed all answer 404 (D209).
  */
-export const readEntity: ApiHandler<EntityRouteContext> =
-   async function readEntity({ tx, req, ctx }) {
-      const { id } = await ctx.params;
+export const readEntity: ApiHandler<EntityRouteParams> =
+   async function readEntity({ tx, req, params }) {
+      const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,

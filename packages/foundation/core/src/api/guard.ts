@@ -20,20 +20,35 @@ export interface GuardOptions {
    lockUser?: boolean;
 }
 
+/** A route with no dynamic segments */
+export type NoRouteParams = Record<string, never>;
+
+/**
+ * Next.js's second route-handler argument. A route with dynamic segments gets
+ * them as a promise; a route with none gets no `params` at all.
+ */
+export interface RouteContext<Params> {
+   params?: Promise<Params>;
+}
+
 /** What withApiGuard hands a route handler */
-export interface ApiHandlerArgs<Ctx> {
+export interface ApiHandlerArgs<Params> {
    /** The RLS transaction opened for the caller */
    tx: RlsTx;
    /** Who is calling */
    caller: ApiCaller;
    /** The incoming request */
    req: Request;
-   /** Next.js's second route-handler argument (e.g. `{ params }`), passed through untouched */
-   ctx: Ctx;
+   /** The route's dynamic segments, already awaited, such as `{ id }` */
+   params: Params;
+   /** Reads the caller's enabled feature keys; the query runs at most once per request */
+   readEnabledFeatures: () => Promise<string[]>;
 }
 
 /** A route handler that runs inside withApiGuard */
-export type ApiHandler<Ctx> = (args: ApiHandlerArgs<Ctx>) => Promise<Response>;
+export type ApiHandler<Params = NoRouteParams> = (
+   args: ApiHandlerArgs<Params>,
+) => Promise<Response>;
 
 /** The error-shape table from contracts.md: one place maps a code to its status and message */
 const GUARD_ERRORS = {
@@ -81,15 +96,27 @@ class ErrorResponseRollback extends Error {
 }
 
 /**
+ * Builds a reader of the caller's enabled features that queries once and then
+ * answers from the first result. It lives for one transaction only: never cache
+ * authorization across requests, because a revoked feature must stop at once.
+ */
+function createEnabledFeaturesReader(tx: RlsTx): () => Promise<string[]> {
+   // The one mutable value: the first call's promise, shared by every later call
+   let enabledFeatures: Promise<string[]> | undefined;
+
+   return () => (enabledFeatures ??= getEnabledFeatures(tx));
+}
+
+/**
  * The auth, scope and feature checks, then the handler. Decides and never logs:
  * withApiGuard logs what it returns, and what it throws.
  */
-async function authorizeAndHandle<Ctx>(
+async function authorizeAndHandle<Params>(
    caller: ApiCaller | undefined,
-   handler: ApiHandler<Ctx>,
+   handler: ApiHandler<Params>,
    opts: GuardOptions,
    req: Request,
-   ctx: Ctx,
+   ctx: RouteContext<Params>,
 ): Promise<Response | GuardDenial> {
    // No caller: nobody signed in, or an API key we can't look up yet (Phase 9)
    if (!caller) {
@@ -101,18 +128,31 @@ async function authorizeAndHandle<Ctx>(
       return { code: 'SCOPE_MISSING', scope: opts.requireScope };
    }
 
+   // Awaited before the transaction, so no pooled connection waits on it.
+   // Next.js sends no params only to a route with no dynamic segments, whose
+   // handler takes NoRouteParams, and `{}` is that value.
+   const params = ((await ctx.params) ?? {}) as Params;
+
    try {
       return await withRLS(
          caller.userId,
          async (tx) => {
+            const readEnabledFeatures = createEnabledFeaturesReader(tx);
+
             if (
                opts.feature &&
-               !(await getEnabledFeatures(tx)).includes(opts.feature)
+               !(await readEnabledFeatures()).includes(opts.feature)
             ) {
                return { code: 'FEATURE_DISABLED', feature: opts.feature };
             }
 
-            const response = await handler({ tx, caller, req, ctx });
+            const response = await handler({
+               tx,
+               caller,
+               req,
+               params,
+               readEnabledFeatures,
+            });
 
             // An error response undoes everything the handler wrote (D268),
             // whatever order it wrote in
@@ -145,10 +185,10 @@ async function authorizeAndHandle<Ctx>(
  * - A request stops at the first failure
  * - It is the one place that logs: api.denied, api.error, then api.request for every request
  */
-export function withApiGuard<Ctx = unknown>(
-   handler: ApiHandler<Ctx>,
+export function withApiGuard<Params = NoRouteParams>(
+   handler: ApiHandler<Params>,
    opts: GuardOptions = {},
-): (req: Request, ctx: Ctx) => Promise<Response> {
+): (req: Request, ctx: RouteContext<Params>) => Promise<Response> {
    return async function apiGuard(req, ctx) {
       const startedAt = performance.now();
       const request = { method: req.method, path: new URL(req.url).pathname };

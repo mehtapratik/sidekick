@@ -30,7 +30,7 @@ import { ENTITY_TYPE, FEATURE_KEY } from './index';
  * `POST /api/sandbox/notes`: creates a note and registers its entity with
  * Synergy, in the guard's transaction. Answers 201 with the note.
  */
-export const createNote: ApiHandler<unknown> = async function createNote({
+export const createNote: ApiHandler = async function createNote({
    tx,
    caller,
    req,
@@ -78,10 +78,9 @@ export const createNote: ApiHandler<unknown> = async function createNote({
    return Response.json(note, { status: HTTP_STATUS.CREATED });
 };
 
-/** Next.js's second route-handler argument for `/api/sandbox/notes/[id]` */
-export interface NoteRouteContext {
-   /** The route's dynamic segments */
-   params: Promise<{ id: string }>;
+/** The dynamic segments of `/api/sandbox/notes/[id]` */
+export interface NoteRouteParams {
+   id: string;
 }
 
 /**
@@ -90,14 +89,14 @@ export interface NoteRouteContext {
  * for the caller, or 409 `stale_content` when someone saved since the
  * editor's baseline.
  */
-export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
+export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
    tx,
-   ctx,
+   params,
    req,
    caller,
 }) {
    // An id that isn't a uuid can't name a note: not found, never a 500
-   const { id } = await ctx.params;
+   const { id } = params;
 
    if (z.uuid().safeParse(id).error) {
       return createErrorResponse(

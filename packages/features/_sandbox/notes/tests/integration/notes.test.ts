@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
@@ -36,7 +37,7 @@ function create(id: string, title = 'First note') {
          method: 'POST',
          body: JSON.stringify({ id, title, body: NOTE_BODY }),
       }),
-      undefined,
+      NO_ROUTE_CONTEXT,
    );
 }
 
