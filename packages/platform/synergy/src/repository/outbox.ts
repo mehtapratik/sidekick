@@ -7,7 +7,7 @@ import { currentUserId, toActorColumns, type Actor } from './actor';
 /** One of the kinds in OUTBOX_EVENT_KINDS */
 type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];
 
-/** The two entities a link joins, so a reader needn't look the link up */
+/** The two entities a relationship joins, so a reader needn't look the relationship up */
 interface RelationshipEnds {
    fromId: string;
    toId: string;
@@ -23,7 +23,7 @@ interface OutboxPayloads {
    'entity.version_bumped': { version: number };
    'entity.status_changed': { from: EntityStatus; to: EntityStatus };
    'relationship.created': RelationshipEnds & { type: string };
-   // Which of the link's fields changed. The values stay in the row: a label
+   // Which of the relationship's fields changed. The values stay in the row: a label
    // is user content.
    'relationship.updated': RelationshipEnds & {
       fields: ('label' | 'type')[];
@@ -34,7 +34,7 @@ interface OutboxPayloads {
 }
 
 interface OutboxEventBase {
-   /** The entity, link or tag the event is about */
+   /** The entity, relationship or tag the event is about */
    subjectId: string;
    /** Who made the change */
    actor: Actor;

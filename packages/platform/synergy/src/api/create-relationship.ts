@@ -7,7 +7,7 @@ import { getEnabledFeatures } from '@sidekick/core/features';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { createLinkRequestSchema } from '../contracts/link';
+import { createRelationshipRequestSchema } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import {
    findStoredResponse,
@@ -17,23 +17,28 @@ import { createRelationship } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
-import { toLink } from './link';
+import { toRelationship } from './relationship';
 
-/** The type a link has when the client names none: the system's 'untyped' */
+/** The type a relationship has when the client names none: the system's 'untyped' */
 const DEFAULT_RELATION_TYPE = 'untyped';
 
 /**
- * `POST /api/synergy/links`: creates a link held outside the text and answers
+ * `POST /api/synergy/relationships`: creates a relationship held outside the text and answers
  * 201 with it. The route gives it the registry's map of linkable types.
  *
  * With an `Idempotency-Key` header, a retry of the same request replays the
  * stored 201, and the same key with another body answers 422. Only a 201 is
  * stored: an error response rolls the transaction back (D268), key included.
  */
-export function createLink(linkableTypes: LinkableTypes): ApiHandler<unknown> {
-   return async function createLinkHandler({ tx, req, caller }) {
+export function createCreateRelationshipHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler<unknown> {
+   return async function handleCreateRelationship({ tx, req, caller }) {
       // create typed request object
-      const parsedReq = await parseRequestBody(req, createLinkRequestSchema);
+      const parsedReq = await parseRequestBody(
+         req,
+         createRelationshipRequestSchema,
+      );
       if (!parsedReq.ok) {
          return parsedReq.response;
       }
@@ -84,17 +89,17 @@ export function createLink(linkableTypes: LinkableTypes): ApiHandler<unknown> {
             enabledFeatures: await getEnabledFeatures(tx),
          });
 
-         const link = toLink(row);
+         const relationship = toRelationship(row);
 
          if (idempotencyKey) {
             await saveStoredResponse(tx, idempotencyKey, {
                requestHash,
                status: HTTP_STATUS.CREATED,
-               body: link,
+               body: relationship,
             });
          }
 
-         return Response.json(link, { status: HTTP_STATUS.CREATED });
+         return Response.json(relationship, { status: HTTP_STATUS.CREATED });
       } catch (error) {
          return createSynergyErrorResponse(error);
       }

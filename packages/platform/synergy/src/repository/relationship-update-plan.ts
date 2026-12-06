@@ -1,4 +1,4 @@
-import type { UpdateLinkRequest } from '../contracts/link';
+import type { UpdateRelationshipRequest } from '../contracts/relationship';
 import type { Actor } from './actor';
 import type { OutboxEvent } from './outbox';
 import type { RelationshipRow } from './relationships';
@@ -8,9 +8,9 @@ const UPDATABLE_FIELDS = ['label', 'type'] as const;
 /** A field whose change records `relationship.updated` */
 type UpdatableField = (typeof UPDATABLE_FIELDS)[number];
 
-/** What a PATCH will do to one link, decided from the row and the request alone */
+/** What a PATCH will do to one relationship, decided from the row and the request alone */
 export interface RelationshipUpdatePlan {
-   /** The link's fields after the update */
+   /** The relationship's fields after the update */
    next: Pick<RelationshipRow, 'label' | 'type' | 'attached'>;
    /** Fields that truly changed from its original value in database
     * triggering `relationship.updated` outbox event */
@@ -21,14 +21,14 @@ export interface RelationshipUpdatePlan {
    changesNothing: boolean;
    /** The only change is a removal, which needs no entitlement */
    onlyRemoves: boolean;
-   /** Link is soft-deleted (tombstoned) if update succeeds */
+   /** Relationship is soft-deleted (tombstoned) if update succeeds */
    becomesTombstone: boolean;
 }
 
 /** Decides what a PATCH does, with no database access */
 export function createRelationshipUpdatePlan(
    current: RelationshipRow,
-   changes: UpdateLinkRequest,
+   changes: UpdateRelationshipRequest,
 ): RelationshipUpdatePlan {
    const next = {
       label: changes.label !== undefined ? changes.label : current.label,
@@ -52,18 +52,18 @@ export function createRelationshipUpdatePlan(
 
 /** Who and what the events of one update are about */
 export interface RelationshipEventSubject {
-   /** The link's id */
+   /** The relationship's id */
    subjectId: string;
    /** Who made the change */
    actor: Actor;
-   /** The two entities the link joins */
+   /** The two entities the relationship joins */
    ends: { fromId: string; toId: string };
 }
 
 /**
  * The events one update records, in order: `updated` when the label or type
  * changes, `attached` or `detached` when the flag changes, and `deleted` when
- * the link becomes a tombstone.
+ * the relationship becomes a tombstone.
  */
 export function createRelationshipUpdateEvents(
    plan: RelationshipUpdatePlan,

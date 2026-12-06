@@ -1,18 +1,18 @@
-import type { LinkState } from '../contracts';
+import type { RelationshipState } from '../contracts';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../registration/linkable-type';
 import type { EntityIndexRow } from '../repository/entities';
 
-/** What `decideLinkState` reads from the target's index row */
-export interface LinkTarget extends Pick<
+/** What `decideRelationshipState` reads from the target's index row */
+export interface RelationshipTarget extends Pick<
    EntityIndexRow,
    'provider' | 'type' | 'deletedAt'
 > {}
 
 /**
- * Decides a link's state from the target's index row, the registered types
+ * Decides a relationship's state from the target's index row, the registered types
  * and the caller's enabled features. Pure: no database, no provider.
  *
  * The order matters: `unknown`, then `locked`, then `deleted`. A caller who
@@ -22,13 +22,13 @@ export interface LinkTarget extends Pick<
  * @param linkableTypes The registry's map of linkable types
  * @param enabledFeatures The caller's enabled feature keys
  */
-export function decideLinkState(
-   target: LinkTarget | undefined,
+export function decideRelationshipState(
+   target: RelationshipTarget | undefined,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): LinkState {
+): RelationshipState {
    // No row at all. A deleted entity keeps its tombstone row, so this is not
-   // a delete: only an erasure removes the row, and it removes the links too.
+   // a delete: only an erasure removes the row, and it removes the relationships too.
    // Without a provider and type there is nothing to show, so claim nothing.
    if (!target) {
       return 'unknown';

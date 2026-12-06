@@ -15,7 +15,7 @@ const current = {
 } as RelationshipRow;
 
 const subject = {
-   subjectId: 'link-1',
+   subjectId: 'relationship-1',
    actor: { kind: 'system' as const },
    ends: { fromId: 'a', toId: 'b' },
 };
@@ -43,7 +43,7 @@ describe('createRelationshipUpdatePlan', () => {
       expect(plan.onlyRemoves).toBe(false);
    });
 
-   it('treats a detach as a removal and tombstones an unmentioned link', () => {
+   it('treats a detach as a removal and tombstones an unmentioned relationship', () => {
       const plan = createRelationshipUpdatePlan(current, { attached: false });
 
       expect(plan.onlyRemoves).toBe(true);
@@ -53,7 +53,7 @@ describe('createRelationshipUpdatePlan', () => {
       ).toEqual(['relationship.detached', 'relationship.deleted']);
    });
 
-   it('keeps a mentioned link alive when it is detached', () => {
+   it('keeps a mentioned relationship alive when it is detached', () => {
       const plan = createRelationshipUpdatePlan(
          { ...current, mentioned: true },
          { attached: false },

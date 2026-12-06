@@ -16,7 +16,7 @@ export async function listRelationTypes(tx: RlsTx): Promise<RelationTypeRow[]> {
 
 /**
  * One relation type by its source key, or undefined when there is none.
- * Segment 4's link create uses it to refuse an unknown or deprecated type.
+ * Segment 4's relationship create uses it to refuse an unknown or deprecated type.
  */
 export async function getRelationType(
    tx: RlsTx,

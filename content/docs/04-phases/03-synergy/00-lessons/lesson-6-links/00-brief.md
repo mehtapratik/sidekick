@@ -404,7 +404,7 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 3. **Import rule:** inside a package, import the file that defines the thing; a barrel (`index.ts`) only for what leaves the package (`./contracts`). The existing lint rule `no-barrel-exports` (apps only) is the precedent. Sweep the 11 old barrel imports and add a lint rule at close-out.
 4. **Code style policy:** functional core, imperative shell (a pure `create*Plan` decides, the shell reads, checks, writes and records); no `let` or `push`; rules as data with `filter` and `map`; guard clauses are the `if` we keep; native array methods, no Ramda or home-made combinators; a generic helper only by the rule of three; a `require*` function only checks (what it reads for later goes in a `read*`); a decision rule stays visible in the shell.
 5. **Never cache authorization across requests:** cache it only when the lookup is expensive (a remote identity provider), then with a short expiry and explicit invalidation. Entitlements are one cheap query in the open transaction.
-6. **One name, "relationship", in code** (Pratik, 2026-12-05): rename the API side's "link" (`/links` routes, `Link` contract, `toLink`, handlers, tests) to "relationship". User-facing copy may still say "link". Done as one mechanical commit by the coach after segment 5's commit, before segment 6 adds `GET /entities/:id/links`; the overview's API section and glossary follow at close-out.
+6. **One name, "relationship", in code** (Pratik, 2026-12-05): the API side's "link" is renamed to "relationship" in a separate commit after segment 5 ("refactor(synergy): name links relationships in code"): routes `/api/synergy/relationships` and `/relationships/[id]`; files `api/create-relationship.ts`, `update-relationship.ts`, `delete-relationship.ts`, `relationship.ts`, `relationship-state.ts`, `contracts/relationship.ts`, `contracts/relationship-state.ts` and the three `*-relationship.test.ts`; names `Relationship`, `relationshipSchema`, `createRelationshipRequestSchema`, `updateRelationshipRequestSchema`, `toRelationship`, `RelationshipRouteContext`, `RELATIONSHIP_LABEL_MAX_LENGTH`, `RelationshipState`, `RELATIONSHIP_STATES`, `decideRelationshipState`, `RelationshipTarget`; handlers `createCreateRelationshipHandler`, `createUpdateRelationshipHandler`, `deleteRelationshipHandler`. Noun uses of "link" in comments and test titles follow. Kept: "linkable" (`LinkableTypeServer`, `LINKABLE_TYPES`; a verb form, and the overview's name), the verb "to link", and "Sneak Peek Link" (a product name). User-facing copy may still say "link". The overview's API section, the glossary and the lesson's folder name follow at close-out.
 
 **Follow-up PR after this segment (coach writes, Pratik reviews):** the guard awaits Next's `params`, so handlers take a plain `{ id }`; the guard gives handlers a per-request `readEnabledFeatures()` that queries at most once.
 
@@ -412,17 +412,19 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 
 ### Segment 6: Listing links, and the exit check
 
-**Model:** Sonnet 5.5, medium. **Brief steps:** 5, `GET /entities/:id/links`, and 6.
+**Model:** Sonnet 5.5, medium. **Brief steps:** 5, `GET /entities/:id/relationships`, and 6.
 
-**Goal:** an entity's links in either direction, filtered by type and paged, each with its state; then the whole step 6 list green in CI.
+**Goal:** an entity's relationships in either direction, filtered by type and paged, each with its state; then the whole step 6 list green in CI.
+
+**Names** (decision 6 of segment 5): code says "relationship", never "link", for the record: routes `/api/synergy/relationships`, contract `Relationship`, `decideRelationshipState` in `api/relationship-state.ts`. "Linkable" (registration) stays, as a verb form.
 
 **Steps:**
 
 1. Extract the paging pieces from `packages/platform/synergy/src/api/version-cursor.ts` (the opaque cursor, the `limit + 1` read, the `{ items, nextCursor }` page) into `packages/platform/synergy/src/api/paging.ts`, and move `list-versions.ts` onto it. Each list keeps its own page size. The versions tests stay green unchanged.
-2. `listEntityLinks` in `packages/platform/synergy/src/repository/relationships.ts`: live links by `from_id` (`out`) or `to_id` (`in`), with an optional `type`, joined to the other end's index row.
-3. Handler `packages/platform/synergy/src/api/list-entity-links.ts`: `listEntityLinks(linkableTypes)`; each link gets its state from `link-state.ts`. A locked link carries name, type and status, and no content. Export it from `src/server.ts`.
-4. Route `apps/app/src/app/api/synergy/entities/[id]/links/route.ts`: `GET`.
-5. Test `packages/platform/synergy/tests/integration/list-entity-links.test.ts`: `direction=in` pages backlinks correctly; `type=violates` returns only violations; revoking `sandbox-tasks` makes the note-to-task link `locked` while the note stays readable; a deleted target shows `deleted`; another user's entity is `not_found`.
+2. `listEntityRelationships` in `packages/platform/synergy/src/repository/relationships.ts`: live relationships by `from_id` (`out`) or `to_id` (`in`), with an optional `type`, joined to the other end's index row.
+3. Handler `packages/platform/synergy/src/api/list-entity-relationships.ts`: `listEntityRelationships(linkableTypes)`; each relationship gets its state from `relationship-state.ts`. A locked relationship carries name, type and status, and no content. Export it from `src/server.ts`.
+4. Route `apps/app/src/app/api/synergy/entities/[id]/relationships/route.ts`: `GET`.
+5. Test `packages/platform/synergy/tests/integration/list-entity-relationships.test.ts`: `direction=in` pages backlinks correctly; `type=violates` returns only violations; revoking `sandbox-tasks` makes the note-to-task link `locked` while the note stays readable; a deleted target shows `deleted`; another user's entity is `not_found`.
 6. Walk the brief's step 6 list and name the test that proves each line; write any line still missing.
 7. Pratik opens the PR from `feat/synergy/links` (title `feat(synergy): links, relation types and cycle check`).
 

@@ -18,14 +18,14 @@ import { createOwnRowsPolicy } from './policies';
 import { relationTypes } from './relation-types';
 
 /**
- * One row per link between two entities. A link is polymorphic: both ends are
- * entity_index ids, whichever provider owns the entity. Only solo links
+ * One row per relationship between two entities. A relationship is polymorphic: both ends are
+ * entity_index ids, whichever provider owns the entity. Only solo relationships
  * exist so far; lesson 8 adds lists and their members.
  *
  * Delete model: soft delete, tombstones visible (D66). The mentions panel must
- * explain why a link is gone, and a restore brings back one delete's batch.
+ * explain why a relationship is gone, and a restore brings back one delete's batch.
  * RLS compares only user_id; the repository filters deleted_at in each query
- * that wants live links.
+ * that wants live relationships.
  */
 export const relationships = pgTable(
    'relationships',
@@ -46,17 +46,17 @@ export const relationships = pgTable(
          .references(() => entityIndex.id, { onDelete: 'cascade' }),
       // Optional, user content, stored as written.
       label: text('label'),
-      // Never empty (so the foreign key can't be skipped): an untyped link
+      // Never empty (so the foreign key can't be skipped): an untyped relationship
       // uses the system type 'untyped'.
       type: text('type')
          .notNull()
          .default('untyped')
          .references(() => relationTypes.sourceKey),
-      // The target's version and revision when the link was made or last
+      // The target's version and revision when the relationship was made or last
       // confirmed: what "the target changed since" compares against.
       toVersion: integer('to_version').notNull(),
       toRevision: integer('to_revision').notNull(),
-      // Held by a field, the links panel or the API.
+      // Held by a field, the relationships panel or the API.
       attached: boolean('attached').notNull().default(false),
       // Held by a direct or alias mention in the source's content.
       mentioned: boolean('mentioned').notNull().default(false),
@@ -76,7 +76,7 @@ export const relationships = pgTable(
          'relationships_snapshot_check',
          sql`${self.toVersion} > 0 AND ${self.toRevision} >= 0`,
       ),
-      // A live link needs a reason to live: a mention of one of the two kinds.
+      // A live relationship needs a reason to live: a mention of one of the two kinds.
       check(
          'relationships_live_check',
          sql`${self.deletedAt} IS NOT NULL OR ${self.attached} OR ${self.mentioned}`,

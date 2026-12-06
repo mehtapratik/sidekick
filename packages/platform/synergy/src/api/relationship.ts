@@ -1,8 +1,8 @@
-import type { Link } from '../contracts/link';
+import type { Relationship } from '../contracts/relationship';
 import type { RelationshipRow } from '../repository/relationships';
 
-/** Maps a relationships row to the Link the API returns */
-export function toLink(row: RelationshipRow): Link {
+/** Maps a relationships row to the Relationship the API returns */
+export function toRelationship(row: RelationshipRow): Relationship {
    return {
       id: row.id,
       fromId: row.fromId,
@@ -18,8 +18,8 @@ export function toLink(row: RelationshipRow): Link {
    };
 }
 
-/** Next.js's second route-handler argument for `/api/synergy/links/[id]` */
-export interface LinkRouteContext {
+/** Next.js's second route-handler argument for `/api/synergy/relationships/[id]` */
+export interface RelationshipRouteContext {
    /** The route's dynamic segments */
    params: Promise<{ id: string }>;
 }

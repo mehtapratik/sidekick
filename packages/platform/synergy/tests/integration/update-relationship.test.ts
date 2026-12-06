@@ -6,9 +6,9 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createLink } from '../../src/api/create-link';
-import { createUpdateLinkHandler } from '../../src/api/update-link';
-import { linkSchema } from '../../src/contracts/link';
+import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
+import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
+import { relationshipSchema } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
@@ -16,7 +16,7 @@ import {
 import { registerEntity } from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 
-// Proves PATCH /api/synergy/links/:id end to end: the real guard, handler and
+// Proves PATCH /api/synergy/relationships/:id end to end: the real guard, handler and
 // database, with only the Supabase session faked (see signInAs).
 vi.mock('@sidekick/core/supabase/server', () => ({
    createServerClient: vi.fn(),
@@ -46,23 +46,27 @@ const revoked = randomUUID();
 const stranger = randomUUID();
 
 // The same guard options as apps/app's route files
-const POST = withApiGuard(createLink(LINKABLE_TYPES), { lockUser: true });
-const PATCH = withApiGuard(createUpdateLinkHandler(LINKABLE_TYPES), {
+const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
+   lockUser: true,
+});
+const PATCH = withApiGuard(createUpdateRelationshipHandler(LINKABLE_TYPES), {
    lockUser: true,
 });
 
-interface LinkBody {
+interface RelationshipBody {
    fromId: string;
    toId: string;
    type?: string;
    label?: string;
 }
 
-/** Creates a link through the real route and answers its id */
-async function createLinkThroughApi(body: LinkBody): Promise<string> {
+/** Creates a relationship through the real route and answers its id */
+async function createRelationshipThroughApi(
+   body: RelationshipBody,
+): Promise<string> {
    const id = randomUUID();
    const response = await POST(
-      new Request('http://localhost/api/synergy/links', {
+      new Request('http://localhost/api/synergy/relationships', {
          method: 'POST',
          body: JSON.stringify({ id, ...body }),
       }),
@@ -74,7 +78,7 @@ async function createLinkThroughApi(body: LinkBody): Promise<string> {
 
 function update(id: string, body: unknown) {
    return PATCH(
-      new Request(`http://localhost/api/synergy/links/${id}`, {
+      new Request(`http://localhost/api/synergy/relationships/${id}`, {
          method: 'PATCH',
          body: JSON.stringify(body),
       }),
@@ -101,13 +105,13 @@ async function newEntity(
 }
 
 // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
-async function linkRow(id: string) {
+async function relationshipRow(id: string) {
    const [row] =
       await testAdminDb`SELECT * FROM relationships WHERE id = ${id}`;
    return row;
 }
 
-async function linkEventKinds(id: string) {
+async function relationshipEventKinds(id: string) {
    const rows = await testAdminDb`
       SELECT kind FROM outbox WHERE subject_id = ${id} ORDER BY xact_id, id
    `;
@@ -138,31 +142,31 @@ afterAll(async () => {
    await testAdminDb.end();
 });
 
-describe('PATCH /api/synergy/links/:id', () => {
+describe('PATCH /api/synergy/relationships/:id', () => {
    it('retypes an association to a reference, keeping the id and moving the snapshot', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({
+      const id = await createRelationshipThroughApi({
          fromId: note,
          toId: task,
          type: 'violates',
       });
-      // The task moves on after the link was made
+      // The task moves on after the relationship was made
       await testAdminDb`UPDATE entity_index SET version = 3, revision = 2 WHERE id = ${task}`;
 
       const first = await update(id, { type: 'exception-to' });
       const repeat = await update(id, { type: 'exception-to' });
 
       expect(first.status).toBe(200);
-      expect(linkSchema.parse(await first.json())).toMatchObject({
+      expect(relationshipSchema.parse(await first.json())).toMatchObject({
          id,
          type: 'exception-to',
          toVersion: 3,
          toRevision: 2,
       });
       expect(repeat.status).toBe(200);
-      expect(await linkEventKinds(id)).toEqual([
+      expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',
          'relationship.updated',
       ]);
@@ -172,7 +176,7 @@ describe('PATCH /api/synergy/links/:id', () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({
+      const id = await createRelationshipThroughApi({
          fromId: note,
          toId: task,
          type: 'exception-to',
@@ -181,7 +185,7 @@ describe('PATCH /api/synergy/links/:id', () => {
 
       const response = await update(id, { label: 'Still an exception' });
 
-      expect(linkSchema.parse(await response.json())).toMatchObject({
+      expect(relationshipSchema.parse(await response.json())).toMatchObject({
          label: 'Still an exception',
          toVersion: 1,
       });
@@ -191,12 +195,12 @@ describe('PATCH /api/synergy/links/:id', () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      await createLinkThroughApi({
+      await createRelationshipThroughApi({
          fromId: task,
          toId: note,
          type: 'explained-by',
       });
-      const id = await createLinkThroughApi({
+      const id = await createRelationshipThroughApi({
          fromId: note,
          toId: task,
          type: 'violates',
@@ -206,14 +210,17 @@ describe('PATCH /api/synergy/links/:id', () => {
 
       expect(response.status).toBe(409);
       expect(await response.json()).toEqual({ code: 'cycle' });
-      expect((await linkRow(id)).type).toBe('violates');
+      expect((await relationshipRow(id)).type).toBe('violates');
    });
 
    it('refuses a deprecated new type', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({ fromId: note, toId: task });
+      const id = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
       // postgres bypasses RLS and the grants: the only way to change vocabulary
       await testAdminDb`UPDATE relation_types SET status = 'deprecated' WHERE source_key = 'inspired-by'`;
 
@@ -233,58 +240,71 @@ describe('PATCH /api/synergy/links/:id', () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({ fromId: note, toId: task });
+      const id = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
 
       await update(id, { label: 'Why it matters' });
       const cleared = await update(id, { label: null });
-      const before = await linkRow(id);
+      const before = await relationshipRow(id);
       const repeat = await update(id, { label: null });
 
-      expect(linkSchema.parse(await cleared.json()).label).toBeUndefined();
+      expect(
+         relationshipSchema.parse(await cleared.json()).label,
+      ).toBeUndefined();
       expect(repeat.status).toBe(200);
-      expect((await linkRow(id)).updated_at).toEqual(before.updated_at);
-      expect(await linkEventKinds(id)).toEqual([
+      expect((await relationshipRow(id)).updated_at).toEqual(before.updated_at);
+      expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',
          'relationship.updated',
          'relationship.updated',
       ]);
    });
 
-   it('tombstones a link that only an attachment held, and a repeat is not_found', async () => {
+   it('tombstones a relationship that only an attachment held, and a repeat is not_found', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({ fromId: note, toId: task });
+      const id = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
 
       const first = await update(id, { attached: false });
       const repeat = await update(id, { attached: false });
 
       expect(first.status).toBe(200);
-      const row = await linkRow(id);
+      const row = await relationshipRow(id);
       expect(row.deleted_at).not.toBeNull();
       expect(row.deletion_batch_id).not.toBeNull();
       expect(repeat.status).toBe(404);
-      expect(await linkEventKinds(id)).toEqual([
+      expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',
          'relationship.detached',
          'relationship.deleted',
       ]);
    });
 
-   it('keeps a mentioned link alive when it is detached, and attaches it again', async () => {
+   it('keeps a mentioned relationship alive when it is detached, and attaches it again', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({ fromId: note, toId: task });
+      const id = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
       // Nothing writes `mentioned` before lesson 9
       await testAdminDb`UPDATE relationships SET mentioned = true WHERE id = ${id}`;
 
       await update(id, { attached: false });
       const reattached = await update(id, { attached: true });
 
-      expect((await linkRow(id)).deleted_at).toBeNull();
-      expect(linkSchema.parse(await reattached.json()).attached).toBe(true);
-      expect(await linkEventKinds(id)).toEqual([
+      expect((await relationshipRow(id)).deleted_at).toBeNull();
+      expect(relationshipSchema.parse(await reattached.json()).attached).toBe(
+         true,
+      );
+      expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',
          'relationship.detached',
          'relationship.attached',
@@ -295,8 +315,14 @@ describe('PATCH /api/synergy/links/:id', () => {
       signInAs(revoked);
       const note = await newEntity(revoked);
       const task = await newEntity(revoked, TASKS, 'task');
-      const labelled = await createLinkThroughApi({ fromId: note, toId: task });
-      const detached = await createLinkThroughApi({ fromId: note, toId: task });
+      const labelled = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
+      const detached = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
       await testAdminDb`DELETE FROM user_feature_entitlements WHERE user_id = ${revoked} AND feature_key = ${TASKS}`;
 
       const change = await update(labelled, { label: 'New label' });
@@ -307,11 +333,14 @@ describe('PATCH /api/synergy/links/:id', () => {
       expect(removal.status).toBe(200);
    });
 
-   it('answers not_found for another user’s link and an id that is not a uuid', async () => {
+   it('answers not_found for another user’s relationship and an id that is not a uuid', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
-      const id = await createLinkThroughApi({ fromId: note, toId: task });
+      const id = await createRelationshipThroughApi({
+         fromId: note,
+         toId: task,
+      });
 
       signInAs(stranger);
       const foreign = await update(id, { label: 'Not mine' });

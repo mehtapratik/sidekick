@@ -28,7 +28,10 @@ export {
    type LinkableTypeServer,
    type LinkableTypes,
 } from './registration/linkable-type';
-export { decideLinkState, type LinkTarget } from './api/link-state';
-export { createLink } from './api/create-link';
-export { createUpdateLinkHandler } from './api/update-link';
-export { deleteLink } from './api/delete-link';
+export {
+   decideRelationshipState,
+   type RelationshipTarget,
+} from './api/relationship-state';
+export { createCreateRelationshipHandler } from './api/create-relationship';
+export { createUpdateRelationshipHandler } from './api/update-relationship';
+export { deleteRelationshipHandler } from './api/delete-relationship';

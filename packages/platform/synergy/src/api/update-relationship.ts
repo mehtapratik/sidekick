@@ -9,24 +9,24 @@ import { getEnabledFeatures } from '@sidekick/core/features';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { updateLinkRequestSchema } from '../contracts/link';
+import { updateRelationshipRequestSchema } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { updateRelationship } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
-import { toLink, type LinkRouteContext } from './link';
+import { toRelationship, type RelationshipRouteContext } from './relationship';
 
 /**
- * `PATCH /api/synergy/links/:id` with the end state of `label`, `type` or
- * `attached` (D272): answers 200 with the link after the change. A repeat
- * that changes nothing answers the same link and writes nothing. Another
- * user's id, a deleted link and an id that never existed all answer 404.
+ * `PATCH /api/synergy/relationships/:id` with the end state of `label`, `type` or
+ * `attached` (D272): answers 200 with the relationship after the change. A repeat
+ * that changes nothing answers the same relationship and writes nothing. Another
+ * user's id, a deleted relationship and an id that never existed all answer 404.
  * The route gives it the registry's map of linkable types.
  */
-export function createUpdateLinkHandler(
+export function createUpdateRelationshipHandler(
    linkableTypes: LinkableTypes,
-): ApiHandler<LinkRouteContext> {
-   return async function updateLink({ tx, req, ctx, caller }) {
+): ApiHandler<RelationshipRouteContext> {
+   return async function handleUpdateRelationship({ tx, req, ctx, caller }) {
       const { id } = await ctx.params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
@@ -35,7 +35,10 @@ export function createUpdateLinkHandler(
          );
       }
 
-      const parsed = await parseRequestBody(req, updateLinkRequestSchema);
+      const parsed = await parseRequestBody(
+         req,
+         updateRelationshipRequestSchema,
+      );
       if (!parsed.ok) {
          return parsed.response;
       }
@@ -49,7 +52,7 @@ export function createUpdateLinkHandler(
             enabledFeatures: await getEnabledFeatures(tx),
          });
 
-         return Response.json(toLink(row));
+         return Response.json(toRelationship(row));
       } catch (error) {
          return createSynergyErrorResponse(error);
       }

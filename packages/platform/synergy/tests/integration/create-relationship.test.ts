@@ -6,8 +6,8 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createLink } from '../../src/api/create-link';
-import { linkSchema } from '../../src/contracts';
+import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
+import { relationshipSchema } from '../../src/contracts';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
@@ -15,7 +15,7 @@ import {
 import { registerEntity } from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 
-// Proves POST /api/synergy/links end to end: the real guard, handler and
+// Proves POST /api/synergy/relationships end to end: the real guard, handler and
 // database, with only the Supabase session faked (see signInAs).
 vi.mock('@sidekick/core/supabase/server', () => ({
    createServerClient: vi.fn(),
@@ -45,9 +45,11 @@ const noTasks = randomUUID();
 const stranger = randomUUID();
 
 // The same guard options as apps/app's route file
-const POST = withApiGuard(createLink(LINKABLE_TYPES), { lockUser: true });
+const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
+   lockUser: true,
+});
 
-interface LinkBody {
+interface RelationshipBody {
    id?: string;
    fromId: string;
    toId: string;
@@ -55,9 +57,9 @@ interface LinkBody {
    label?: string;
 }
 
-function create(body: LinkBody, key?: string) {
+function create(body: RelationshipBody, key?: string) {
    return POST(
-      new Request('http://localhost/api/synergy/links', {
+      new Request('http://localhost/api/synergy/relationships', {
          method: 'POST',
          headers: key === undefined ? {} : { 'Idempotency-Key': key },
          body: JSON.stringify({ id: randomUUID(), ...body }),
@@ -85,11 +87,11 @@ async function newEntity(
 }
 
 // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
-async function linkRows(id: string) {
+async function relationshipRows(id: string) {
    return testAdminDb`SELECT * FROM relationships WHERE id = ${id}`;
 }
 
-async function linkEvents(id: string) {
+async function relationshipEvents(id: string) {
    return testAdminDb`SELECT kind, payload FROM outbox WHERE subject_id = ${id}`;
 }
 
@@ -117,7 +119,7 @@ afterAll(async () => {
    await testAdminDb.end();
 });
 
-describe('POST /api/synergy/links', () => {
+describe('POST /api/synergy/relationships', () => {
    it('links a note to a task with a label and a type, snapshotting the target', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
@@ -133,8 +135,8 @@ describe('POST /api/synergy/links', () => {
       });
 
       expect(response.status).toBe(201);
-      const link = linkSchema.parse(await response.json());
-      expect(link).toMatchObject({
+      const relationship = relationshipSchema.parse(await response.json());
+      expect(relationship).toMatchObject({
          id,
          fromId: note,
          toId: task,
@@ -145,7 +147,7 @@ describe('POST /api/synergy/links', () => {
          attached: true,
          mentioned: false,
       });
-      expect(await linkEvents(id)).toEqual([
+      expect(await relationshipEvents(id)).toEqual([
          {
             kind: 'relationship.created',
             payload: { fromId: note, toId: task, type: 'violates' },
@@ -153,7 +155,7 @@ describe('POST /api/synergy/links', () => {
       ]);
    });
 
-   it('makes an untyped link when the request names no type', async () => {
+   it('makes an untyped relationship when the request names no type', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
@@ -161,12 +163,12 @@ describe('POST /api/synergy/links', () => {
       const response = await create({ fromId: note, toId: task });
 
       expect(response.status).toBe(201);
-      expect(linkSchema.parse(await response.json())).toMatchObject({
+      expect(relationshipSchema.parse(await response.json())).toMatchObject({
          type: 'untyped',
       });
    });
 
-   it('replays the stored link when a key is retried, writing one row and one event', async () => {
+   it('replays the stored relationship when a key is retried, writing one row and one event', async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
@@ -179,8 +181,8 @@ describe('POST /api/synergy/links', () => {
       expect(first.status).toBe(201);
       expect(retry.status).toBe(201);
       expect(await retry.json()).toEqual(await first.json());
-      expect(await linkRows(body.id)).toHaveLength(1);
-      expect(await linkEvents(body.id)).toHaveLength(1);
+      expect(await relationshipRows(body.id)).toHaveLength(1);
+      expect(await relationshipEvents(body.id)).toHaveLength(1);
    });
 
    it('refuses a key reused with another body, and writes nothing for it', async () => {
@@ -200,7 +202,7 @@ describe('POST /api/synergy/links', () => {
       expect(await response.json()).toEqual({
          code: 'idempotency_key_reused',
       });
-      expect(await linkRows(other)).toHaveLength(0);
+      expect(await relationshipRows(other)).toHaveLength(0);
    });
 
    it('refuses an empty or oversized key', async () => {

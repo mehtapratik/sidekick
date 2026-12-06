@@ -10,7 +10,7 @@ import {
 import { createInListCheck, toSqlList } from './columns';
 
 /**
- * The vocabulary every link's type points at. Keys only (D201): the words
+ * The vocabulary every relationship's type points at. Keys only (D201): the words
  * for each key arrive with Synergy's own catalog (lesson I1).
  *
  * Global: the same for every user, with no user_id. app_runtime may only read
@@ -22,7 +22,7 @@ import { createInListCheck, toSqlList } from './columns';
 export const relationTypes = pgTable(
    'relation_types',
    {
-      // The name the link's source gives the relation ("violates").
+      // The name the relationship's source gives the relation ("violates").
       sourceKey: text('source_key').primaryKey(),
       // The name the target gives it back ("violated-by").
       targetKey: text('target_key').notNull(),

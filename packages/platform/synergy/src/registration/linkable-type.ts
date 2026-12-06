@@ -9,7 +9,7 @@ export interface LinkableTypeServer {
    readonly provider: string;
    /** The entity type, as in `entity_index.type`: 'note' */
    readonly type: string;
-   /** The feature key whose entitlement gates links to this type */
+   /** The feature key whose entitlement gates relationships to this type */
    readonly entitlement: string;
 }
 

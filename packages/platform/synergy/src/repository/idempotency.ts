@@ -36,7 +36,7 @@ export async function findStoredResponse(
 
 /**
  * Stores the response for this user's key, in the same transaction as the
- * create it answers: the link and its key commit or roll back together.
+ * create it answers: the relationship and its key commit or roll back together.
  */
 export const saveStoredResponse = withUserLock(
    async function saveStoredResponse(

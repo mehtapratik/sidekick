@@ -31,13 +31,16 @@ export {
    relationTypeSchema,
    type RelationType,
 } from './relation-type';
-export { LINK_STATES, type LinkState } from './link-state';
 export {
-   LINK_LABEL_MAX_LENGTH,
-   createLinkRequestSchema,
-   type CreateLinkRequest,
-   linkSchema,
-   type Link,
-   updateLinkRequestSchema,
-   type UpdateLinkRequest,
-} from './link';
+   RELATIONSHIP_STATES,
+   type RelationshipState,
+} from './relationship-state';
+export {
+   RELATIONSHIP_LABEL_MAX_LENGTH,
+   createRelationshipRequestSchema,
+   type CreateRelationshipRequest,
+   relationshipSchema,
+   type Relationship,
+   updateRelationshipRequestSchema,
+   type UpdateRelationshipRequest,
+} from './relationship';
