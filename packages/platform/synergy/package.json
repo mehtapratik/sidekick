@@ -25,8 +25,8 @@
    },
    "devDependencies": {
       "@sidekick/test-utils": "workspace:*",
-      "@types/node": "^24.19.2",
+      "@types/node": "^24.19.4",
       "drizzle-kit": "^0.31.11",
-      "vitest": "^5.1.1"
+      "vitest": "^5.1.2"
    }
 }
