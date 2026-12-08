@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-6-links
 title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
-updated: 2026-12-05
+updated: 2026-12-08
 kind: plan
-version: 1.5.0
+version: 1.6.0
 tags:
    - plan
    - phase-3
@@ -435,7 +435,59 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 
 **Handover:**
 
-_Filled by the segment session: what was built (files, commit, PR), departures from this plan, Pratik's questions with a one-line answer each, test counts, open items. The close-out session starts from here._
+**Built** on branch `feat/synergy/links` (sessions of 2026-12-06 to 2026-12-08; commits: `18508d8`, `40070c5` and the segment 6 commit, see `git log`; PR: opened by Pratik after this commit). Every file matched the coach's checked scratch copy, except where noted:
+
+- `packages/foundation/core/src/api/validation.ts`: `parseQueryParams(req, schema)` next to `parseRequestBody`; both call one private `parseInput(schema, input)`, so the `validation_failed` 400 has one source. Exported from `api/index.ts`, with two unit tests.
+- `packages/platform/synergy/src/api/paging.ts` and its test: `Page<Row>`, `encodeCursor(position)`, `decodeCursor(cursor, schema)`, `toFetchLimit(pageSize)` and `createPage(rows, pageSize, toCursor)`. `version-cursor.ts` and its test were deleted; `list-versions.ts` keeps its own `{ before }` schema and uses the helper.
+- `contracts/relationship.ts`: `RELATIONSHIP_DIRECTIONS` (`out`, `in`), `relatedEntitySchema` (`id`, `provider`, `type`, `displayName`, `status`), `relationshipListItemSchema` (the relationship plus `state` and `relatedEntity`) and `relationshipsPageSchema` (`relationships`, `nextCursor`).
+- `repository/relationships.ts`: `listRelationships(tx, { entityId, direction, type, after, limit })`. It joins the related entity's index row (a tombstone still comes back), leaves out tombstoned relationships, orders by `(created_at cut to milliseconds, id)` descending, and pages with a row comparison against the cursor. Types `RelationshipCursor`, `ListRelationshipsOptions` and `RelationshipListRow`.
+- `api/list-relationships.ts`: `createListRelationshipsHandler(linkableTypes)`; page size 20; `direction` defaults to `out`; query and cursor schemas stay in the file. `api/relationship.ts` gains `toRelationshipListItem`. Route `apps/app/src/app/api/synergy/entities/[id]/relationships/route.ts` (`GET`, no `lockUser`: a read).
+- `tests/integration/list-relationships.test.ts`: 10 cases (out and newest first with the related entity; `direction=in`; 21 backlinks paged 20 + 1 in order with no gap or repeat; `type` filter; locked shows exactly name, provider, type and status; deleted related entity shows `deleted`; a deleted relationship is left out; `not_found` for a foreign, missing, deleted and non-UUID id; 400 for a bad direction or empty `type`; 400 `invalid_cursor` for a junk cursor, a versions cursor and an empty one).
+- **Rename of the vocabulary:** `relation type` became `relationship type` in code: table `relationship_types` (migration `0017_rename_relation_types_to_relationship_types.sql` with its snapshot and journal entry; renames the table, the primary key, the two checks, the foreign key and the policy), `RelationshipType`, `RELATIONSHIP_KINDS`, `RELATIONSHIP_TYPE_STATUSES`, `getRelationshipType`, `listRelationshipTypesHandler` and the route `/api/synergy/relationship-types`. Seed rows and grants follow the table. Dev is migrated through `0017`.
+
+**Exit check** (the brief's step 6, line by line, each with its test):
+
+- A note links to a task with a label and a type: `create-relationship.test.ts` "links a note to a task with a label and a type, snapshotting the target".
+- A retried create with the same key returns the same relationship: "replays the stored relationship when a key is retried, writing one row and one event".
+- A reference cycle is refused, an association cycle isn't: "refuses a reference that would close a loop, whatever the two types" and "allows an association back along a reference, and a loop of associations".
+- Revoking `sandbox-tasks` makes the relationship `locked` while the note stays readable, and refuses a new one: `list-relationships.test.ts` "shows a locked relationship…" and `create-relationship.test.ts` "answers locked when the caller lacks the target type's entitlement".
+- The locked response carries name, type and status and no content: the same list test checks the exact keys of `relatedEntity`.
+- Backlinks page correctly: "pages backlinks with no gap and no repeat, until nextCursor is null".
+- A deprecated type is refused: "refuses a deprecated type".
+- Retyping `violates` to `exception-to` keeps its id and moves the snapshot, and is `cycle` when it closes a loop: `update-relationship.test.ts` "retypes an association to a reference, keeping the id and moving the snapshot" and "refuses a retype that would close a reference loop".
+- `type=violates` returns only violations: "returns only the relationships of the type asked for".
+- Another user's ids are `not_found`: the three files each have a case.
+
+**Test counts** (integration; before, then after): core 41, unchanged; synergy 72, then 82 (10 list cases); sandbox-notes 6 and sandbox-tasks 6, unchanged. Unit: core gains 2 (`parseQueryParams`), synergy loses the old cursor cases and gains the paging cases. `pnpm turbo typecheck lint test build --force` (35 tasks), `pnpm prettier:check` and `pnpm test:integration` pass. A planted mistake (`<` changed to `<=` in the cursor comparison) made the paging test fail with "expected length 1 but got 2".
+
+**Departures from the plan:**
+
+- The handler is `createListRelationshipsHandler`, not `listEntityRelationships(linkableTypes)`.
+- Two extra pieces came first: `parseQueryParams` in core (a bad `direction` needed the same 400 as a bad body), and the paging helper replaced `version-cursor.ts` instead of living beside it.
+- The query compares `created_at` at millisecond precision (`date_trunc('milliseconds', …)`): Postgres keeps microseconds and a JS `Date` only milliseconds, so a cursor on the raw column repeats a row on two pages.
+- A naming pass (Pratik, 2026-12-08): `RelatedEntity` / `relatedEntity` replaces "end" and "other end"; `RelationshipListRow`, `RelationshipCursor`, `ListRelationshipsOptions`; and `relation type` became `relationship type` (reason: one noun. `relation` clashes with Postgres and Drizzle's `relations`; `link` clashes with Tiptap's `Link` mark, `next/link` and `LinkableTypeServer`). The vault still says `relation type` (see open items).
+- Pratik moved the integration test's helpers to longer names and dropped the comments that only point at another file.
+
+**Decisions** (Pratik, 2026-12-08): page size 20, newest first, ties broken by `id`; one noun `relationship` and `relationship type`; keep `createCreateRelationshipHandler` and `createUpdateRelationshipHandler` (D273: a `create*` builds a value); comments only where they help (not for restating a name or pointing at another file).
+
+**Pratik's questions (answers, one line each):**
+
+- Why not fetch both directions in one call? Items would need a per-item direction, the panel shows two sections with two cursors, and a self relationship would match both columns; `direction` is an enum, so `both` can be added later without breaking anyone.
+- What does `(a, b) < (c, d)` mean in the cursor SQL? A row comparison: `a < c`, or `a = c` and `b < d`; the pair keeps rows with equal times in a fixed order.
+- Why `min(1)` on `type` and not on `cursor`? An empty `type` filters on a type nobody has and answers an empty 200, so it is a 400; an empty cursor already fails to decode and answers `invalid_cursor`.
+- Is "the far end" the end of a traversal? No: one relationship has two ends, and the related entity is the one that is not the entity listed; there is no traversal.
+- Is `Active` or `Edge` a better word than `Live` and `End`? No: `active` is a status, `live` means not deleted and allowed; an edge is the whole relationship, an end is one side.
+- Are the extra blank lines Prettier's doing? Prettier writes one final newline; the editor's "render final newline" setting only draws a dimmed line number for it.
+
+**Process:** the coach checked every file in a scratch worktree before handing it over, ran the query against a real database with a throwaway probe (microsecond ties, both directions, the type filter), and diffed Pratik's typed files against the checked copies. Caught: a function-type alias that made `parsed.data` `unknown` (4 typecheck errors in synergy), a stray editor auto-import in `contracts/index.ts`, and `toReversed` missing from the test's TypeScript library. The rename migration was generated with `drizzle-kit` by answering its rename prompts through a pseudo-terminal, then checked: `drizzle-kit generate` answered "No schema changes".
+
+**Open items for the close-out:**
+
+- Rename `relation type` to `relationship type` in the vault: about 15 notes (the Synergy overview, `violations-and-exceptions`, the PRD relationships page, foundations and scope pages, tickets 04 and 10, `spec.md`, `phase-3-additions-handover`, the phase plan, lesson 3 notes, lesson 8 brief). Update the overview's API section for `GET /entities/:id/relationships` (query, page, item shape, `relatedEntity`) and `/relationship-types`, and add `parseQueryParams` and the paging helper where the API docs name `parseRequestBody` and the cursor.
+- Glossary: `relationship type`; the term `related entity`.
+- Write the decisions: the one-noun rule and why, the millisecond cursor, "comments only where they help".
+- Segment 7 still follows (a repeated id never answers 500); the PR is opened before it per plan.
+- Candidates: a `parseRouteId` helper (the UUID check is now in six handlers); a `both` direction when a screen needs one merged list.
 
 
 ### Segment 7: A repeated id never answers 500
