@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { parseRequestBody } from './validation';
+import { parseQueryParams, parseRequestBody } from './validation';
 
 const schema = z.object({ title: z.string().min(1) });
 
@@ -49,5 +49,44 @@ describe('parseRequestBody', () => {
       if (parsed.ok) throw new Error('expected a validation failure');
 
       expect(parsed.response.status).toBe(400);
+   });
+});
+
+describe('parseQueryParams', () => {
+   const querySchema = z.object({
+      direction: z.enum(['out', 'in']).default('out'),
+      type: z.string().min(1).optional(),
+   });
+
+   function getRequest(query: string): Request {
+      return new Request(`http://localhost/api/test${query}`);
+   }
+
+   it('returns the parsed data, with defaults for what is left out', () => {
+      expect(parseQueryParams(getRequest(''), querySchema)).toEqual({
+         ok: true,
+         data: { direction: 'out' },
+      });
+
+      expect(
+         parseQueryParams(
+            getRequest('?direction=in&type=violates'),
+            querySchema,
+         ),
+      ).toEqual({ ok: true, data: { direction: 'in', type: 'violates' } });
+   });
+
+   it('answers 400 with a keyed issue for a value the schema refuses', async () => {
+      const parsed = parseQueryParams(
+         getRequest('?direction=sideways'),
+         querySchema,
+      );
+      if (parsed.ok) throw new Error('expected a validation failure');
+
+      expect(parsed.response.status).toBe(400);
+      expect(await parsed.response.json()).toMatchObject({
+         code: 'validation_failed',
+         issues: [{ path: ['direction'] }],
+      });
    });
 });

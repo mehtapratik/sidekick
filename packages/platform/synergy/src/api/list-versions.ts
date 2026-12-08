@@ -8,10 +8,13 @@ import type { Version, VersionsPage } from '../contracts/version';
 import { getEntity } from '../repository/entities';
 import { listVersions, type VersionLogRow } from '../repository/versions';
 import type { EntityRouteParams } from './entity';
-import { decodeVersionCursor, encodeVersionCursor } from './version-cursor';
+import { createPage, decodeCursor, encodeCursor, toFetchLimit } from './paging';
 
 /** How many versions one page holds */
 const PAGE_SIZE = 20;
+
+// What a versions cursor holds: the version number the previous page ended on
+const versionCursorSchema = z.object({ before: z.int().positive() });
 
 /** Maps a version_log row to the Version the API returns */
 function toVersion(row: VersionLogRow): Version {
@@ -39,7 +42,10 @@ export const listEntityVersions: ApiHandler<EntityRouteParams> =
       }
 
       const cursor = new URL(req.url).searchParams.get('cursor');
-      const before = cursor === null ? undefined : decodeVersionCursor(cursor);
+      const before =
+         cursor === null
+            ? undefined
+            : decodeCursor(cursor, versionCursorSchema)?.before;
       if (cursor !== null && before === undefined) {
          return createErrorResponse(
             SYNERGY_ERROR_CODE.INVALID_CURSOR,
@@ -55,19 +61,18 @@ export const listEntityVersions: ApiHandler<EntityRouteParams> =
          );
       }
 
-      // One row more than a page: if it comes back, there is a next page
       const rows = await listVersions(tx, {
          entityId: id,
          before,
-         limit: PAGE_SIZE + 1,
+         limit: toFetchLimit(PAGE_SIZE),
       });
-      const page = rows.slice(0, PAGE_SIZE);
-      const last = page.at(-1);
-      const hasMore = rows.length > PAGE_SIZE;
+      const page = createPage(rows, PAGE_SIZE, (last) =>
+         encodeCursor({ before: last.version }),
+      );
 
       const body: VersionsPage = {
-         versions: page.map(toVersion),
-         nextCursor: hasMore && last ? encodeVersionCursor(last.version) : null,
+         versions: page.items.map(toVersion),
+         nextCursor: page.nextCursor,
       };
       return Response.json(body);
    };

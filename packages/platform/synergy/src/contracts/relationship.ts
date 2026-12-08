@@ -1,5 +1,14 @@
 import z from 'zod';
 
+import { ENTITY_STATUSES } from './entity';
+import { RELATIONSHIP_STATES } from './relationship-state';
+
+/** Which end of an entity's relationships a list reads: it points `out` or is pointed at `in` */
+export const RELATIONSHIP_DIRECTIONS = ['out', 'in'] as const;
+
+/** A list's direction. One of `RELATIONSHIP_DIRECTIONS` values. */
+export type RelationshipDirection = (typeof RELATIONSHIP_DIRECTIONS)[number];
+
 /** The longest label a relationship may carry: free text, but not a document */
 export const RELATIONSHIP_LABEL_MAX_LENGTH = 500;
 
@@ -63,3 +72,50 @@ export const relationshipSchema = z.object({
 
 /** A relationship as Synergy's API returns it */
 export interface Relationship extends z.infer<typeof relationshipSchema> {}
+
+/**
+ * The other end of a listed relationship: the end that is not the entity
+ * being listed. It is what the index knows of it: name, type and status,
+ * never content. This is all a `locked` or `unknown` relationship shows.
+ */
+export const relationshipEndSchema = z.object({
+   id: z.uuid(),
+   provider: z.string(),
+   type: z.string(),
+   displayName: z.string(),
+   status: z.enum(ENTITY_STATUSES),
+});
+
+/** The other end of a listed relationship */
+export interface RelationshipEnd extends z.infer<
+   typeof relationshipEndSchema
+> {}
+
+/**
+ * A relationship in a list: the relationship, the state of its other end for
+ * this caller, and who that other end is. The other end is the target for
+ * `direction=out` and the source for `direction=in`.
+ */
+export const relationshipListItemSchema = relationshipSchema.extend({
+   state: z.enum(RELATIONSHIP_STATES),
+   otherEnd: relationshipEndSchema,
+});
+
+/** One relationship in a list */
+export interface RelationshipListItem extends z.infer<
+   typeof relationshipListItemSchema
+> {}
+
+/**
+ * One page of `GET /api/synergy/entities/:id/relationships`, newest first.
+ * `nextCursor` is null on the last page.
+ */
+export const relationshipsPageSchema = z.object({
+   relationships: z.array(relationshipListItemSchema),
+   nextCursor: z.string().nullable(),
+});
+
+/** One page of an entity's relationships */
+export interface RelationshipsPage extends z.infer<
+   typeof relationshipsPageSchema
+> {}

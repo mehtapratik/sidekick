@@ -89,6 +89,18 @@ export interface InvalidBody {
 /** The outcome of reading a request body: the valid data, or the 400 to send back */
 export type ParsedBody<Data> = ValidBody<Data> | InvalidBody;
 
+/** Checks any input against a schema: the typed data, or the 400 to send back */
+function parseInput<Schema extends z.ZodType>(
+   schema: Schema,
+   input: unknown,
+): ParsedBody<z.output<Schema>> {
+   const result = schema.safeParse(input);
+
+   return result.success
+      ? { ok: true, data: result.data }
+      : { ok: false, response: validationFailedResponse(result.error) };
+}
+
 /**
  * Parses a request's JSON body against a schema. A body that isn't JSON
  * fails validation like any other bad input, instead of throwing.
@@ -98,9 +110,20 @@ export async function parseRequestBody<Schema extends z.ZodType>(
    schema: Schema,
 ): Promise<ParsedBody<z.output<Schema>>> {
    const json: unknown = await req.json().catch(() => undefined);
-   const result = schema.safeParse(json);
 
-   return result.success
-      ? { ok: true, data: result.data }
-      : { ok: false, response: validationFailedResponse(result.error) };
+   return parseInput(schema, json);
+}
+
+/**
+ * Parses a request's query string against a schema. Every value arrives as a
+ * string, so the schema decides what a missing or unknown value means (a
+ * default, or a failure). A key repeated in the query keeps its last value.
+ */
+export function parseQueryParams<Schema extends z.ZodType>(
+   req: Request,
+   schema: Schema,
+): ParsedBody<z.output<Schema>> {
+   const query = Object.fromEntries(new URL(req.url).searchParams);
+
+   return parseInput(schema, query);
 }

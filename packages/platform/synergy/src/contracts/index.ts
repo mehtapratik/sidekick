@@ -43,4 +43,12 @@ export {
    type Relationship,
    updateRelationshipRequestSchema,
    type UpdateRelationshipRequest,
+   relationshipEndSchema,
+   type RelationshipEnd,
+   relationshipListItemSchema,
+   type RelationshipListItem,
+   relationshipsPageSchema,
+   type RelationshipsPage,
+   RELATIONSHIP_DIRECTIONS,
+   type RelationshipDirection,
 } from './relationship';

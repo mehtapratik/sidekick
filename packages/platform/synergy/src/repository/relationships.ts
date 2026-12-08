@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq, sql, type InferSelectModel } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { decideRelationshipState } from '../api/relationship-state';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import type { UpdateRelationshipRequest } from '../contracts/relationship';
+import type {
+   RelationshipDirection,
+   UpdateRelationshipRequest,
+} from '../contracts/relationship';
+import { entityIndex } from '../db/schema/entity-index';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
@@ -458,3 +462,72 @@ export const deleteRelationship = withUserLock(
       return deleted;
    },
 );
+
+/**
+ * `created_at` cut to milliseconds. Postgres keeps microseconds and a JS
+ * `Date` only milliseconds, so a cursor holding a `Date` would otherwise sort
+ * a row before itself and show it on two pages.
+ */
+const createdAtMillisecs = sql`date_trunc('milliseconds', ${relationships.createdAt})`;
+
+/** Where a page starts: just after the relationship the previous page ended on */
+export interface RelationshipListPosition {
+   createdAt: Date;
+   id: string;
+}
+
+/** Which page of an entity's relationships to read */
+export interface ListEntityRelationshipsOptions {
+   /** The entity whose relationships to list */
+   entityId: string;
+   /** `out`: the entity is the source. `in`: the entity is the target. */
+   direction: RelationshipDirection;
+   /** Only relationships of this relation type; leave it out for all */
+   type?: string;
+   /** Only relationships after this one; leave it out for the first page */
+   after?: RelationshipListPosition;
+   /** At most this many rows */
+   limit: number;
+}
+
+/** A listed relationship with the entity at its other end */
+export interface RelationshipWithOtherEnd {
+   relationship: RelationshipRow;
+   /** The end that is not the listed entity; its row may be a tombstone */
+   otherEnd: EntityIndexRow;
+}
+
+/**
+ * One page of an entity's live relationships, newest first, each with the
+ * index row of its other end. A deleted other end still comes back: its row
+ * is a tombstone, and the handler shows the relationship as `deleted`. RLS
+ * limits both tables to the user's own rows.
+ */
+export async function listEntityRelationships(
+   tx: RlsTx,
+   options: ListEntityRelationshipsOptions,
+): Promise<RelationshipWithOtherEnd[]> {
+   const { entityId, direction, type, after, limit } = options;
+
+   const [ownEndColumn, otherEndColumn] =
+      direction === 'out'
+         ? [relationships.fromId, relationships.toId]
+         : [relationships.toId, relationships.fromId];
+
+   return tx
+      .select({ relationship: relationships, otherEnd: entityIndex })
+      .from(relationships)
+      .innerJoin(entityIndex, eq(entityIndex.id, otherEndColumn))
+      .where(
+         and(
+            eq(ownEndColumn, entityId),
+            isNull(relationships.deletedAt),
+            type === undefined ? undefined : eq(relationships.type, type),
+            after === undefined
+               ? undefined
+               : sql`(${createdAtMillisecs}, ${relationships.id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`,
+         ),
+      )
+      .orderBy(desc(createdAtMillisecs), desc(relationships.id))
+      .limit(limit);
+}

@@ -14,6 +14,7 @@ export type { ApiCaller } from './auth';
 export { createErrorResponse, type ApiErrorBody } from './error-response';
 export {
    parseRequestBody,
+   parseQueryParams,
    type ValidBody,
    type InvalidBody,
    type ParsedBody,
