@@ -32,7 +32,7 @@ Each of these is cheap to build now and expensive to retrofit.
 
 **Data model**
 
-1. **Every field the vision needs, from day one.** This covers the entity index (owner, module, type, title, status, version, revision, timestamps, tombstone), the version log (change notes), relationships (single and list, label, type, version snapshot, `from_anchor`, `to_anchor`), tags (with key, aliases and deprecation), and the relation-type vocabulary (with its inverse name and reference/association kind). Columns a near-term phase needs, like the anchors Taxila uses in Phase 4, exist now. Adding a nullable column later is easy. Backfilling meaning into rows that were written without it is not.
+1. **Every field the vision needs, from day one.** This covers the entity index (owner, module, type, title, status, version, revision, timestamps, tombstone), the version log (change notes), relationships (single and list, label, type, version snapshot, `from_anchor`, `to_anchor`), tags (with key, aliases and deprecation), and the relationship-type vocabulary (with its inverse name and reference/association kind). Columns a near-term phase needs, like the anchors Taxila uses in Phase 4, exist now. Adding a nullable column later is easy. Backfilling meaning into rows that were written without it is not.
 2. **Provenance on every write.** Each write records who made it: a person, the system, an agent or an API key, and why. AI tag approval, "removed by system" revisions and any future audit all depend on it.
 3. **Client-generated UUIDs, `updated_at` and soft delete on every table.** This is what lets the PWA in Phase 8 sync offline without redesigning the tables.
 
@@ -107,7 +107,7 @@ Styling can wait. These can't, because every module will build on the component'
 - Readers reporting broken or obsolete sources. Notifications to authors and referencers (via the outbox).
 - Diffs and "as linked" views of a changed target.
 - Body-text search, and search providers if system design picks them.
-- User-defined relation types. Linking to a link.
+- User-defined relationship types. Linking to a link.
 - References between users, with redaction and the npm-unpublish delete rule.
 - Judging intent with AI. Drift detection between near-duplicates.
 - External renderers (Slack and similar). Publishing links on a public Taxila post.
@@ -123,7 +123,7 @@ Styling can wait. These can't, because every module will build on the component'
 
 ### Settled before closing
 
-- **Pratik (2026-10-27): every field is optional and the user's call.** The user, or the bot or agent producing the entity, picks which fields matter. Proposed split, to confirm: _system fields_ (id, owner, module, type, status defaulting to active, version and revision counters, timestamps) always exist but the user never fills or sees them. _User metadata_ (title, label, relation type, tags, change note, anchors) is all optional. A missing title falls back to a short display name the module derives at write time, so inline links still need no resolver call.
+- **Pratik (2026-10-27): every field is optional and the user's call.** The user, or the bot or agent producing the entity, picks which fields matter. Proposed split, to confirm: _system fields_ (id, owner, module, type, status defaulting to active, version and revision counters, timestamps) always exist but the user never fills or sees them. _User metadata_ (title, label, relationship type, tags, change note, anchors) is all optional. A missing title falls back to a short display name the module derives at write time, so inline links still need no resolver call.
 - **Watch: metadata on micronotes.** Many Taxila datums are one or two sentences, and their metadata can outweigh their content. Observe the pattern and study how other tools handle properties on small notes (Obsidian, Tana, Logseq, Roam) before deciding whether to scale metadata with the size of the entry.
 
 - **Pratik (2026-10-27):** don't build what has no planned use in the near future. Before closing the PRD, go through every foundation item and keep it in Phase 3 only if a near-term phase uses it. The items to check first are the ones nothing in Phase 3 consumes: the outbox (no consumer until notifications), unused columns such as anchors and "allow references" (no editor until Taxila), provenance for agents (AI arrives in Phase 6), and the shared-cache interface (Redis has no date). For each one, the choice is to build it, reserve it cheaply, or drop it with a note on what adding it later costs.

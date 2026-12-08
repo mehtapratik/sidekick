@@ -97,7 +97,7 @@
     <tspan x="690" dy="20">cited, mentioned</tspan>
   </text>
   <text x="880" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
-    <tspan x="880" dy="0">relation_types</tspan>
+    <tspan x="880" dy="0">relationship_types</tspan>
     <tspan x="880" dy="20">source_key, target_key, kind</tspan>
   </text>
   <text x="1210" y="314" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">

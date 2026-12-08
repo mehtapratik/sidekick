@@ -4,7 +4,7 @@ id: prd.synergy.map
 title: "Synergy: Wayfinder Map"
 created: 2026-10-25
 kind: plan
-version: 0.1.0
+version: 0.1.1
 status: deprecated
 tags:
    - prd
@@ -53,7 +53,7 @@ Settled while charting, before any ticket existed:
 - **Entity:** anything linkable in any module (a datum, a War Room plan, a scheduled job, an Alter Ego conversation). "Datum" stays the name of Taxila's compact entry.
 - **Datum:** Taxila's smallest meaningful piece of knowledge, one fact per entry. The user picks a compact entry (datum) or a narrative entry. A narrative can be generated from datums, or datums split from a narrative, and either way the result links to its sources with `derived-from`.
 - **Relationship:** the stored link, a first-class row with its own id, tags and metadata. Its free-text label says what the target answers from this source, so the same pair can be linked more than once ("Am I lying to myself?" and "Why?" both lead to the same datum). Linking to a relationship waits until it's needed.
-- **Relation types:** Sidekick ships a starter vocabulary. User-defined types are out of the MVP (narrowed by ticket 04).
+- **Relationship types:** Sidekick ships a starter vocabulary. User-defined types are out of the MVP (narrowed by ticket 04).
 - **Violations and exceptions** (2026-11-01): `violates` (association, offender to rule) and `exception-to` (reference, exception to rule) join the starter set. An open violation is a live `violates` link: unlinking resolves it, retyping it to `exception-to` waives it. Issue tracking on violations is a post-MVP candidate. See [[02-prd/03-features/01-synergy/02.prd.features.synergy.relationships#Violations and exceptions|Violations and exceptions]].
 - **List relationships:** one table. A single link is one row. A list link is a header row (label, type, tags, no target) plus one member row per target with its own position and version snapshot. Revisit if it grows clumsy.
 - **Entity index:** core keeps one thin row per linkable entity, created with the entity: id, type, owner, title, version, status and updated time. Tags live in core beside it. Its job is cross-module questions (staleness, backlinks, everything deprecated, search) and real foreign keys for relationships. Richer render data comes from a resolver each module registers, called when a Sneak Peek Link renders.
