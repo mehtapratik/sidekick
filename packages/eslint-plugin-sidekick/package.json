@@ -11,11 +11,11 @@
       "test": "vitest run"
    },
    "devDependencies": {
-      "@types/estree": "^1.0.10",
+      "@types/estree": "^1.0.11",
       "@types/estree-jsx": "^1.0.5",
-      "eslint": "^10.15.0",
+      "eslint": "^10.16.0",
       "tsup": "^9.0.0",
       "typescript": "^6.0.3",
-      "vitest": "^5.1.1"
+      "vitest": "^5.1.2"
    }
 }

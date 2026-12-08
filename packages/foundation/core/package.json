@@ -29,20 +29,20 @@
    },
    "dependencies": {
       "@supabase/ssr": "^0.12.7",
-      "@supabase/supabase-js": "^2.119.2",
+      "@supabase/supabase-js": "^2.120.0",
       "drizzle-orm": "^0.45.4",
-      "postgres": "^4.1.1",
+      "postgres": "^4.2.0",
       "server-only": "^0.0.1",
       "zod": "^4.6.7"
    },
    "devDependencies": {
       "@sidekick/test-utils": "workspace:*",
-      "@types/node": "^24.19.2",
+      "@types/node": "^24.19.4",
       "drizzle-kit": "^0.31.11",
-      "next": "^16.4.6",
-      "vitest": "^5.1.1"
+      "next": "^16.5.0",
+      "vitest": "^5.1.2"
    },
    "peerDependencies": {
-      "next": ">=16.4.6"
+      "next": ">=16.5.0"
    }
 }
