@@ -4,8 +4,8 @@ import type {
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import type {
+   RelationshipListRow,
    RelationshipRow,
-   RelationshipWithOtherEnd,
 } from '../repository/relationships';
 import { decideRelationshipState } from './relationship-state';
 
@@ -28,23 +28,27 @@ export function toRelationship(row: RelationshipRow): Relationship {
 
 /**
  * Maps a listed relationship to the item the API returns: the relationship,
- * the state of its other end for this caller, and the other end's name, type
- * and status. Never the other end's content, whatever the state.
+ * the state of its related entity for this caller, and that entity's name,
+ * type and status. Never its content, whatever the state.
  */
 export function toRelationshipListItem(
-   { relationship, otherEnd }: RelationshipWithOtherEnd,
+   { relationship, relatedEntity }: RelationshipListRow,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): RelationshipListItem {
    return {
       ...toRelationship(relationship),
-      state: decideRelationshipState(otherEnd, linkableTypes, enabledFeatures),
-      otherEnd: {
-         id: otherEnd.id,
-         provider: otherEnd.provider,
-         type: otherEnd.type,
-         displayName: otherEnd.displayName,
-         status: otherEnd.status,
+      state: decideRelationshipState(
+         relatedEntity,
+         linkableTypes,
+         enabledFeatures,
+      ),
+      relatedEntity: {
+         id: relatedEntity.id,
+         provider: relatedEntity.provider,
+         type: relatedEntity.type,
+         displayName: relatedEntity.displayName,
+         status: relatedEntity.status,
       },
    };
 }

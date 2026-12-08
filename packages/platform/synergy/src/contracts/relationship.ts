@@ -18,7 +18,7 @@ export const createRelationshipRequestSchema = z.object({
    id: z.uuid(),
    fromId: z.uuid(),
    toId: z.uuid(),
-   // A relation type's source key. Left out, the relationship is 'untyped'.
+   // A relationship type's source key. Left out, the relationship is 'untyped'.
    type: z.string().min(1).optional(),
    label: z.string().min(1).max(RELATIONSHIP_LABEL_MAX_LENGTH).optional(),
 });
@@ -36,7 +36,7 @@ export interface CreateRelationshipRequest extends z.infer<
 export const updateRelationshipRequestSchema = z
    .object({
       label: z.string().min(1).max(RELATIONSHIP_LABEL_MAX_LENGTH).nullable(),
-      // A relation type's source key
+      // A relationship type's source key
       type: z.string().min(1),
       attached: z.boolean(),
    })
@@ -57,7 +57,7 @@ export const relationshipSchema = z.object({
    id: z.uuid(),
    fromId: z.uuid(),
    toId: z.uuid(),
-   // A relation type's source key: 'untyped', 'violates'
+   // A relationship type's source key: 'untyped', 'violates'
    type: z.string(),
    label: z.string().optional(),
    // The target's version and revision when the relationship was made or last
@@ -74,11 +74,11 @@ export const relationshipSchema = z.object({
 export interface Relationship extends z.infer<typeof relationshipSchema> {}
 
 /**
- * The other end of a listed relationship: the end that is not the entity
+ * The related entity of a listed relationship: the one that is not the entity
  * being listed. It is what the index knows of it: name, type and status,
  * never content. This is all a `locked` or `unknown` relationship shows.
  */
-export const relationshipEndSchema = z.object({
+export const relatedEntitySchema = z.object({
    id: z.uuid(),
    provider: z.string(),
    type: z.string(),
@@ -86,19 +86,17 @@ export const relationshipEndSchema = z.object({
    status: z.enum(ENTITY_STATUSES),
 });
 
-/** The other end of a listed relationship */
-export interface RelationshipEnd extends z.infer<
-   typeof relationshipEndSchema
-> {}
+/** The related entity of a listed relationship */
+export interface RelatedEntity extends z.infer<typeof relatedEntitySchema> {}
 
 /**
- * A relationship in a list: the relationship, the state of its other end for
- * this caller, and who that other end is. The other end is the target for
+ * A relationship in a list: the relationship, the state of its related entity
+ * for this caller, and who that entity is. The related entity is the target for
  * `direction=out` and the source for `direction=in`.
  */
 export const relationshipListItemSchema = relationshipSchema.extend({
    state: z.enum(RELATIONSHIP_STATES),
-   otherEnd: relationshipEndSchema,
+   relatedEntity: relatedEntitySchema,
 });
 
 /** One relationship in a list */

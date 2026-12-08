@@ -5,6 +5,6 @@
 export * from './entity-index';
 export * from './version-log';
 export * from './outbox';
-export * from './relation-types';
+export * from './relationship-types';
 export * from './relationships';
 export * from './idempotency-keys';

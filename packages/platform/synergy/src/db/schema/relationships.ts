@@ -15,7 +15,7 @@ import { profiles } from '@sidekick/core/db/schema';
 import { createProvenanceChecks, provenance } from './columns';
 import { entityIndex } from './entity-index';
 import { createOwnRowsPolicy } from './policies';
-import { relationTypes } from './relation-types';
+import { relationshipTypes } from './relationship-types';
 
 /**
  * One row per relationship between two entities. A relationship is polymorphic: both ends are
@@ -51,7 +51,7 @@ export const relationships = pgTable(
       type: text('type')
          .notNull()
          .default('untyped')
-         .references(() => relationTypes.sourceKey),
+         .references(() => relationshipTypes.sourceKey),
       // The target's version and revision when the relationship was made or last
       // confirmed: what "the target changed since" compares against.
       toVersion: integer('to_version').notNull(),

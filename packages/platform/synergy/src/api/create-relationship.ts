@@ -19,7 +19,7 @@ import { hashRequest, readIdempotencyKey } from './idempotency';
 import { toRelationship } from './relationship';
 
 /** The type a relationship has when the client names none: the system's 'untyped' */
-const DEFAULT_RELATION_TYPE = 'untyped';
+const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
 
 /**
  * `POST /api/synergy/relationships`: creates a relationship held outside the text and answers
@@ -87,7 +87,7 @@ export function createCreateRelationshipHandler(
       try {
          const row = await createRelationship(tx, {
             ...parsedReq.data,
-            type: parsedReq.data.type ?? DEFAULT_RELATION_TYPE,
+            type: parsedReq.data.type ?? DEFAULT_RELATIONSHIP_TYPE,
             actor: identifyActor(caller),
             linkableTypes,
             enabledFeatures: await readEnabledFeatures(),

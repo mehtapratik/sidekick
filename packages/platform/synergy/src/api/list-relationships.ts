@@ -14,7 +14,7 @@ import {
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { getEntity } from '../repository/entities';
-import { listEntityRelationships } from '../repository/relationships';
+import { listRelationships } from '../repository/relationships';
 import type { EntityRouteParams } from './entity';
 import { createPage, decodeCursor, encodeCursor, toFetchLimit } from './paging';
 import { toRelationshipListItem } from './relationship';
@@ -39,12 +39,12 @@ const relationshipCursorSchema = z.object({
  * `GET /api/synergy/entities/:id/relationships[?direction=out|in&type=…&cursor=…]`:
  * one page of the entity's live relationships, newest first. `out` lists what
  * the entity points to (the default), `in` lists what points at it. Each item
- * carries the state of its other end for this caller, and that end's name,
+ * carries the state of its related entity for this caller, and that entity's name,
  * type and status, never its content. Another user's id, a deleted entity and
  * an id that never existed all answer 404 (D209); a cursor this API didn't
  * make answers 400.
  */
-export function createListEntityRelationshipsHandler(
+export function createListRelationshipsHandler(
    linkableTypes: LinkableTypes,
 ): ApiHandler<EntityRouteParams> {
    return async function handleListEntityRelationships({
@@ -86,7 +86,7 @@ export function createListEntityRelationshipsHandler(
          );
       }
 
-      const rows = await listEntityRelationships(tx, {
+      const rows = await listRelationships(tx, {
          entityId: id,
          direction,
          type,

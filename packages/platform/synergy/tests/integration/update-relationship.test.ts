@@ -223,7 +223,7 @@ describe('PATCH /api/synergy/relationships/:id', () => {
          toId: task,
       });
       // postgres bypasses RLS and the grants: the only way to change vocabulary
-      await testAdminDb`UPDATE relation_types SET status = 'deprecated' WHERE source_key = 'inspired-by'`;
+      await testAdminDb`UPDATE relationship_types SET status = 'deprecated' WHERE source_key = 'inspired-by'`;
 
       try {
          const response = await update(id, { type: 'inspired-by' });
@@ -233,7 +233,7 @@ describe('PATCH /api/synergy/relationships/:id', () => {
             code: 'deprecated_vocabulary',
          });
       } finally {
-         await testAdminDb`UPDATE relation_types SET status = 'active' WHERE source_key = 'inspired-by'`;
+         await testAdminDb`UPDATE relationship_types SET status = 'active' WHERE source_key = 'inspired-by'`;
       }
    });
 

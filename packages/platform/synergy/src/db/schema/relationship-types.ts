@@ -4,9 +4,9 @@ import { boolean, check, pgPolicy, pgTable, text } from 'drizzle-orm/pg-core';
 import { timestamps } from '@sidekick/core/db/columns';
 
 import {
-   RELATION_KINDS,
-   RELATION_TYPE_STATUSES,
-} from '../../contracts/relation-type';
+   RELATIONSHIP_KINDS,
+   RELATIONSHIP_TYPE_STATUSES,
+} from '../../contracts/relationship-type';
 import { createInListCheck, toSqlList } from './columns';
 
 /**
@@ -19,15 +19,15 @@ import { createInListCheck, toSqlList } from './columns';
  *
  * Delete model: hard delete. A type is deprecated by status, never deleted.
  */
-export const relationTypes = pgTable(
-   'relation_types',
+export const relationshipTypes = pgTable(
+   'relationship_types',
    {
       // The name the relationship's source gives the relation ("violates").
       sourceKey: text('source_key').primaryKey(),
       // The name the target gives it back ("violated-by").
       targetKey: text('target_key').notNull(),
-      kind: text('kind', { enum: RELATION_KINDS }).notNull(),
-      status: text('status', { enum: RELATION_TYPE_STATUSES })
+      kind: text('kind', { enum: RELATIONSHIP_KINDS }).notNull(),
+      status: text('status', { enum: RELATIONSHIP_TYPE_STATUSES })
          .notNull()
          .default('active'),
       // System rows (untyped, superseded-by) are Synergy's own, not vocabulary.
@@ -36,17 +36,17 @@ export const relationTypes = pgTable(
    },
    (self) => [
       check(
-         'relation_types_kind_check',
-         createInListCheck(self.kind, RELATION_KINDS),
+         'relationship_types_kind_check',
+         createInListCheck(self.kind, RELATIONSHIP_KINDS),
       ),
       check(
-         'relation_types_status_check',
+         'relationship_types_status_check',
          sql`${self.status} IN 
-        (${toSqlList(RELATION_TYPE_STATUSES)})`,
+        (${toSqlList(RELATIONSHIP_TYPE_STATUSES)})`,
       ),
       // Every user reads the same rows. No write policy: with RLS on, no
       // policy means no write, and the migration revokes the grants as well.
-      pgPolicy('relation_types_read_all', {
+      pgPolicy('relationship_types_read_all', {
          for: 'select',
          using: sql`true`,
       }),

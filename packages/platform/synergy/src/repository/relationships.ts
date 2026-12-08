@@ -18,7 +18,10 @@ import { wouldCloseCycle } from './cycle-check';
 import { getEntity, type EntityIndexRow } from './entities';
 import { SynergyError } from './errors';
 import { recordEvent, recordEvents } from './outbox';
-import { getRelationType, type RelationTypeRow } from './relation-types';
+import {
+   getRelationshipType,
+   type RelationshipTypeRow,
+} from './relationship-types';
 import {
    createRelationshipUpdateEvents,
    createRelationshipUpdatePlan,
@@ -94,25 +97,25 @@ async function requireLiveEnd(
 }
 
 /**
- * Reads a relation type a relationship may use. Throws SynergyError `not_found` for a
+ * Reads a relationship type a relationship may use. Throws SynergyError `not_found` for a
  * key that is not in the vocabulary and `deprecated_vocabulary` for one that
  * is deprecated.
  */
-async function requireActiveRelationType(
+async function requireActiveRelationshipType(
    tx: RlsTx,
    sourceKey: string,
-): Promise<RelationTypeRow> {
-   const relationType = await getRelationType(tx, sourceKey);
+): Promise<RelationshipTypeRow> {
+   const relationshipType = await getRelationshipType(tx, sourceKey);
 
-   if (!relationType) {
+   if (!relationshipType) {
       throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
    }
 
-   if (relationType.status === 'deprecated') {
+   if (relationshipType.status === 'deprecated') {
       throw new SynergyError(SYNERGY_ERROR_CODE.DEPRECATED_VOCABULARY);
    }
 
-   return relationType;
+   return relationshipType;
 }
 
 /** What createRelationship needs to create a relationship */
@@ -123,7 +126,7 @@ export interface CreateRelationshipPayload {
    fromId: string;
    /** The entity the relationship points to */
    toId: string;
-   /** A relation type's source key, such as `violates` */
+   /** A relationship type's source key, such as `violates` */
    type: string;
    /** Optional text that says what the target answers from the source's view */
    label?: string;
@@ -166,11 +169,11 @@ export const createRelationship = withUserLock(
          enabledFeatures,
       );
 
-      const relationType = await requireActiveRelationType(tx, type);
+      const relationshipType = await requireActiveRelationshipType(tx, type);
 
       // Associations may cycle; only a reference can close a loop.
       if (
-         relationType.kind === 'reference' &&
+         relationshipType.kind === 'reference' &&
          (await wouldCloseCycle(tx, { fromId, toId }))
       ) {
          throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
@@ -235,8 +238,8 @@ type SnapshotColumns = Pick<RelationshipRow, 'toVersion' | 'toRevision'>;
 interface AllowedChange {
    /** The relationship's target, live and unlocked */
    target: EntityIndexRow;
-   /** The new relation type, when the type changes */
-   newType: RelationTypeRow | undefined;
+   /** The new relationship type, when the type changes */
+   newType: RelationshipTypeRow | undefined;
 }
 
 /**
@@ -256,7 +259,7 @@ async function requireAllowedChange(
 ): Promise<AllowedChange> {
    const typeChanges = plan.changedFields.includes('type');
    const newType = typeChanges
-      ? await requireActiveRelationType(tx, plan.next.type)
+      ? await requireActiveRelationshipType(tx, plan.next.type)
       : undefined;
    const { target } = await requireLiveEnds(
       tx,
@@ -295,7 +298,7 @@ async function readMovedSnapshot(
       return undefined;
    }
 
-   const oldType = await getRelationType(tx, current.type);
+   const oldType = await getRelationshipType(tx, current.type);
    const wasAssociation = oldType?.kind === 'association';
 
    return wasAssociation
@@ -471,56 +474,56 @@ export const deleteRelationship = withUserLock(
 const createdAtMillisecs = sql`date_trunc('milliseconds', ${relationships.createdAt})`;
 
 /** Where a page starts: just after the relationship the previous page ended on */
-export interface RelationshipListPosition {
+export interface RelationshipCursor {
    createdAt: Date;
    id: string;
 }
 
 /** Which page of an entity's relationships to read */
-export interface ListEntityRelationshipsOptions {
+export interface ListRelationshipsOptions {
    /** The entity whose relationships to list */
    entityId: string;
    /** `out`: the entity is the source. `in`: the entity is the target. */
    direction: RelationshipDirection;
-   /** Only relationships of this relation type; leave it out for all */
+   /** Only relationships of this relationship type; leave it out for all */
    type?: string;
    /** Only relationships after this one; leave it out for the first page */
-   after?: RelationshipListPosition;
+   after?: RelationshipCursor;
    /** At most this many rows */
    limit: number;
 }
 
-/** A listed relationship with the entity at its other end */
-export interface RelationshipWithOtherEnd {
+/** A listed relationship with the entity it relates to */
+export interface RelationshipListRow {
    relationship: RelationshipRow;
    /** The end that is not the listed entity; its row may be a tombstone */
-   otherEnd: EntityIndexRow;
+   relatedEntity: EntityIndexRow;
 }
 
 /**
  * One page of an entity's live relationships, newest first, each with the
- * index row of its other end. A deleted other end still comes back: its row
+ * index row of the related entity. A deleted related entity still comes back: its row
  * is a tombstone, and the handler shows the relationship as `deleted`. RLS
  * limits both tables to the user's own rows.
  */
-export async function listEntityRelationships(
+export async function listRelationships(
    tx: RlsTx,
-   options: ListEntityRelationshipsOptions,
-): Promise<RelationshipWithOtherEnd[]> {
+   options: ListRelationshipsOptions,
+): Promise<RelationshipListRow[]> {
    const { entityId, direction, type, after, limit } = options;
 
-   const [ownEndColumn, otherEndColumn] =
+   const [ownColumn, relatedColumn] =
       direction === 'out'
          ? [relationships.fromId, relationships.toId]
          : [relationships.toId, relationships.fromId];
 
    return tx
-      .select({ relationship: relationships, otherEnd: entityIndex })
+      .select({ relationship: relationships, relatedEntity: entityIndex })
       .from(relationships)
-      .innerJoin(entityIndex, eq(entityIndex.id, otherEndColumn))
+      .innerJoin(entityIndex, eq(entityIndex.id, relatedColumn))
       .where(
          and(
-            eq(ownEndColumn, entityId),
+            eq(ownColumn, entityId),
             isNull(relationships.deletedAt),
             type === undefined ? undefined : eq(relationships.type, type),
             after === undefined

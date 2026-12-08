@@ -24,13 +24,13 @@ export {
    type VersionsPage,
 } from './version';
 export {
-   RELATION_KINDS,
-   type RelationKind,
-   RELATION_TYPE_STATUSES,
-   type RelationTypeStatus,
-   relationTypeSchema,
-   type RelationType,
-} from './relation-type';
+   RELATIONSHIP_KINDS,
+   type RelationshipKind,
+   RELATIONSHIP_TYPE_STATUSES,
+   type RelationshipTypeStatus,
+   relationshipTypeSchema,
+   type RelationshipType,
+} from './relationship-type';
 export {
    RELATIONSHIP_STATES,
    type RelationshipState,
@@ -43,8 +43,8 @@ export {
    type Relationship,
    updateRelationshipRequestSchema,
    type UpdateRelationshipRequest,
-   relationshipEndSchema,
-   type RelationshipEnd,
+   relatedEntitySchema,
+   type RelatedEntity,
    relationshipListItemSchema,
    type RelationshipListItem,
    relationshipsPageSchema,

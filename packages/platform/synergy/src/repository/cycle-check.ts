@@ -36,11 +36,11 @@ export async function wouldCloseCycle(
                 FROM  
                     relationships
                 JOIN 
-                    relation_types ON relation_types.source_key = relationships.type
+                    relationship_types ON relationship_types.source_key = relationships.type
                 WHERE 
                     relationships.from_id = ${toId}::uuid AND 
                     relationships.deleted_at IS NULL AND 
-                    relation_types.kind = 'reference'
+                    relationship_types.kind = 'reference'
 
             UNION ALL
 
@@ -50,7 +50,7 @@ export async function wouldCloseCycle(
                 FROM 
                     relationships r2 
                 JOIN 
-                    relation_types t ON t.source_key = r2.type
+                    relationship_types t ON t.source_key = r2.type
                 JOIN 
                     relationship_cycle_traversal r1 ON r2.from_id = r1.to_id
                 WHERE 

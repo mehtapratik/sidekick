@@ -22,7 +22,7 @@ export { readEntity } from './api/read-entity';
 export { type Actor } from './repository/actor';
 export { changeEntityStatus } from './api/change-entity-status';
 export { listEntityVersions } from './api/list-versions';
-export { listRelationTypesHandler } from './api/list-relation-types';
+export { listRelationshipTypesHandler } from './api/list-relationship-types';
 export {
    buildLinkableTypeKey,
    type LinkableTypeServer,
@@ -35,4 +35,4 @@ export {
 export { createCreateRelationshipHandler } from './api/create-relationship';
 export { createUpdateRelationshipHandler } from './api/update-relationship';
 export { deleteRelationshipHandler } from './api/delete-relationship';
-export { createListEntityRelationshipsHandler } from './api/list-entity-relationships';
+export { createListRelationshipsHandler } from './api/list-relationships';
