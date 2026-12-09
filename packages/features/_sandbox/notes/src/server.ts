@@ -1,35 +1,117 @@
 import 'server-only';
 
-import { eq, sql } from 'drizzle-orm';
+import { isDeepStrictEqual } from 'node:util';
+
+import { eq, sql, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
    createErrorResponse,
+   createOrReplay,
    parseRequestBody,
+   type ApiCaller,
    type ApiHandler,
 } from '@sidekick/core/api';
+import { requireRow, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
    createSynergyErrorResponse,
+   getEntity,
    identifyActor,
    registerEntity,
    saveEntityContent,
+   SynergyError,
+   type LinkableTypeServer,
 } from '@sidekick/synergy/server';
 
 import {
    createNoteRequestSchema,
+   noteBodySchema,
    saveNoteRequestSchema,
+   type CreateNoteRequest,
    type Note,
 } from './contracts';
-import { sandboxNotes } from './db/schema';
+import { sandboxNotes } from './db/schema/notes';
 import { ENTITY_TYPE, FEATURE_KEY } from './index';
+
+interface NoteRow extends InferSelectModel<typeof sandboxNotes> {}
+
+/** The API's note from a stored row. The body is jsonb (`unknown`), so it is parsed, not cast. */
+function toNote(row: NoteRow, contentSeq: number): Note {
+   return {
+      id: row.id,
+      title: row.title,
+      body: noteBodySchema.parse(row.body),
+      contentSeq,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+   };
+}
+
+/**
+ * Reads the caller's live note for an id, as the API returns it. Row-level
+ * security hides other users' notes and deleted ones, so all three look the
+ * same: `undefined`.
+ */
+async function findNote(tx: RlsTx, id: string): Promise<Note | undefined> {
+   const entity = await getEntity(tx, id, { includeDeleted: false });
+   const [row] = await tx
+      .select()
+      .from(sandboxNotes)
+      .where(eq(sandboxNotes.id, id));
+
+   if (!row || !entity) {
+      return undefined;
+   }
+
+   return toNote(row, entity.contentSeq);
+}
+
+/** Registers the note's entity with Synergy and inserts the note */
+async function insertNote(
+   tx: RlsTx,
+   caller: ApiCaller,
+   request: CreateNoteRequest,
+): Promise<Note> {
+   const { id, title, body } = request;
+
+   // Order of operations, synergy's registerEntity or entity's own mutation,
+   // doesn't matter for correctness: any error response or throw rolls
+   // back both writes (D268).
+   const registeredEntity = await registerEntity(tx, {
+      id,
+      provider: FEATURE_KEY,
+      type: ENTITY_TYPE.NOTE,
+      displayName: title,
+      title,
+      actor: identifyActor(caller),
+   });
+
+   const insertedNote = requireRow(
+      await tx
+         .insert(sandboxNotes)
+         .values({
+            id,
+            userId: caller.userId,
+            title,
+            body,
+         })
+         .returning(),
+   );
+
+   return toNote(insertedNote, registeredEntity.contentSeq);
+}
 
 /**
  * `POST /api/sandbox/notes`: creates a note and registers its entity with
  * Synergy, in the guard's transaction. Answers 201 with the note.
+ *
+ * Repeat-safe (D272): a repeated id with the same title and body answers 201
+ * with the stored note and writes nothing; any other repeated id answers 409
+ * `id_in_use`.
  */
-export const createNote: ApiHandler<unknown> = async function createNote({
+export const createNote: ApiHandler = async function createNote({
    tx,
    caller,
    req,
@@ -40,47 +122,29 @@ export const createNote: ApiHandler<unknown> = async function createNote({
    }
    const { id, title, body } = parsed.data;
 
-   // Order of operations, synergy's registerEntity or entity's own mutation,
-   // doesn't matter for correctness: any error response or throw rolls
-   // back both writes (D268).
-   const entity = await registerEntity(tx, {
-      id,
-      provider: FEATURE_KEY,
-      type: ENTITY_TYPE.NOTE,
-      displayName: title,
-      title,
-      actor: identifyActor(caller),
-   });
-
-   const [timestamps] = await tx
-      .insert(sandboxNotes)
-      .values({
-         id,
-         userId: caller.userId,
-         title,
-         body,
-      })
-      .returning({
-         createdAt: sandboxNotes.createdAt,
-         updatedAt: sandboxNotes.updatedAt,
+   try {
+      const result = await createOrReplay({
+         find: () => findNote(tx, id),
+         matches: (existing) =>
+            existing.title === title && isDeepStrictEqual(existing.body, body),
+         create: () => insertNote(tx, caller, parsed.data),
       });
 
-   const note: Note = {
-      id,
-      title,
-      body,
-      contentSeq: entity.contentSeq,
-      createdAt: timestamps.createdAt.toISOString(),
-      updatedAt: timestamps.updatedAt.toISOString(),
-   };
+      if (!result.ok) {
+         return createSynergyErrorResponse(
+            new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
+         );
+      }
 
-   return Response.json(note, { status: HTTP_STATUS.CREATED });
+      return Response.json(result.row, { status: HTTP_STATUS.CREATED });
+   } catch (error) {
+      return createSynergyErrorResponse(error);
+   }
 };
 
-/** Next.js's second route-handler argument for `/api/sandbox/notes/[id]` */
-export interface NoteRouteContext {
-   /** The route's dynamic segments */
-   params: Promise<{ id: string }>;
+/** The dynamic segments of `/api/sandbox/notes/[id]` */
+export interface NoteRouteParams {
+   id: string;
 }
 
 /**
@@ -89,14 +153,14 @@ export interface NoteRouteContext {
  * for the caller, or 409 `stale_content` when someone saved since the
  * editor's baseline.
  */
-export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
+export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
    tx,
-   ctx,
+   params,
    req,
    caller,
 }) {
    // An id that isn't a uuid can't name a note: not found, never a 500
-   const { id } = await ctx.params;
+   const { id } = params;
 
    if (z.uuid().safeParse(id).error) {
       return createErrorResponse(
@@ -129,7 +193,7 @@ export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
       return createSynergyErrorResponse(error);
    }
 
-   const [timestamps] = await tx
+   const [updatedRow] = await tx
       .update(sandboxNotes)
       .set({
          title,
@@ -137,29 +201,30 @@ export const saveNote: ApiHandler<NoteRouteContext> = async function saveNote({
          updatedAt: sql`now()`,
       })
       .where(eq(sandboxNotes.id, id))
-      .returning({
-         createdAt: sandboxNotes.createdAt,
-         updatedAt: sandboxNotes.updatedAt,
-      });
+      .returning();
 
    // The entity is live but the note isn't: answer not found, and the
    // rollback (D268) undoes the entity's bump
-   if (!timestamps) {
+   if (!updatedRow) {
       return createErrorResponse(
          SYNERGY_ERROR_CODE.NOT_FOUND,
          HTTP_STATUS.NOT_FOUND,
       );
    }
 
-   return Response.json(
-      {
-         id,
-         title,
-         body,
-         contentSeq: updatedContentSeq,
-         createdAt: timestamps.createdAt.toISOString(),
-         updatedAt: timestamps.updatedAt.toISOString(),
-      } satisfies Note,
-      { status: HTTP_STATUS.OK },
-   );
+   return Response.json(toNote(updatedRow, updatedContentSeq), {
+      status: HTTP_STATUS.OK,
+   });
 };
+
+/**
+ * The linkable types this package registers with Synergy (D200). The features
+ * registry collects them into the map Synergy receives.
+ */
+export const LINKABLE_TYPES: ReadonlyArray<LinkableTypeServer> = [
+   {
+      provider: FEATURE_KEY,
+      type: ENTITY_TYPE.NOTE,
+      entitlement: FEATURE_KEY,
+   },
+];

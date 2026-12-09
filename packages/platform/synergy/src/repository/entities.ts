@@ -1,10 +1,11 @@
 import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import type { ExplicitEntityStatus } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { entityIndex, versionLog } from '../db/schema';
+import { entityIndex } from '../db/schema/entity-index';
+import { versionLog } from '../db/schema/version-log';
 import { increment } from '../db/utils';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { SynergyError } from './errors';
@@ -31,13 +32,18 @@ export interface RegisterEntityPayload {
 
 /**
  * Creates an entity's index row. The provider calls it in the same transaction
- * that inserts its own row.
+ * that inserts its own row. Throws SynergyError `id_in_use` if the id is taken,
+ * by a live entity, a deleted one or another user's: the provider decides
+ * beforehand whether a repeated create is a replay.
  */
 export const registerEntity = withUserLock(
    async function registerEntityMutation(
       tx,
       payload: RegisterEntityPayload,
    ): Promise<EntityIndexRow> {
+      // A plain insert on a taken id fails the whole transaction (Postgres
+      // aborts it), so the conflict must be a normal result: zero rows back.
+      // That also covers an id that is a tombstone or another user's.
       const [entity] = await tx
          .insert(entityIndex)
          .values({
@@ -49,7 +55,12 @@ export const registerEntity = withUserLock(
             ...toActorColumns(payload.actor),
             userId: currentUserId,
          })
+         .onConflictDoNothing({ target: entityIndex.id })
          .returning();
+
+      if (!entity) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+      }
 
       // Version 1 is a version too: the log starts at creation, so the history
       // is complete without the API or the UI adding the first entry
@@ -216,16 +227,18 @@ export const setEntityStatus = withUserLock(
          return current;
       }
 
-      const [updated] = await tx
-         .update(entityIndex)
-         .set({
-            status,
-            updatedAt: sql`now()`,
-            ...toActorColumns(actor),
-            reason: null,
-         })
-         .where(eq(entityIndex.id, id))
-         .returning();
+      const updated = requireRow(
+         await tx
+            .update(entityIndex)
+            .set({
+               status,
+               updatedAt: sql`now()`,
+               ...toActorColumns(actor),
+               reason: null,
+            })
+            .where(eq(entityIndex.id, id))
+            .returning(),
+      );
 
       await recordEvent(tx, {
          kind: 'entity.status_changed',

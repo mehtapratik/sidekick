@@ -8,8 +8,8 @@ import {
    createTestRuntimeDb,
 } from '@sidekick/test-utils/db';
 
-import { withRLS } from '../../src/db';
-import { userFeatureEntitlements } from '../../src/db/schema';
+import { withRLS } from '../../src/db/rls';
+import { userFeatureEntitlements } from '../../src/db/schema/user-feature-entitlements';
 import { getEnabledFeatures } from '../../src/features/entitlements';
 
 // Proves the entitlements lockdown on a database built from our migrations.

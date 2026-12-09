@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
@@ -30,13 +31,13 @@ const PUT = withApiGuard(saveNote, { feature: FEATURE_KEY, lockUser: true });
 
 const NOTE_BODY = { type: 'doc', content: [{ type: 'paragraph' }] };
 
-function create(id: string, title = 'First note') {
+function create(id: string, title = 'First note', body: object = NOTE_BODY) {
    return POST(
       new Request('http://localhost/api/sandbox/notes', {
          method: 'POST',
-         body: JSON.stringify({ id, title, body: NOTE_BODY }),
+         body: JSON.stringify({ id, title, body }),
       }),
-      undefined,
+      NO_ROUTE_CONTEXT,
    );
 }
 
@@ -52,6 +53,15 @@ function save(id: string, title: string, baselineContentSeq: number) {
       }),
       { params: Promise.resolve({ id }) },
    );
+}
+
+// Reads as postgres too: the kinds of the entity's events, in the order they were written
+async function eventKinds(noteId: string): Promise<string[]> {
+   const rows = await testAdminDb`
+      SELECT kind FROM outbox WHERE subject_id = ${noteId} ORDER BY id
+   `;
+
+   return rows.map((row) => row.kind);
 }
 
 // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
@@ -123,6 +133,73 @@ describe('notes routes', () => {
          actor_kind: 'human',
          actor_id: owner,
       });
+   });
+
+   it('answers a repeated create with the same note and writes nothing more', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+
+      const first = await create(id);
+      const again = await create(id);
+
+      expect([first.status, again.status]).toEqual([201, 201]);
+      expect(await again.json()).toEqual(await first.json());
+      expect(await eventKinds(id)).toEqual(['entity.created']);
+   });
+
+   it('refuses a repeated id with other content with 409 and changes nothing', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+
+      const otherTitle = await create(id, 'Other title');
+      const otherBody = await create(id, 'First note', {
+         type: 'doc',
+         content: [{ type: 'heading' }],
+      });
+
+      expect([otherTitle.status, otherBody.status]).toEqual([409, 409]);
+      expect(await otherTitle.json()).toEqual({ code: 'id_in_use' });
+      expect(await storedNote(id)).toMatchObject({ title: 'First note' });
+      expect(await eventKinds(id)).toEqual(['entity.created']);
+   });
+
+   it('refuses a repeat of the first create once the note was edited', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+      await save(id, 'Edited', 0);
+
+      const again = await create(id);
+
+      expect(again.status).toBe(409);
+      expect(await storedNote(id)).toMatchObject({ title: 'Edited' });
+   });
+
+   it("answers 409 for another user's id, with the same body as other content", async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+
+      signInAs(otherEntitled);
+      const response = await create(id);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code: 'id_in_use' });
+      expect(await storedNote(id)).toMatchObject({ actor_id: owner });
+   });
+
+   it('answers 409 for the id of a deleted note', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+      await testAdminDb`UPDATE sandbox_notes SET deleted_at = now() WHERE id = ${id}`;
+      await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${id}`;
+
+      const again = await create(id);
+
+      expect(again.status).toBe(409);
+      expect(await again.json()).toEqual({ code: 'id_in_use' });
    });
 
    it('saves from the current baseline and moves content_seq', async () => {

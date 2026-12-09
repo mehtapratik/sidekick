@@ -1,11 +1,17 @@
-import { withUserLock } from '@sidekick/core/db';
+import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import type { EntityStatus } from '../contracts/entity';
-import { outbox, type OUTBOX_EVENT_KINDS } from '../db/schema';
+import { outbox, type OUTBOX_EVENT_KINDS } from '../db/schema/outbox';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 
 /** One of the kinds in OUTBOX_EVENT_KINDS */
 type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];
+
+/** The two entities a relationship joins, so a reader needn't look the relationship up */
+interface RelationshipEnds {
+   fromId: string;
+   toId: string;
+}
 
 /**
  * What each kind of event carries in its payload: only the facts a reader
@@ -16,10 +22,19 @@ interface OutboxPayloads {
    'entity.content_saved': { contentSeq: number };
    'entity.version_bumped': { version: number };
    'entity.status_changed': { from: EntityStatus; to: EntityStatus };
+   'relationship.created': RelationshipEnds & { type: string };
+   // Which of the relationship's fields changed. The values stay in the row: a label
+   // is user content.
+   'relationship.updated': RelationshipEnds & {
+      fields: ('label' | 'type')[];
+   };
+   'relationship.attached': RelationshipEnds;
+   'relationship.detached': RelationshipEnds;
+   'relationship.deleted': RelationshipEnds;
 }
 
 interface OutboxEventBase {
-   /** The entity, link or tag the event is about */
+   /** The entity, relationship or tag the event is about */
    subjectId: string;
    /** Who made the change */
    actor: Actor;
@@ -53,3 +68,16 @@ export const recordEvent = withUserLock(async function recordEventWrite(
       ...toActorColumns(event.actor),
    });
 });
+
+/**
+ * Writes several events in order, in the caller's transaction. One at a
+ * time, not in parallel: readers see them in the order they happened.
+ */
+export async function recordEvents(
+   tx: RlsTx,
+   events: ReadonlyArray<OutboxEvent>,
+): Promise<void> {
+   for (const event of events) {
+      await recordEvent(tx, event);
+   }
+}

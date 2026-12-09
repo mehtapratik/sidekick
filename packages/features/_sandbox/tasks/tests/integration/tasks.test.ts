@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { taskSchema } from '../../src/contracts';
@@ -28,13 +29,13 @@ const notEntitled = randomUUID();
 const POST = withApiGuard(createTask, { feature: FEATURE_KEY, lockUser: true });
 const PUT = withApiGuard(saveTask, { feature: FEATURE_KEY, lockUser: true });
 
-function create(id: string, title = 'First task') {
+function create(id: string, title = 'First task', done = false) {
    return POST(
       new Request('http://localhost/api/sandbox/tasks', {
          method: 'POST',
-         body: JSON.stringify({ id, title }),
+         body: JSON.stringify({ id, title, done }),
       }),
-      undefined,
+      NO_ROUTE_CONTEXT,
    );
 }
 
@@ -55,6 +56,15 @@ function save(
       }),
       { params: Promise.resolve({ id }) },
    );
+}
+
+// Reads as postgres too: the kinds of the entity's events, in the order they were written
+async function eventKinds(taskId: string): Promise<string[]> {
+   const rows = await testAdminDb`
+      SELECT kind FROM outbox WHERE subject_id = ${taskId} ORDER BY id
+   `;
+
+   return rows.map((row) => row.kind);
 }
 
 // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
@@ -133,6 +143,73 @@ describe('tasks routes', () => {
          actor_kind: 'human',
          actor_id: owner,
       });
+   });
+
+   it('answers a repeated create with the same task and writes nothing more', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+
+      const first = await create(id);
+      const again = await create(id);
+
+      expect([first.status, again.status]).toEqual([201, 201]);
+      expect(await again.json()).toEqual(await first.json());
+      expect(await eventKinds(id)).toEqual(['entity.created']);
+   });
+
+   it('refuses a repeated id with other content with 409 and changes nothing', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+
+      const otherTitle = await create(id, 'Other title');
+      const otherDone = await create(id, 'First task', true);
+
+      expect([otherTitle.status, otherDone.status]).toEqual([409, 409]);
+      expect(await otherTitle.json()).toEqual({ code: 'id_in_use' });
+      expect(await storedTask(id)).toMatchObject({
+         title: 'First task',
+         done: false,
+      });
+      expect(await eventKinds(id)).toEqual(['entity.created']);
+   });
+
+   it('refuses a repeat of the first create once the task was edited', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+      await save(id, 'First task', true, 0);
+
+      const again = await create(id);
+
+      expect(again.status).toBe(409);
+      expect(await storedTask(id)).toMatchObject({ done: true });
+   });
+
+   it("answers 409 for another user's id, with the same body as other content", async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+
+      signInAs(otherEntitled);
+      const response = await create(id);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code: 'id_in_use' });
+      expect(await storedTask(id)).toMatchObject({ actor_id: owner });
+   });
+
+   it('answers 409 for the id of a deleted task', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+      await testAdminDb`UPDATE sandbox_tasks SET deleted_at = now() WHERE id = ${id}`;
+      await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${id}`;
+
+      const again = await create(id);
+
+      expect(again.status).toBe(409);
+      expect(await again.json()).toEqual({ code: 'id_in_use' });
    });
 
    it('saves from the current baseline and moves content_seq', async () => {

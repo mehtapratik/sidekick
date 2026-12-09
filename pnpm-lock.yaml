@@ -266,6 +266,9 @@ importers:
       '@sidekick/core':
         specifier: workspace:*
         version: link:../../packages/foundation/core
+      '@sidekick/features-registry':
+        specifier: workspace:*
+        version: link:../../packages/features-registry
       '@sidekick/sandbox-notes':
         specifier: workspace:*
         version: link:../../packages/features/_sandbox/notes
@@ -386,7 +389,16 @@ importers:
       '@sidekick/sandbox-tasks':
         specifier: workspace:*
         version: link:../features/_sandbox/tasks
+      '@sidekick/synergy':
+        specifier: workspace:*
+        version: link:../platform/synergy
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
     devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.4
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.34))(tsx@4.23.15)(yaml@2.9.1))

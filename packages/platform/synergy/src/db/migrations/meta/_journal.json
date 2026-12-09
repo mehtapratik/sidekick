@@ -92,6 +92,41 @@
       "when": 1795525927854,
       "tag": "0012_version_one_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795557234232,
+      "tag": "0013_relation_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795927546077,
+      "tag": "0014_relationships",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796022354169,
+      "tag": "0015_rename_cited_to_attached",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796095899412,
+      "tag": "0016_idempotency_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796699475037,
+      "tag": "0017_rename_relation_types_to_relationship_types",
+      "breakpoints": true
     }
   ]
 }

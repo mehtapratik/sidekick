@@ -15,7 +15,7 @@ import {
    createEntityETag,
    createEntityHeaders,
    toEntity,
-   type EntityRouteContext,
+   type EntityRouteParams,
 } from './entity';
 import { createSynergyErrorResponse } from './error-response';
 
@@ -25,9 +25,9 @@ import { createSynergyErrorResponse } from './error-response';
  * Another user's id, a deleted entity and an id that never existed all
  * answer 404 (D209).
  */
-export const changeEntityStatus: ApiHandler<EntityRouteContext> =
-   async function changeEntityStatus({ tx, req, ctx, caller }) {
-      const { id } = await ctx.params;
+export const changeEntityStatus: ApiHandler<EntityRouteParams> =
+   async function changeEntityStatus({ tx, req, params, caller }) {
+      const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,

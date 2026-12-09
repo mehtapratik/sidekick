@@ -6,3 +6,4 @@ export {
    type RlsTxWork,
    type RlsOptions,
 } from './rls';
+export { requireRow } from './rows';

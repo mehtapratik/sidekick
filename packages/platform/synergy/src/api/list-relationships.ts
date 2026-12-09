@@ -1,0 +1,112 @@
+import { z } from 'zod';
+
+import {
+   createErrorResponse,
+   parseQueryParams,
+   type ApiHandler,
+} from '@sidekick/core/api';
+import { HTTP_STATUS } from '@sidekick/core/http';
+
+import { SYNERGY_ERROR_CODE } from '../contracts/errors';
+import {
+   RELATIONSHIP_DIRECTIONS,
+   type RelationshipsPage,
+} from '../contracts/relationship';
+import type { LinkableTypes } from '../registration/linkable-type';
+import { getEntity } from '../repository/entities';
+import { listRelationships } from '../repository/relationships';
+import type { EntityRouteParams } from './entity';
+import { createPage, decodeCursor, encodeCursor, toFetchLimit } from './paging';
+import { toRelationshipListItem } from './relationship';
+
+/** How many relationships one page holds */
+const PAGE_SIZE = 20;
+
+/** The query of `GET /api/synergy/entities/:id/relationships` */
+const listQuerySchema = z.object({
+   direction: z.enum(RELATIONSHIP_DIRECTIONS).default('out'),
+   type: z.string().min(1).optional(),
+   cursor: z.string().optional(),
+});
+
+// What a relationships cursor holds: where the previous page ended
+const relationshipCursorSchema = z.object({
+   createdAt: z.iso.datetime().transform((value) => new Date(value)),
+   id: z.uuid(),
+});
+
+/**
+ * `GET /api/synergy/entities/:id/relationships[?direction=out|in&type=…&cursor=…]`:
+ * one page of the entity's live relationships, newest first. `out` lists what
+ * the entity points to (the default), `in` lists what points at it. Each item
+ * carries the state of its related entity for this caller, and that entity's name,
+ * type and status, never its content. Another user's id, a deleted entity and
+ * an id that never existed all answer 404 (D209); a cursor this API didn't
+ * make answers 400.
+ */
+export function createListRelationshipsHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler<EntityRouteParams> {
+   return async function handleListEntityRelationships({
+      tx,
+      req,
+      params,
+      readEnabledFeatures,
+   }) {
+      const { id } = params;
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
+
+      const query = parseQueryParams(req, listQuerySchema);
+      if (!query.ok) {
+         return query.response;
+      }
+      const { direction, type, cursor } = query.data;
+
+      const after =
+         cursor === undefined
+            ? undefined
+            : decodeCursor(cursor, relationshipCursorSchema);
+      if (cursor !== undefined && after === undefined) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.INVALID_CURSOR,
+            HTTP_STATUS.BAD_REQUEST,
+         );
+      }
+
+      const entity = await getEntity(tx, id, { includeDeleted: false });
+      if (!entity) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
+
+      const rows = await listRelationships(tx, {
+         entityId: id,
+         direction,
+         type,
+         after,
+         limit: toFetchLimit(PAGE_SIZE),
+      });
+      const page = createPage(rows, PAGE_SIZE, ({ relationship }) =>
+         encodeCursor({
+            createdAt: relationship.createdAt.toISOString(),
+            id: relationship.id,
+         }),
+      );
+
+      const enabledFeatures = await readEnabledFeatures();
+      const body: RelationshipsPage = {
+         relationships: page.items.map((row) =>
+            toRelationshipListItem(row, linkableTypes, enabledFeatures),
+         ),
+         nextCursor: page.nextCursor,
+      };
+      return Response.json(body);
+   };
+}

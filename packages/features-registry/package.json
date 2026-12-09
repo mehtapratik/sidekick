@@ -5,7 +5,8 @@
    "license": "MIT",
    "type": "module",
    "exports": {
-      ".": "./src/index.ts"
+      ".": "./src/index.ts",
+      "./server": "./src/server.ts"
    },
    "scripts": {
       "build": "tsc -p tsconfig.build.json",
@@ -15,9 +16,12 @@
    },
    "dependencies": {
       "@sidekick/sandbox-notes": "workspace:*",
-      "@sidekick/sandbox-tasks": "workspace:*"
+      "@sidekick/sandbox-tasks": "workspace:*",
+      "@sidekick/synergy": "workspace:*",
+      "server-only": "^0.0.1"
    },
    "devDependencies": {
+      "@types/node": "^24.19.2",
       "vitest": "^5.1.2"
    }
 }

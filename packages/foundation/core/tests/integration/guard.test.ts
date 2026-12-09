@@ -12,11 +12,15 @@ import {
 } from 'vitest';
 
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
-import { createMockHttpRequest } from '@sidekick/test-utils/http';
+import {
+   createMockHttpRequest,
+   NO_ROUTE_CONTEXT,
+} from '@sidekick/test-utils/http';
 
-import { withApiGuard } from '../../src/api';
 import { resolveApiCaller } from '../../src/api/auth';
-import { profiles } from '../../src/db/schema';
+import { withApiGuard } from '../../src/api/guard';
+import { requireRow } from '../../src/db/rows';
+import { profiles } from '../../src/db/schema/profiles';
 
 // Proves the guard end to end on a database built from our migrations. Only the caller
 // is mocked (there is no Supabase Auth here); withRLS, the RLS policies, entitlements,
@@ -35,8 +39,9 @@ function mockSignedInAs(userId: string) {
 
 // Reads as postgres, which bypasses RLS, so the check doesn't depend on the code under test
 async function getProfileEmail(userId: string) {
-   const [row] =
-      await testAdminDb`SELECT email FROM profiles WHERE id = ${userId}`;
+   const row = requireRow(
+      await testAdminDb`SELECT email FROM profiles WHERE id = ${userId}`,
+   );
    return row.email;
 }
 
@@ -71,7 +76,7 @@ describe('withApiGuard on a real database', () => {
          feature: 'core-drive',
       });
 
-      const response = await guarded(createMockHttpRequest(), undefined);
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(200);
    });
 
@@ -80,7 +85,7 @@ describe('withApiGuard on a real database', () => {
       const mockHandler = vi.fn(async () => Response.json({ ok: true }));
       const guarded = withApiGuard(mockHandler, { feature: 'core-drive' });
 
-      const response = await guarded(createMockHttpRequest(), undefined);
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
          error: 'Feature disabled',
@@ -95,7 +100,7 @@ describe('withApiGuard on a real database', () => {
          Response.json(await tx.select({ id: profiles.id }).from(profiles)),
       );
 
-      const response = await guarded(createMockHttpRequest(), undefined);
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(await response.json()).toEqual([{ id: entitledUserId }]);
    });
 
@@ -110,7 +115,7 @@ describe('withApiGuard on a real database', () => {
          throw new Error('failed after the write');
       });
 
-      const response = await guarded(createMockHttpRequest(), undefined);
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(500);
       expect(await getProfileEmail(entitledUserId)).toBe(
          'entitled@example.com',
@@ -127,7 +132,7 @@ describe('withApiGuard on a real database', () => {
          return Response.json({ code: 'stale_content' }, { status: 409 });
       });
 
-      const response = await guarded(createMockHttpRequest(), undefined);
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       // The handler's response reaches the client unchanged...
       expect(response.status).toBe(409);
       expect(await response.json()).toEqual({ code: 'stale_content' });

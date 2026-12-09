@@ -3,9 +3,9 @@ publish: true
 id: system-design.handover.phase-3-additions
 title: "Phase 3 Additions: System Design Handover"
 created: 2026-11-05
-updated: 2026-11-06
+updated: 2026-12-08
 kind: plan
-version: 1.0.0
+version: 1.0.1
 status: deprecated
 tags:
    - system-design
@@ -108,7 +108,7 @@ One at a time, recommendation first, Pratik decides. Write each answer into the 
 1. **What may `apps/www` import?** Recommended: a new boundaries element type, `site` (`apps/www`), that may import only foundation packages, and that nothing imports. The public site is static and public; it must never reach `core`'s database client, the registry or a feature, and lint should make that impossible rather than unlikely. Runner-up: keep it an `app` and rely on review.
 2. **Is `content/` an element?** Recommended: no. It holds Markdown and no code, so ESLint ignores it, and the site reads it through `vault.mjs` by path, not by import. The `@sidekick/content` dependency exists for Turbo's hashing and Vercel's skip ([[D215]]); the dependency flow page should say exactly that, so nobody adds code to it.
 3. **Where does `@sidekick/i18n` live, and may `ui` use it?** Recommended: `packages/foundation/i18n`, and `ui` primitives take their words as props, so the foundation rule stays flat and `ui` stays usable in a host that has no catalogs. Runner-up: one explicit exception, `ui` may import `i18n`, written as a boundaries rule.
-4. **Who owns a type's label?** Recommended: the provider. Each provider's catalog holds its types' labels (`sandbox-notes.type.note`); Synergy's catalog holds only Synergy's own words (link states, the seeded relation types, error codes). This follows [[D243]] and keeps "deleting a feature deletes its words". [[D201]] is rewritten to say so, and its `synergy.type.<provider>.<type>` example goes.
+4. **Who owns a type's label?** Recommended: the provider. Each provider's catalog holds its types' labels (`sandbox-notes.type.note`); Synergy's catalog holds only Synergy's own words (link states, the seeded relationship types, error codes). This follows [[D243]] and keeps "deleting a feature deletes its words". [[D201]] is rewritten to say so, and its `synergy.type.<provider>.<type>` example goes.
 5. **How do the Sneak Peek Link's labels reach it?** Recommended: the component calls `useTranslations('synergy')` from `use-intl`, not `next-intl`, and the host wraps it in an intl provider. In the App that is next-intl's provider, which is use-intl's; a third party wraps it in use-intl's `IntlProvider` with Sidekick's catalog. The pass should check that one copy of `use-intl` serves both, the way [[D58]] does for React. Runner-up: labels injected as a prop, like the transport.
 6. **Is `tokens.css` the App's token source too?** Recommended: yes, as the target, and not built yet. `tokens.css` is the one source for the site and for `ui` from S1; the App's Mantine theme reads the same CSS variables when the App is next restyled, and until then the page says the App is not on the tokens. A second source is what [[D227]] set out to prevent.
 7. **What does [[D47]] cover?** Recommended: CSS modules for every component, in the App, in packages and in the site's content components. The site may also have one global stylesheet for its chrome and prose. Stylelint gets a second config block for the site: kebab-case classes, and `stylelint-use-logical` on every CSS file in both apps and `ui`.

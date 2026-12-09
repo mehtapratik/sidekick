@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.violations-and-exceptions
 title: Violations and Exceptions
 created: 2026-11-01
-updated: 2026-11-08
+updated: 2026-12-08
 kind: spec
-version: 1.0.1
+version: 1.0.2
 tags:
    - system-design
    - synergy
@@ -16,7 +16,7 @@ status: accepted
 
 ## What
 
-Two relation types join the starter vocabulary, as seeded rows with copy keys and no new code:
+Two relationship types join the starter vocabulary, as seeded rows with copy keys and no new code:
 
 - **`violates` ↔ `violated-by`**, an association from the offender to the rule, principle or decision it breaks.
 - **`exception-to` ↔ `has-exception`**, a reference from an exception to the rule it limits. Where the exception applies is said in its own content, not on the link.

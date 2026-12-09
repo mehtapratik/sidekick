@@ -4,8 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createTestAuthDb, createTestRuntimeDb } from '@sidekick/test-utils/db';
 
-import { withRLS } from '../../src/db';
-import { profiles } from '../../src/db/schema';
+import { withRLS } from '../../src/db/rls';
+import { requireRow } from '../../src/db/rows';
+import { profiles } from '../../src/db/schema/profiles';
 
 // Proves row-level security on the runtime connection. Runs inside
 // pnpm test:integration, which builds a fresh database from every
@@ -41,7 +42,7 @@ describe('RLS on profiles', () => {
    ])('shows %s only their own profile', async (userKey, userId) => {
       const rows = await withRLS(userId, (tx) => tx.select().from(profiles));
       expect(rows).toHaveLength(1);
-      expect(rows[0].id).toBe(userId);
+      expect(requireRow(rows).id).toBe(userId);
    });
 
    it('returns zero rows without a user context when run as app_runtime', async () => {

@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { requireRow } from '@sidekick/core/db';
 import { profiles, userFeatureEntitlements } from '@sidekick/core/db/schema';
 import { ALL_FEATURES } from '@sidekick/features-registry';
 
@@ -83,7 +84,7 @@ async function grantEntitlements(request: GrantRequest): Promise<number> {
          return 1;
       }
 
-      const userId = matches[0].id;
+      const userId = requireRow(matches).id;
       console.log(`Account: ${email} (${userId})`);
 
       if (featureKeys.length === 0) {

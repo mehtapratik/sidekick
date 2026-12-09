@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-08
 kind: plan
-version: 1.0.0
+version: 1.0.1
 tags:
    - plan
    - phase-3
@@ -33,7 +33,7 @@ status: planned
 1. **List columns.** `role` (`solo`, `list`, `member`), `parent_id`, `parent_role` fixed to `list` by a CHECK, `position`, and the composite FK `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)`. A list row has no `to`; solos and members do (CHECK). Unique `(parent_id, position)`, partial on live rows.
 2. **Positions.** A small lexorank helper: a key between two keys, before the first, after the last. Creating, moving and removing a member writes one row.
 3. **Routes.** `POST /links` creates a list row and members; `PATCH /links/:id` moves a member (`position`). The cycle check from lesson 6 runs for each member that is a reference.
-4. **Supersede.** `superseded-by` (system relation type, kind reference) from the old entity to each replacement, any number of them. Creating the first one answers 409 `confirmation_required` with how many entities reference the old one, until the request sends `confirm`; then it sets the old entity's status to superseded. Removing the last one sets it back to active. Emits status changed with the link events.
+4. **Supersede.** `superseded-by` (system relationship type, kind reference) from the old entity to each replacement, any number of them. Creating the first one answers 409 `confirmation_required` with how many entities reference the old one, until the request sends `confirm`; then it sets the old entity's status to superseded. Removing the last one sets it back to active. Emits status changed with the link events.
 5. **Prove it.** Integration tests: a list keeps its order through inserts and moves; a member can't point at another member or have a different `from` or `type` (the database refuses it); supersede asks for confirmation, marks the old entity, and reverses cleanly when the last successor link goes; two successors work; a supersede loop is refused by the cycle check; referencers of the old entity get the red mark from lesson 7.
 
 **Exit check:** step 5 green in CI. With lesson 5, proves the exit criterion "deprecate and supersede work".

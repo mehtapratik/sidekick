@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { outbox } from '../../src/db/schema';
+import { outbox } from '../../src/db/schema/outbox';
 import type { Actor } from '../../src/repository/actor';
 import {
    registerEntity,
@@ -39,6 +39,15 @@ interface StoredEvent {
    xactId: string;
    actorKind: string;
    actorId: string | null;
+}
+
+/** The event at an index, failing the test when there is none */
+function eventAt(events: StoredEvent[], index: number): StoredEvent {
+   const event = events[index];
+   if (event === undefined) {
+      throw new Error(`Expected an event at index ${index}.`);
+   }
+   return event;
 }
 
 /** The entity's events in the order a reader would process them */
@@ -91,7 +100,10 @@ describe('the outbox', () => {
          }),
       );
 
-      const [created, saved, bumped] = await eventsOf(id);
+      const events = await eventsOf(id);
+      const created = eventAt(events, 0);
+      const saved = eventAt(events, 1);
+      const bumped = eventAt(events, 2);
 
       expect([created.kind, saved.kind, bumped.kind]).toEqual([
          'entity.created',
@@ -138,7 +150,10 @@ describe('the outbox', () => {
          'entity.created',
          'entity.status_changed',
       ]);
-      expect(events[1].payload).toEqual({ from: 'active', to: 'deprecated' });
+      expect(eventAt(events, 1).payload).toEqual({
+         from: 'active',
+         to: 'deprecated',
+      });
    });
 
    it('records nothing for a stale save', async () => {

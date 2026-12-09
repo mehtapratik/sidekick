@@ -18,7 +18,7 @@ tags:
 
 ## Question
 
-Which relation types Sidekick ships with, which of them count as references (staleness applies) and which as associations (no alerts), and whether each type carries an inverse name ("explains" / "explained by") for backlinks.
+Which relationship types Sidekick ships with, which of them count as references (staleness applies) and which as associations (no alerts), and whether each type carries an inverse name ("explains" / "explained by") for backlinks.
 
 ## Resolution
 

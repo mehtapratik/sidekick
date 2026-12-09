@@ -23,3 +23,32 @@ export {
    versionsPageSchema,
    type VersionsPage,
 } from './version';
+export {
+   RELATIONSHIP_KINDS,
+   type RelationshipKind,
+   RELATIONSHIP_TYPE_STATUSES,
+   type RelationshipTypeStatus,
+   relationshipTypeSchema,
+   type RelationshipType,
+} from './relationship-type';
+export {
+   RELATIONSHIP_STATES,
+   type RelationshipState,
+} from './relationship-state';
+export {
+   RELATIONSHIP_LABEL_MAX_LENGTH,
+   createRelationshipRequestSchema,
+   type CreateRelationshipRequest,
+   relationshipSchema,
+   type Relationship,
+   updateRelationshipRequestSchema,
+   type UpdateRelationshipRequest,
+   relatedEntitySchema,
+   type RelatedEntity,
+   relationshipListItemSchema,
+   type RelationshipListItem,
+   relationshipsPageSchema,
+   type RelationshipsPage,
+   RELATIONSHIP_DIRECTIONS,
+   type RelationshipDirection,
+} from './relationship';

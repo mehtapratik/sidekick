@@ -31,6 +31,11 @@ export const OUTBOX_EVENT_KINDS = [
    'entity.content_saved',
    'entity.version_bumped',
    'entity.status_changed',
+   'relationship.created',
+   'relationship.updated',
+   'relationship.attached',
+   'relationship.detached',
+   'relationship.deleted',
 ] as const;
 
 /**
@@ -69,7 +74,7 @@ export const outbox = pgTable(
          .notNull()
          .references(() => profiles.id, { onDelete: 'cascade' }),
       kind: text('kind', { enum: OUTBOX_EVENT_KINDS }).notNull(),
-      // The entity, link or tag the event is about. No foreign key: an event
+      // The entity, relationship or tag the event is about. No foreign key: an event
       // must outlive its subject (an entity erased).
       subjectId: uuid('subject_id').notNull(),
       payload: jsonb('payload').notNull().default({}),

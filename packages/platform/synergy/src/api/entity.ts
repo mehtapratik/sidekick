@@ -3,10 +3,9 @@ import { createHash } from 'node:crypto';
 import type { Entity } from '../contracts/entity';
 import type { EntityIndexRow } from '../repository/entities';
 
-/** Next.js's second route-handler argument for `/api/synergy/entities/[id]` */
-export interface EntityRouteContext {
-   /** The route's dynamic segments */
-   params: Promise<{ id: string }>;
+/** The dynamic segments of `/api/synergy/entities/[id]` */
+export interface EntityRouteParams {
+   id: string;
 }
 
 /** Maps an entity_index row to the Entity the API returns */

@@ -4,8 +4,8 @@ title: "Synergy - Feature Specifications"
 created: 2026-10-28
 kind: prd
 audience: everyone
-updated: 2026-11-24
-version: 1.4.2
+updated: 2026-12-08
+version: 1.4.3
 status: accepted
 tags:
    - prd
@@ -75,7 +75,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 32. **D104** `requirement` #synergy #tags: Autocomplete suggests the keys already in use and the keys Sidekick ships. derived-from [[D72]]
 33. **D105** `requirement` #synergy #tags: Rename a tag once; it changes everywhere. derived-from [[D72]]
 34. **D106** `requirement` #synergy #tags: Merge one tag into another. The old name then suggests and applies the merged tag. derived-from [[D72]]
-35. **D107** `requirement` #synergy #tags: Deprecate a tag or a relation type. Existing uses stay; new ones are refused. derived-from [[D72]]
+35. **D107** `requirement` #synergy #tags: Deprecate a tag or a relationship type. Existing uses stay; new ones are refused. derived-from [[D72]]
 36. **D108** `requirement` #synergy #tags: (agent) Suggest tags. They wait for approval unless the user turns on auto-accept. derived-from [[D72]] derived-from [[D1]]
 
 **Keeping links true**
@@ -164,7 +164,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 
 **Modules**
 
-- A new platform package, `packages/platform/synergy`, holds the Synergy store: entity index, version log, relationships (single and list in one table), relation-type vocabulary, tags and tag applications, an outbox, and a repository that is the only access path. It also holds the resolver and renderer contracts, the render cache interface and the Sneak Peek Link component. It takes feature keys as data and never imports the feature registry (see [[02-prd/03-features/01-synergy/research/05-resolver-contract-home|research 05]]).
+- A new platform package, `packages/platform/synergy`, holds the Synergy store: entity index, version log, relationships (single and list in one table), relationship-type vocabulary, tags and tag applications, an outbox, and a repository that is the only access path. It also holds the resolver and renderer contracts, the render cache interface and the Sneak Peek Link component. It takes feature keys as data and never imports the feature registry (see [[02-prd/03-features/01-synergy/research/05-resolver-contract-home|research 05]]).
 - The Sneak Peek Link component lives in Synergy and builds on `packages/ui` primitives, owning the frame and the states. Renderers supply content. It is host-agnostic: it takes the mentions to show and a transport (`resolveLinks(requests) => Promise<ResolvedLink[]>`) that each host supplies, with no app-wide context, so third parties can use it later. It renders on the server (a page's first paint) and in the browser (the editor inserting or changing a link). The package ships `/server`, `/react` and `/contracts` entry points so database code never reaches a browser bundle.
 - Guarded API routes in the web app for entities' Synergy fields, relationships, tags, search, backlinks and link resolution, all through `withApiGuard`.
 - Mock note and task modules in `packages/features/_sandbox/notes` and `packages/features/_sandbox/tasks`, behind the `sandbox-notes` and `sandbox-tasks` entitlements granted with the existing ops script. Each registers an entity type (provider and entitlement `sandbox-notes` or `sandbox-tasks`), a resolver and a renderer. Checkpoint 3a names the lessons that retire them; their renderers stay as test fixtures.
@@ -176,7 +176,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 - Entity anchors (the linked passages of an entity, with `removed_in_version` once a new version removes one) and entity mentions (the relationship ids its content mentions), both kept by Synergy from what each save reports.
 - Version log: entity, version, optional change note, actor, time.
 - Relationships: id, owner, from, to (empty on a list row), parent (list members), position, optional label, optional type, version and revision snapshot, `to_anchor` (anchor id and a quote of the passage), `cited`, `mentioned`, actor, timestamps, soft delete with actor, reason and `deletion_batch_id` (a tombstone, so mentions can explain why a link is gone and undo or restore brings back exactly what one delete removed). `type` is never empty: untyped links use the seeded system type `untyped`. A `role` (`solo`, `list`, `member`) and fractional positions with a unique `(parent, position)`. Every row with a `to` is a complete `from → to` edge: list members repeat their list row's `from` and `type`, and a composite foreign key, `(parent_id, from_id, type, parent_role)` referencing `(id, from_id, type, role)`, makes a mismatch or a nested list impossible. `from` never changes after creation.
-- Relation types: source key (how the source reads it, the type's identity), target key (how the target reads it), kind (reference or association), status (active or deprecated), system flag. Their labels, like every label Synergy shows (type names, statuses, states, error messages), come from `packages/copy`; Synergy stores and returns keys only. Seeded with the starter vocabulary: `derived-from`/`source-of`, `cites`/`cited-by`, `supported-by`/`evidence-for`, `explained-by`/`explains`, `inspired-by`/`inspiration-for`, `next`/`previous`, `related-to`, `contradicts`, `defined-by`/`defines`, `violates`/`violated-by` (an association from the offender to the rule it breaks), `exception-to`/`has-exception` (a reference from an exception to the rule it limits), `superseded-by`/`supersedes` (a reference, stored from the old entity to each replacement), and the system type `untyped`.
+- Relationship types: source key (how the source reads it, the type's identity), target key (how the target reads it), kind (reference or association), status (active or deprecated), system flag. Their labels, like every label Synergy shows (type names, statuses, states, error messages), come from `packages/copy`; Synergy stores and returns keys only. Seeded with the starter vocabulary: `derived-from`/`source-of`, `cites`/`cited-by`, `supported-by`/`evidence-for`, `explained-by`/`explains`, `inspired-by`/`inspiration-for`, `next`/`previous`, `related-to`, `contradicts`, `defined-by`/`defines`, `violates`/`violated-by` (an association from the offender to the rule it breaks), `exception-to`/`has-exception` (a reference from an exception to the rule it limits), `superseded-by`/`supersedes` (a reference, stored from the old entity to each replacement), and the system type `untyped`.
 - Tags: id, owner, name (one optional `key:` prefix), description, status, alias-of. A check constraint enforces lowercase ASCII letters, digits, dashes and at most one colon. Tag applications link a tag to an entity or a relationship.
 - Outbox: event type, subject, actor, time, payload and transaction id (`pg_current_xact_id()`, so readers can follow commit order). Written in the same transaction as the change. The event types are listed in the [[03-system-design/functional-design/04-synergy/00-overview|system design]]. Read by a dedicated read-only role outside RLS. Nothing consumes it in Phase 3.
 - Every table: client-generated UUIDs, `updated_at`, actor on writes, and RLS comparing the uuid column directly to `nullif(current_setting('app.current_user_id', true), '')::uuid`, and nothing else: the repository filters tombstones per query, and the update trigger lets a restore through ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]). Syncable tables soft-delete, and their unique indexes are partial on live rows. The outbox and idempotency keys are non-syncable and hard-deleted. Phase 3 also rewrites the existing policies in migrations 0002 and 0007, which cast the column to text.
@@ -269,7 +269,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 - Styling: type icons, status pills, hover or click detail cards.
 - Notifications and digests, readers reporting broken sources, diffs and "as linked" views.
 - Body-text search, search providers and embeddings.
-- User-defined relation types, links to links, and nested tags.
+- User-defined relationship types, links to links, and nested tags.
 - Issue tracking on violations: a status, who resolved one and why, and a history of closed ones.
 - References between users and redaction across users.
 - Bulk link and tag endpoints.
