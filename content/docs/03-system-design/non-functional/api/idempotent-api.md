@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.api.idempotent-api
 title: Idempotent API
 created: 2026-09-19
-updated: 2026-11-22
+updated: 2026-12-09
 kind: spec
-version: 1.1.0
+version: 1.2.0
 tags:
    - system-design
    - api
@@ -16,4 +16,15 @@ tags:
 
 Sidekick’s API endpoints will be idempotent. This makes system safe to retry in case of suspected failures or parallel attempts.
 
-**Where it stands (Synergy lesson 4):** saves are already safe to retry, because a save carries its baseline `content_seq` and a repeat of the same save gets 409 `stale_content` instead of a second write. Creates aren't yet: creating with an id that already exists answers 500 (a duplicate key). Idempotency keys arrive with links in Synergy lesson 6, and the sandbox create handlers are where they plug in.
+## The standard (Synergy lesson 6)
+
+**D272** `rule` #api #idempotency: Every mutation is safe to repeat (Pratik, 2026-12-01 and 2026-12-09, Synergy lesson 6). refines [[D9]]
+
+- **A create** carries a client-generated `id`. The same `id` with the same content answers 201 with the stored row, and nothing is written twice. The same `id` with other content, a deleted row or another user's row all answer 409 `id_in_use`, with one body, so a caller learns "taken" and nothing more. A create with no client `id` sends an `Idempotency-Key` header (any string up to 255 characters, otherwise 400 `invalid_idempotency_key`): the same key and body replays the stored response, the same key with another body answers 422 `idempotency_key_reused`. Only 201 responses are stored, because the guard rolls back every error response ([[D268]]).
+- **An update** is `PATCH` with the absolute end state, never the step. A repeat that changes nothing writes nothing: no new event, no `updated_at`, no version bump.
+- **A delete** of your own tombstone answers 200 and writes no new event. `not_found` is for a missing or another user's id only.
+- **A read** writes nothing.
+- **An effect outside the database** (an email, a webhook, an index update) happens only through the outbox, and every outbox reader tolerates a repeat.
+- **A test** for every mutation runs it twice and checks the second answer and what was written.
+
+In code: `createOrReplay({ find, matches, create })` in `@sidekick/core/api` makes the repeat-safe decision for a provider's create handler; the repository only refuses a taken id (`INSERT … ON CONFLICT DO NOTHING`, then `id_in_use`), so a provider that forgets the helper gets a safe 409, never a duplicate. The `Idempotency-Key` path (`idempotency_keys` table, request hash) is for creates with no client id. Pruning old keys waits for the first pruning job. A rate limit on failed creates, the real defence against probing ids, belongs to the hardening phase.

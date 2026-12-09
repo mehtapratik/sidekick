@@ -3,9 +3,9 @@ publish: true
 id: harness.architecture-invariants
 title: Architecture Invariants
 created: 2026-09-19
-updated: 2026-12-06
+updated: 2026-12-09
 kind: guidance
-version: 1.3.0
+version: 1.4.0
 tags:
    - ai-coding
    - architecture
@@ -33,6 +33,18 @@ Before changing code, use the relevant system-design note as the source of truth
 ## Imports inside a package
 
 **D275** `rule` #imports #typescript: Inside a package, a relative import names the file that defines the thing, never a barrel (an `index.ts` that only re-exports): write `from '../contracts/entity'`, not `from '../contracts'` (Pratik, 2026-12-05, Synergy lesson 6). A barrel exists for what leaves the package, so it may stay in `package.json` `exports`. An `index.ts` that defines code is not a barrel. The lint rule `sidekick/no-barrel-imports` enforces it in `packages/` and `apps/`. Related: never import a package's own public entry (`server.ts`) from inside it; no lint rule enforces that yet. [[D21]] bans barrel exports in apps; this rule bans importing them. derived-from [[D21]]
+
+## Decide, then act
+
+**D276** `rule` #typescript #architecture: A write that has rules to apply is split in two (Pratik, 2026-12-04, Synergy lesson 6). A pure function decides (given the current row and the requested change it returns the next row, the events and the verdicts) and a thin shell reads, checks, writes and records. `createRelationshipUpdatePlan` and `createRelationshipUpdateEvents` in Synergy are the model. Write the rules as data (`filter` and `map` over a list of `{ when, event }` entries) and use native array methods; no `let`, no `push`, no Ramda and no home-made combinators. A generic helper is extracted only when a third real case needs it (rule of three): `createOrReplay` and `createPage` each waited for their second or third caller. A `require*` function only checks and throws; what the caller needs afterwards comes from a `read*` function. A guard clause is the one `if` we keep. A decision rule stays visible in the shell, not hidden in a helper. Related: [[D273]].
+
+## One noun for a stored connection
+
+**D277** `rule` #naming #synergy: In code the stored connection between two entities is a **relationship**, and its vocabulary is a **relationship type** (Pratik, 2026-12-05 and 2026-12-08, Synergy lesson 6). Not `relation` (it clashes with Postgres and with Drizzle's `relations`) and not `link` (it clashes with Tiptap's `Link` mark, `next/link` and `LinkableTypeServer`). Routes, tables, files, types and functions all say `relationship`; user-facing copy may still say "link". Kept: the verb "to link", `LinkableTypeServer` and `LINKABLE_TYPES` (the verb form the overview uses), and the product name "Sneak Peek Link". Words with fixed meanings: `live` means not deleted and allowed (a relationship state), `active` is a status (an entity or type); `get*` returns one row, `list*` returns a page; a related entity is the entity at the other side of a relationship from the one you list. derived-from [[D273]]
+
+## Reading jsonb
+
+**D278** `rule` #typescript #database: Every `jsonb` column is read through one mapper function that parses the value with the schema from `contracts` (`toNote` in the notes provider) (Pratik, 2026-12-09, Synergy lesson 6). Drizzle types a `jsonb` column as `unknown`; the check happens at runtime, in that one place. Never write `as` on a database value, and never use `$type<>()` in place of a check: it only claims a shape. Drizzle's `customType` would hide the parse inside the schema and run it on every read; look at it again only when many places read the same column and the rule gets forgotten (rule of three).
 
 ## File names inside a package
 
