@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.migration
 title: Migration
 created: 2026-09-19
-updated: 2026-11-22
+updated: 2026-12-09
 kind: spec
-version: 1.3.0
+version: 1.4.0
 tags:
    - system-design
    - database
@@ -44,8 +44,13 @@ tags:
 - A CHECK is dropped and re-added in one migration (Synergy `0004` renamed `person` to `human` that way). Drizzle's `text(name, { enum })` gives TypeScript the same union.
 - Open sets that other packages own, like a provider's entity types, get no CHECK: the code that owns the registry validates them.
 
+## History is never regenerated
+
+**D280** `rule` #database #drizzle: Never regenerate, squash or edit applied migration history (Pratik, 2026-12-01, Synergy lesson 6). The SQL files hold hand-written parts that `drizzle-kit generate` cannot rebuild: seed rows, `FORCE ROW LEVEL SECURITY`, triggers, grants and backfills. Reference data belongs in the migration that creates its table. A change is always a new migration; a backfill is a migration, never a hand-run query. The catalog test and each table's own tests fail if a policy, trigger, grant or seed row goes missing. A migration that edits a `FORCE`d table's rows (such as `relationship_types`) runs `NO FORCE ROW LEVEL SECURITY` first and `FORCE` again after. derived-from [[D262]]
+
 ## Decision History
 
 - 2026-09-19 · accepted · Migration
 - 2026-11-11 · accepted · One migrations table per package, run in dependency order (D262), Synergy lesson 2
 - 2026-11-14 · accepted · Keys as text with a CHECK ([[D266]]), Synergy lesson 3
+- 2026-12-09 · accepted · History is never regenerated ([[D280]]), Synergy lesson 6

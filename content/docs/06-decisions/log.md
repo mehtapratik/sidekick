@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-06
+updated: 2026-12-09
 kind: log
-version: 1.10.0
+version: 1.11.0
 tags:
    - decision
 ---
@@ -16,6 +16,13 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-09 | [[D281]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A write that adds or changes a relationship needs both ends unlocked; a write that only removes needs no entitlement (D281). |
+| 2026-12-09 | [[D280]] | [[03-system-design/non-functional/database/migration\|Migration]] | accepted | Never regenerate, squash or edit applied migration history; a change is a new migration (D280). |
+| 2026-12-09 | [[D279]] | [[03-system-design/non-functional/security/with-api-guard\|withApiGuard]] | accepted | Never cache an authorization decision across requests (D279). |
+| 2026-12-09 | [[D278]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every jsonb column is read through one mapper that parses with the contracts schema; no `as`, no `$type<>()` in place of a check (D278). |
+| 2026-12-09 | [[D277]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | In code the connection between two entities is a relationship, its vocabulary a relationship type (D277). |
+| 2026-12-09 | [[D276]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Decide in a pure function, act in a thin shell; a generic helper only by the rule of three (D276). |
+| 2026-12-09 | [[D272]] | [[03-system-design/non-functional/api/idempotent-api\|Idempotent API]] | accepted | Every mutation is safe to repeat: creates by client id or Idempotency-Key, updates as end state, repeated delete is 200 (D272). |
 | 2026-12-05 | [[D275]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Inside a package, import the file that defines a name, never a barrel; lint rule `sidekick/no-barrel-imports` enforces it (D275). |
 | 2026-12-06 | [[D274]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | `noUncheckedIndexedAccess` is on; a query that must return a row goes through `requireRow` (D274). |
 | 2026-12-02 | [[D273]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every function name is a verb phrase: `create*` builds, `to*` converts, `add*` only for changing an argument; no lint rule (D273). |

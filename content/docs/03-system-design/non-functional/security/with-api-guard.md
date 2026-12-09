@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.with-api-guard
 title: With API Guard
 created: 2026-09-19
-updated: 2026-12-06
+updated: 2026-12-09
 kind: spec
-version: 3.0.0
+version: 3.1.0
 tags:
    - system-design
    - security
@@ -85,6 +85,10 @@ A client reads a response as all or nothing: an error means nothing changed. Bef
 3. Outside the transaction, the guard catches it and returns the handler's response as it was. Any other error is rethrown, logged and answered 500.
 
 The guard's own 401 and 403s are decided before the handler runs and write nothing. A write that must survive an error (a failed-attempt counter behind a 429, an audit row for a denied request) needs an explicit opt-in, designed when the first one arrives. It never happens by accident.
+
+## Authorization is read in the request
+
+**D279** `rule` #security #api: Never cache an authorization decision across requests (Pratik, 2026-12-04, Synergy lesson 6). An entitlement is one cheap query in the transaction the request already has open, so a revoked feature stops working on the next request. Cache an authorization lookup only when it is expensive, such as a call to a remote identity provider, and then only with a short expiry and explicit invalidation. A handler that needs the enabled features reads them once per request.
 
 ## Errors
 

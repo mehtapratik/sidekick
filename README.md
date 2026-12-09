@@ -10,15 +10,15 @@ It is also a learning project, built in public one lesson at a time. The docs, p
 
 ## Status
 
-| Phase                                                                | State                              |
-| -------------------------------------------------------------------- | ---------------------------------- |
-| 0 Groundwork: monorepo and tooling                                   | ✅ Complete                        |
-| 1 Front Door: Supabase and the auth shell                            | ✅ Complete                        |
-| 1.1 Front Door: database-level RLS and soft delete                   | ✅ Complete                        |
-| Pre-2 Front Door: hardening                                          | ✅ Complete                        |
-| 2 Gatekeeper: API guard, feature registry, entitlements              | ✅ Complete                        |
-| 3 Synergy: links between entities, plus one repo and the site rework | In progress (lessons 0 and 1 done) |
-| 4 to 12: Taxila, Zinsser, Alter Ego, War Room, Pocket, Terminal, …   | Planned                            |
+| Phase                                                                | State                             |
+| -------------------------------------------------------------------- | --------------------------------- |
+| 0 Groundwork: monorepo and tooling                                   | ✅ Complete                       |
+| 1 Front Door: Supabase and the auth shell                            | ✅ Complete                       |
+| 1.1 Front Door: database-level RLS and soft delete                   | ✅ Complete                       |
+| Pre-2 Front Door: hardening                                          | ✅ Complete                       |
+| 2 Gatekeeper: API guard, feature registry, entitlements              | ✅ Complete                       |
+| 3 Synergy: links between entities, plus one repo and the site rework | In progress (lessons 0 to 6 done) |
+| 4 to 12: Taxila, Zinsser, Alter Ego, War Room, Pocket, Terminal, …   | Planned                           |
 
 What exists today:
 
@@ -28,11 +28,12 @@ What exists today:
 - **Features and entitlements:** `FeatureManifest` and `ALL_FEATURES` in `packages/features-registry` (empty until Taxila registers in Phase 4), a `user_feature_entitlements` table under RLS, and `pnpm ops:entitlements:grant` to enable features for a user.
 - **Proof, not convention:** an RLS integration test on a throwaway PostgreSQL 17 shows each user sees only their own rows and a context-free query sees none; the guard has unit and integration tests, including the 401 and 403 paths.
 - **Enforced boundaries:** packages live in layer folders and ESLint fails on an import against the layer direction, on a package in no layer, on route handlers without `withApiGuard`, and on Server Actions and other unguarded entry points; the App's build checks Next.js's endpoint manifests.
+- **Synergy store and API (lessons 2 to 6):** per-package migrations, `entity_index`, `version_log` and the outbox under RLS with soft delete; entities, status and versions routes; relationships between any two entities (`/api/synergy/relationships`, a seeded vocabulary at `/api/synergy/relationship-types`), with a cycle check on references, idempotent creates (`Idempotency-Key` header or a client id; a taken id answers 409 `id_in_use`), and a paged list of an entity's relationships in either direction. Two sandbox providers, notes and tasks, prove it end to end.
 - **One repo:** the public site (`apps/www`, Astro) and the docs and writings (`content/`) moved in from the old Arkive repo with their history.
 - **CI and branch protection:** `main` accepts changes only through pull requests whose CI `checks` job passes.
 - **Current toolchain:** Node 24, TypeScript 6.0, ESLint 10, pnpm 12, kept up to date by Renovate.
 
-Next is Synergy lesson 2 (per-package migrations). The Synergy plan is [`content/docs/04-phases/03-synergy/00-plan.md`](content/docs/04-phases/03-synergy/00-plan.md); every phase is listed in the [living plan](content/docs/04-phases/living-plan.md).
+Next is Synergy lesson 7 (staleness). The Synergy plan is [`content/docs/04-phases/03-synergy/00-plan.md`](content/docs/04-phases/03-synergy/00-plan.md); every phase is listed in the [living plan](content/docs/04-phases/living-plan.md).
 
 ---
 
@@ -148,11 +149,13 @@ packages/
     ui/                 # Shared React components (Mantine-based)
     copy/               # Centralized copy (text strings) shared across all apps
   platform/             # Cross-feature services; import only foundation
-    synergy/            # Links between entities (Phase 3; empty until lesson 4)
-  features/             # Feature packages (none yet; the sandbox providers arrive in Synergy lesson 4)
-  features-registry/    # FeatureManifest and ALL_FEATURES, the list of every feature
+    synergy/            # Links between entities (Phase 3): entity index, versions, outbox, relationships
+  features/             # Feature packages (only the sandbox notes and tasks providers so far)
+  features-registry/    # FeatureManifest and ALL_FEATURES, plus the map of linkable types Synergy receives
   eslint-plugin-sidekick/  # Custom ESLint rules: require-api-guard, no-mantine-style-props,
-                        #   no-inline-styles, no-default-export, no-barrel-exports
+                        #   no-inline-styles, no-default-export, no-barrel-exports,
+                        #   no-barrel-imports, require-user-lock
+  test-utils/           # Shared test helpers (database and HTTP), used by integration tests
   ops/                  # Privileged scripts (dev seeds, provisioning, break-glass); nothing imports it
 
 scripts/                # Repo-level checks (check-content.mjs)

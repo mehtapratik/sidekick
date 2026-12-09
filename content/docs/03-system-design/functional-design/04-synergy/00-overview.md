@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-08
+updated: 2026-12-09
 kind: spec
-version: 1.10.0
+version: 1.11.0
 tags:
    - system-design
    - synergy
@@ -200,6 +200,8 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 
 **D206** `decision` #synergy #supersede: `superseded-by` is a reference stored from the old entity to each of any number of replacements; the first one marks the source superseded after a confirmation, and removing the last sets it back to active. derived-from [[D80]] derived-from [[D81]]
 
+**D281** `rule` #synergy #security: A write that adds or changes a relationship needs both ends live and unlocked (`locked` is 403); a write that only removes (`DELETE`, or `PATCH` with only `attached: false`) needs no entitlement and reads no end (Pratik, 2026-12-04, revised; Synergy lesson 6). Restore (lesson 11) and a mention added by a save (lesson 9) are adds and check. Reads stay open and report `locked`. The check lives only in Synergy (`requireLiveEnd`); a feature package only registers its `LINKABLE_TYPES`. A malformed path id answers `not_found`. derived-from [[D209]]
+
 **D207** `decision` #synergy #restore: Restore and undo re-run the delete block and the cycle check under the lock, and are refused with `restore_conflict` naming each edge. derived-from [[D119]] derived-from [[D98]]
 
 ## Read path
@@ -222,9 +224,9 @@ Entity content (create, save, delete, restore) goes through each provider's own 
 | `PATCH /entities/:id/status`            | `{ status: 'active' \| 'deprecated' }`                    | index fields, new `ETag`                          | `validation_failed` (`superseded` too), `not_found`                              |
 | `GET /entities/:id/versions`            | `cursor` (optional, opaque)                               | 20 versions, newest first, from 1; `nextCursor`   | `invalid_cursor` (400), `not_found`                                              |
 | `GET /entities/:id/relationships` | `direction` (`out` default, or `in`), `type` (optional), `cursor` | 20 relationships, newest first, each with `state` and `relatedEntity`; `nextCursor` | `validation_failed`, `invalid_cursor` (400), `not_found` |
-| `POST /relationships`                           | id, from, to, anchor, type, label, `confirm`; idempotency | resolved link, anchor receipt                     | `cycle`, `locked`, `deprecated_vocabulary`, `confirmation_required`, `not_found` |
-| `PATCH /relationships/:id`                      | label, type, `attached`, list position                       | resolved link                                     | `cycle`, `deprecated_vocabulary`, `not_found`                                    |
-| `DELETE /relationships/:id`                     | none                                                      | tombstone                                         | `not_found`                                                                      |
+| `POST /relationships`                           | id, from, to, anchor, type, label, `confirm`; `Idempotency-Key` (optional) | resolved link, anchor receipt                     | `cycle`, `locked`, `deprecated_vocabulary`, `confirmation_required`, `id_in_use`, `idempotency_key_reused`, `invalid_idempotency_key`, `not_found` |
+| `PATCH /relationships/:id`                      | label (`null` clears), type, `attached`, list position                       | resolved link                                     | `cycle`, `locked` (not for a removal), `deprecated_vocabulary`, `not_found`                                    |
+| `DELETE /relationships/:id`                     | none                                                      | 200, empty body; a repeat is 200 too, with no new event | `not_found` (a missing or foreign id only)                                                                      |
 | `POST /relationships/:id/restore`               | none                                                      | resolved link                                     | `restore_conflict`, `not_found`                                                  |
 | `POST /relationships/:id/snapshot`              | none (moves the snapshot: "still holds")                  | resolved link                                     | `not_found`                                                                      |
 | `POST /relationships/resolve`                   | `[{ relationshipId, display }]`                           | resolved links, in request order                  | none per item: a missing one resolves as not found                               |
@@ -250,12 +252,12 @@ A page someone is viewing or editing can learn that the entity changed elsewhere
 
 | Error code                                                                                                    | HTTP |
 | ------------------------------------------------------------------------------------------------------------- | ---- |
-| validation failure                                                                                            | 400  |
+| validation failure, `invalid_cursor`, `invalid_idempotency_key`                                               | 400  |
 | not signed in (from the guard)                                                                                | 401  |
 | `locked` (link into a provider the account doesn't have)                                                      | 403  |
 | `not_found`: also for another user's ids, so a response never reveals whether an id exists                    | 404  |
-| `stale_content`, `delete_blocked`, `passage_referenced`, `cycle`, `restore_conflict`, `confirmation_required` | 409  |
-| `invalid_tag`, `deprecated_vocabulary`                                                                        | 422  |
+| `stale_content`, `delete_blocked`, `passage_referenced`, `cycle`, `restore_conflict`, `confirmation_required`, `id_in_use` | 409  |
+| `invalid_tag`, `deprecated_vocabulary`, `idempotency_key_reused`                                              | 422  |
 
 ## Sneak Peek Link
 

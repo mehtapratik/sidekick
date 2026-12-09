@@ -3,9 +3,9 @@ publish: false
 id: notes.coding-standards
 title: Coding Standards
 created: 2026-10-20
-updated: 2026-12-02
+updated: 2026-12-09
 kind: notes
-version: 1.4.0
+version: 1.5.0
 tags:
    - guidance
    - typescript
@@ -22,3 +22,5 @@ tags:
 9. Name an inferred type as an interface (`export interface EntityIndexRow extends InferSelectModel<typeof entityIndex> {}`), so editors show its name instead of every field (Pratik, 2026-11-14). Lint allows an empty interface that extends exactly one type.
 10. Give every exported member a short JSDoc comment (`/** … */`) that says what it does, so an editor shows it on hover (Pratik, 2026-11-14). One line is usually enough; add a second only for a caveat a caller must know. No `@param`, `@returns` or examples for now. When a plain `//` comment already sits above an export, turn it into the JSDoc instead of adding a second one. A re-export (`export { x } from './x'`) carries the source's comment, so it needs none. Config files a tool loads by default export (`*.config.ts`) are exempt.
 11. Name every function as a verb phrase (Pratik, 2026-12-02): `create*` builds, `to*` converts. The rule and its exceptions are in [[08-ai-coding-harness/architecture-invariants|Function names]] (D273).
+12. Write a comment only where it helps a reader, and make it say why (Pratik, 2026-12-08). No comment that repeats the code or points at a constant or file somewhere else.
+13. A test earns its place by failing for a mistake no other test catches (Pratik, 2026-12-09). Check it: plant the mistake (remove `ON CONFLICT`, drop a `?? null`, force a comparison to `true`) and watch which tests fail. A test that no mutation needs is a candidate to delete.

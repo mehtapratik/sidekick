@@ -4,8 +4,8 @@ id: harness.best-practices
 title: Best Practices
 created: 2026-09-19
 kind: guidance
-version: 1.1.1
-updated: 2026-11-08
+version: 1.2.0
+updated: 2026-12-09
 tags:
    - ai-coding-harness
    - agent-guidance
@@ -24,7 +24,7 @@ tags:
 3. **D6** `rule` #api: [[03-system-design/non-functional/api/never-mutate-outside-api-layer|Never mutate outside the API layer]]. derived-from [[D48]]
 4. **D7** `rule` #monorepo: [[03-system-design/non-functional/monorepo/dependency-flow|Follow dependency flow]]. derived-from [[D57]]
 5. **D8** `rule` #database: [[03-system-design/non-functional/database/repository-client|Use the repository client]].
-6. **D9** `rule` #api: [[03-system-design/non-functional/api/idempotent-api|Keep APIs idempotent]].
+6. **D9** `rule` #api: [[03-system-design/non-functional/api/idempotent-api|Keep APIs idempotent]]; the rules are D272.
 7. **D10** `rule` #database #soft-delete: [[03-system-design/non-functional/database/soft-delete-support|Never hard-delete syncable entities]]. A [[03-system-design/non-functional/database/syncable-tables|syncable table]] is one a client may sync offline; [[03-system-design/non-functional/database/non-syncable-tables|non-syncable tables]] (such as Synergy's outbox and idempotency keys) hard-delete on purpose.
 8. **D11** `rule` #database #soft-delete: All select queries filter soft-deleted rows. The one exception is a table whose tombstones must stay visible (Synergy's, see [[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]): its repository is the only way in, and every query it runs states whether it wants live rows.
 9. **D12** `rule` #ai #database: Every content table participating in embedding must include `embedding_status` field, never fail silently, and must support retries.

@@ -1,11 +1,11 @@
 ---
 publish: true
-id: plan.phase-3.lesson-6-links
-title: "Synergy Lesson 6: Links, Relation Types and Cycles"
+id: plan.phase-3.lesson-6-relationships
+title: "Synergy Lesson 6: Relationships, Relationship Types and Cycles"
 created: 2026-11-01
 updated: 2026-12-09
 kind: plan
-version: 1.6.0
+version: 1.7.0
 tags:
    - plan
    - phase-3
@@ -14,8 +14,10 @@ tags:
    - graph
    - postgresql
    - api
-status: planned
+status: completed
 ---
+
+> **Post note (2026-12-09):** this lesson shipped in seven segments as [sidekick#80](https://github.com/mehtapratik/sidekick/pull/80). The code says "relationship" where this brief says "link", and `relationship type` where it says `relation type` ([[D277]]); `cited` is `attached`. The [[04-phases/03-synergy/00-lessons/lesson-6-relationships/01-walkthrough|walkthrough]] shows the code as merged and the Handovers below say what each segment changed.
 
 > **Lesson 6 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-5-outbox/00-brief|lesson 5]]. Next: [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief|lesson 7]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
