@@ -143,7 +143,9 @@ export interface CreateRelationshipPayload {
  * checks, in this order: both ends are live and the caller may link them,
  * the type exists and is active, and a reference does not close a loop. It
  * then snapshots the target's version and revision and records the event.
- * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary` or `cycle`.
+ * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary`, `cycle`
+ * or `id_in_use` (the id is taken, by any relationship of any user): the
+ * handler decides beforehand whether a repeated create is a replay.
  */
 export const createRelationship = withUserLock(
    async function createRelationship(
@@ -179,24 +181,27 @@ export const createRelationship = withUserLock(
          throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
       }
 
-      const createdRow = requireRow(
-         await tx
-            .insert(relationships)
-            .values({
-               id,
-               fromId,
-               toId,
-               type,
-               label,
-               // What "the target changed since" compares against
-               toVersion: target.version,
-               toRevision: target.revision,
-               userId: currentUserId,
-               attached: true,
-               ...toActorColumns(actor),
-            })
-            .returning(),
-      );
+      const [createdRow] = await tx
+         .insert(relationships)
+         .values({
+            id,
+            fromId,
+            toId,
+            type,
+            label,
+            // What "the target changed since" compares against
+            toVersion: target.version,
+            toRevision: target.revision,
+            userId: currentUserId,
+            attached: true,
+            ...toActorColumns(actor),
+         })
+         .onConflictDoNothing({ target: relationships.id })
+         .returning();
+
+      if (!createdRow) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+      }
 
       await recordEvent(tx, {
          subjectId: id,

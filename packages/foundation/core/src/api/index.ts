@@ -22,3 +22,8 @@ export {
    type ValidationIssue,
    type ValidationMessage,
 } from './validation';
+export {
+   createOrReplay,
+   type CreateOrReplayOptions,
+   type CreateOrReplayResult,
+} from './create-or-replay';

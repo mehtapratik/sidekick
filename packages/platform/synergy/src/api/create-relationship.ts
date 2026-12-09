@@ -1,5 +1,6 @@
 import {
    createErrorResponse,
+   createOrReplay,
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
@@ -8,11 +9,15 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import { createRelationshipRequestSchema } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
+import { SynergyError } from '../repository/errors';
 import {
    findStoredResponse,
    saveStoredResponse,
 } from '../repository/idempotency';
-import { createRelationship } from '../repository/relationships';
+import {
+   createRelationship,
+   getRelationship,
+} from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
@@ -28,6 +33,10 @@ const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
  * With an `Idempotency-Key` header, a retry of the same request replays the
  * stored 201, and the same key with another body answers 422. Only a 201 is
  * stored: an error response rolls the transaction back (D268), key included.
+ *
+ * Repeat-safe by id too (D272): a repeated id whose relationship is still what
+ * this request would create answers 201 with it and writes nothing; any other
+ * repeated id answers 409 `id_in_use`.
  */
 export function createCreateRelationshipHandler(
    linkableTypes: LinkableTypes,
@@ -84,16 +93,41 @@ export function createCreateRelationshipHandler(
       // OR
       // there was no cached response for given idempotence key.
       // Either way, process the request and save response for future roundtrips
+      const { id, fromId, toId, label } = parsedReq.data;
+      const type = parsedReq.data.type ?? DEFAULT_RELATIONSHIP_TYPE;
+
       try {
-         const row = await createRelationship(tx, {
-            ...parsedReq.data,
-            type: parsedReq.data.type ?? DEFAULT_RELATIONSHIP_TYPE,
-            actor: identifyActor(caller),
-            linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
+         const result = await createOrReplay({
+            find: () => getRelationship(tx, id),
+            // A create makes a live, attached relationship, so the stored one
+            // must still be exactly that to count as this request's result
+            matches: (existing) =>
+               existing.deletedAt === null &&
+               existing.attached &&
+               existing.fromId === fromId &&
+               existing.toId === toId &&
+               existing.type === type &&
+               existing.label === (label ?? null),
+            create: async () =>
+               createRelationship(tx, {
+                  id,
+                  fromId,
+                  toId,
+                  type,
+                  label,
+                  actor: identifyActor(caller),
+                  linkableTypes,
+                  enabledFeatures: await readEnabledFeatures(),
+               }),
          });
 
-         const relationship = toRelationship(row);
+         if (!result.ok) {
+            return createSynergyErrorResponse(
+               new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
+            );
+         }
+
+         const relationship = toRelationship(result.row);
 
          if (idempotencyKey) {
             await saveStoredResponse(tx, idempotencyKey, {

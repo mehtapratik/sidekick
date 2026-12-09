@@ -357,15 +357,121 @@ describe('POST /api/synergy/relationships', () => {
       expect(response.status).toBe(400);
    });
 
-   it('answers 500 for a repeated id without a key (segment 7 fixes it)', async () => {
+   it('answers a repeated id with the same relationship and writes nothing more', async () => {
+      signInAs(owner);
+      const note = await newEntity(owner);
+      const task = await newEntity(owner, TASKS, 'task');
+      const body = {
+         id: randomUUID(),
+         fromId: note,
+         toId: task,
+         type: 'violates',
+         label: 'Breaks the rule',
+      };
+
+      const first = await create(body);
+      const again = await create(body);
+
+      expect([first.status, again.status]).toEqual([201, 201]);
+      expect(await again.json()).toEqual(await first.json());
+      expect(await relationshipRows(body.id)).toHaveLength(1);
+      expect(await relationshipEvents(body.id)).toHaveLength(1);
+   });
+
+   it('replays a repeat that left the type and label out', async () => {
+      signInAs(owner);
+      const note = await newEntity(owner);
+      const task = await newEntity(owner, TASKS, 'task');
+      const body = { id: randomUUID(), fromId: note, toId: task };
+
+      const first = await create(body);
+      const again = await create(body);
+
+      expect([first.status, again.status]).toEqual([201, 201]);
+      expect(await again.json()).toEqual(await first.json());
+      expect(await relationshipEvents(body.id)).toHaveLength(1);
+   });
+
+   it('refuses a repeated id with other content with 409 and changes nothing', async () => {
+      signInAs(owner);
+      const note = await newEntity(owner);
+      const task = await newEntity(owner, TASKS, 'task');
+      const otherTask = await newEntity(owner, TASKS, 'task');
+      const body = {
+         id: randomUUID(),
+         fromId: note,
+         toId: task,
+         type: 'violates',
+         label: 'Breaks the rule',
+      };
+      await create(body);
+
+      const otherLabel = await create({ ...body, label: 'Other label' });
+      const otherType = await create({ ...body, type: 'exception-to' });
+      const otherTarget = await create({ ...body, toId: otherTask });
+
+      expect(
+         [otherLabel, otherType, otherTarget].map(
+            (response) => response.status,
+         ),
+      ).toEqual([409, 409, 409]);
+      expect(await otherLabel.json()).toEqual({ code: 'id_in_use' });
+      expect(await relationshipRows(body.id)).toMatchObject([
+         { to_id: task, type: 'violates', label: 'Breaks the rule' },
+      ]);
+      expect(await relationshipEvents(body.id)).toHaveLength(1);
+   });
+
+   it('refuses a repeat once the relationship is no longer attached', async () => {
+      signInAs(owner);
+      const note = await newEntity(owner);
+      const task = await newEntity(owner, TASKS, 'task');
+      const body = { id: randomUUID(), fromId: note, toId: task };
+      await create(body);
+      await testAdminDb`
+         UPDATE relationships SET attached = false, mentioned = true WHERE id = ${body.id}
+      `;
+
+      const again = await create(body);
+
+      expect(again.status).toBe(409);
+      expect(await again.json()).toEqual({ code: 'id_in_use' });
+   });
+
+   it("answers 409 for another user's id, with the same body as other content", async () => {
       signInAs(owner);
       const note = await newEntity(owner);
       const task = await newEntity(owner, TASKS, 'task');
       const body = { id: randomUUID(), fromId: note, toId: task };
       await create(body);
 
+      signInAs(stranger);
+      const strangerNote = await newEntity(stranger);
+      const strangerOtherNote = await newEntity(stranger);
+      const response = await create({
+         id: body.id,
+         fromId: strangerNote,
+         toId: strangerOtherNote,
+      });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code: 'id_in_use' });
+      expect(await relationshipRows(body.id)).toMatchObject([
+         { user_id: owner },
+      ]);
+   });
+
+   it('answers 409 for the id of a deleted relationship', async () => {
+      signInAs(owner);
+      const note = await newEntity(owner);
+      const task = await newEntity(owner, TASKS, 'task');
+      const body = { id: randomUUID(), fromId: note, toId: task };
+      await create(body);
+      await testAdminDb`UPDATE relationships SET deleted_at = now() WHERE id = ${body.id}`;
+
       const again = await create(body);
 
-      expect(again.status).toBe(500);
+      expect(again.status).toBe(409);
+      expect(await again.json()).toEqual({ code: 'id_in_use' });
    });
 });

@@ -151,6 +151,59 @@ describe('registerEntity and saveEntityContent', () => {
    });
 });
 
+describe('registerEntity with a taken id', () => {
+   function register(userId: string, id: string, displayName: string) {
+      return withRLS(userId, (tx) =>
+         registerEntity(tx, {
+            id,
+            provider: 'sandbox-notes',
+            type: 'note',
+            displayName,
+            actor: { kind: 'human', id: userId },
+         }),
+      );
+   }
+
+   // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
+   async function storedDisplayName(id: string) {
+      const [row] = await testAdminDb`
+         SELECT display_name FROM entity_index WHERE id = ${id}
+      `;
+
+      return row?.display_name;
+   }
+
+   it('refuses the id of its own live entity and changes nothing', async () => {
+      const id = await newEntity();
+
+      await expect(register(userA, id, 'Other')).rejects.toMatchObject({
+         code: 'id_in_use',
+      });
+      expect(await storedDisplayName(id)).toBe('A note');
+   });
+
+   it("refuses another user's id the same way", async () => {
+      const id = await newEntity();
+
+      await expect(register(userB, id, 'Other')).rejects.toMatchObject({
+         code: 'id_in_use',
+      });
+      expect(await storedDisplayName(id)).toBe('A note');
+   });
+
+   it('refuses the id of a deleted entity', async () => {
+      const id = await newEntity();
+      await testAdminDb`
+         UPDATE entity_index SET deleted_at = now() WHERE id = ${id}
+      `;
+
+      await expect(register(userA, id, 'Other')).rejects.toMatchObject({
+         code: 'id_in_use',
+      });
+      expect(await storedDisplayName(id)).toBe('A note');
+   });
+});
+
 describe('RLS', () => {
    it("hides another user's entity", async () => {
       const id = await newEntity();

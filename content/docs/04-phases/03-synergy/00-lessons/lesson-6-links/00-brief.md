@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-6-links
 title: "Synergy Lesson 6: Links, Relation Types and Cycles"
 created: 2026-11-01
-updated: 2026-12-08
+updated: 2026-12-09
 kind: plan
 version: 1.6.0
 tags:
@@ -504,4 +504,40 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 
 **Handover:**
 
-_Filled by the segment session._
+**Built** on branch `feat/synergy/links` (sessions of 2026-12-08 and 2026-12-09; PR [sidekick#80](https://github.com/mehtapratik/sidekick/pull/80) was already open; Pratik commits and pushes to it). Pratik typed steps 1 to 4 and 6; the coach wrote steps 5a and 5b (tasks, the same pattern as notes) on Pratik's request. Every file matched the coach's checked scratch copy, except where noted:
+
+- `contracts/errors.ts`: `ID_IN_USE` (`'id_in_use'`, 409).
+- `repository/entities.ts`: `registerEntity` inserts with `.onConflictDoNothing({ target: entityIndex.id })` and throws `id_in_use` when no row comes back (a live, a deleted or another user's id). Three cases in `entities.test.ts`.
+- `packages/foundation/core/src/api/create-or-replay.ts` (exported from `@sidekick/core/api`): `createOrReplay({ find, matches, create })` returns `{ ok: true, row } | { ok: false }`. No database, no Synergy type; the caller turns `{ ok: false }` into `createSynergyErrorResponse(new SynergyError(ID_IN_USE))`. 3 unit tests.
+- Notes and tasks (`packages/features/_sandbox/{notes,tasks}/src/server.ts`): private `NoteRow`/`TaskRow`, `toNote`/`toTask` (the three builders of a response merged; `toNote` parses the jsonb body), `findNote`/`findTask`, `insertNote`/`insertTask`, and a repeat-safe `createNote`/`createTask`; `saveNote`/`saveTask` answer through `toNote`/`toTask`. Five new cases each in `notes.test.ts` and `tasks.test.ts`.
+- Relationships: `createRelationship` (repository) inserts with `.onConflictDoNothing({ target: relationships.id })` and throws `id_in_use`; `api/create-relationship.ts` wraps the create in `createOrReplay` after the `Idempotency-Key` path, with `matches` = live, attached, same `fromId`, `toId`, `type` (default `untyped`) and `label ?? null`. Six cases in `create-relationship.test.ts` replace "answers 500 for a repeated id without a key".
+
+**Test counts** (integration; before, then after): core 41, unchanged; synergy 82, then 90 (3 `registerEntity`, +6 relationship cases, minus the old 500 case); sandbox-notes 6, then 11; sandbox-tasks 6, then 11. Unit: core gains 3. `pnpm turbo typecheck lint test build --force` (35 tasks), `pnpm prettier:check` and `pnpm test:integration` pass. Planted mistakes, each failing the expected tests: no `ON CONFLICT` (3 `registerEntity` cases, 1 relationship case), `matches` forced to `true` (2 per provider), no `?? null` (only the "left out" case), no `existing.attached` (only the "no longer attached" case).
+
+**Decisions** (Pratik, 2026-12-08 and 2026-12-09; record at close-out):
+
+1. A repeat answers **201** with the stored row (the status of the first create); other content, a deleted row and another user's row all answer **409 `id_in_use`** with the same body, so a caller learns "taken" and nothing more. The exact code is kept on purpose (the status already says "taken"; a rate limit on failed creates is the real defence against probing, an open item).
+2. The repeat-safe decision is **one helper in core** (`createOrReplay`), called from the **handlers**, which hold the user lock through the guard. The repository only refuses a taken id (`ON CONFLICT DO NOTHING`, then `id_in_use`); a provider that forgets the helper gets a safe 409, never a duplicate. A replay checks nothing else (not the entitlement, not the type's status) because it changes nothing.
+3. `ON CONFLICT DO NOTHING` says "a row has this key", never whose or in which state. With the primary key on `id` alone, any row blocks; a composite key `(user_id, id)` would not conflict across users, and every reference in Sidekick points at `id` alone, so the key stays single.
+4. **jsonb rule:** every jsonb column is read through one mapper (`toNote`) that parses with the contracts schema; no `as` cast on a database value, no `$type<>()` in place of a check; look at `customType` again only when many places read the same column and the rule gets forgotten (rule of three).
+5. A test earns its place by failing for a mistake no other test catches (checked with mutations). `matches` compares the current stored row, so a repeat of a create after an edit is 409; the "edited" tests in notes and tasks add no branch (candidates to delete).
+
+**Departures from the plan:** the helper lives in core, not in Synergy; it is called in the handlers, not the repository; `registerEntity` and `createRelationship` got `ON CONFLICT DO NOTHING` as the fallback for ids the handler cannot see; `toNote`/`toTask` and the row interfaces are new (not in the plan); relationships went test first (red), then repository, then handler.
+
+**Pratik's questions (answers, one line each):**
+
+- Should the error be vague instead of `id_in_use`? No: the 409 already says "taken"; only a rate limit stops probing.
+- The check will repeat in every provider: should there be a generic helper, and should it be in core? Yes to both: `createOrReplay` in core, which returns a result and throws no Synergy type.
+- With a composite key, could `onConflictDoNothing` tell whose or which state? No, with either key; a composite key would not conflict across users at all.
+- What are `jsonb` and `parse`, and what about `customType`? `jsonb` accepts any JSON, so Drizzle types it `unknown`; zod's `parse` checks the shape at runtime; `customType` hides the check in the schema and runs on every read, so we keep the explicit parse in the mapper (decision 4).
+- Are the "left out", "changed" and "self relationship" tests needed? "Left out" yes (the only guard of `?? null` and the default type); "changed" was redundant, swapped for "no longer attached" (the only guard of `existing.attached`); a self relationship is `cycle` for a reference type (already tested) and **allowed for an association type** (see open items).
+
+**Process:** the coach checked every file in a scratch worktree before handing it over, diffed Pratik's files against the checked copies, and planted mistakes to watch the tests fail. Caught: dead code left after a `catch` (typecheck and lint do not flag it), and a missing `[ ]` in `const [createdRow] = await …returning()` (an array is always truthy, so the `id_in_use` check never fired; typecheck named the line).
+
+**Open items for the close-out:**
+
+- Write D272 (idempotency rules), now with the id rule: `id_in_use`, the one answer for three cases, replay by `createOrReplay`; add `id_in_use` (409) to the overview's error list; extend `idempotent-api.md`, `best-practices.md` D9 and the agent guide's line.
+- Record the jsonb rule and the mutation rule for tests as coding standards; list `createOrReplay`, `toNote` and `toTask` where the API docs name the providers' pattern.
+- Open item for lesson 10: **a self relationship (`from = to`) is allowed for association types** (`related-to`, `violates`: 201) and refused for reference types (`cites`, `untyped`: 409 `cycle`). A passage link inside one entity may need it; decide then, and add a test.
+- A rate limit on failed creates (id probing) for the hardening phase.
+- Candidates: the "conflict to response" lines (`createSynergyErrorResponse(new SynergyError(ID_IN_USE))`) now exist three times (notes, tasks, relationships), so a shared one-liner meets the rule of three; delete the "edited" tests in notes and tasks; pruning of `idempotency_keys` still waits for the first pruning job.

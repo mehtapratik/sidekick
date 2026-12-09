@@ -6,6 +6,7 @@ import { HTTP_STATUS, type HttpStatus } from '@sidekick/core/http';
  */
 export const SYNERGY_ERROR_CODE = Object.freeze({
    NOT_FOUND: 'not_found',
+   ID_IN_USE: 'id_in_use',
    STALE_CONTENT: 'stale_content',
    INVALID_CURSOR: 'invalid_cursor',
    CYCLE: 'cycle',
@@ -27,6 +28,7 @@ export const SYNERGY_ERROR_STATUS: Readonly<
    Record<SynergyErrorCode, HttpStatus>
 > = {
    [SYNERGY_ERROR_CODE.NOT_FOUND]: HTTP_STATUS.NOT_FOUND,
+   [SYNERGY_ERROR_CODE.ID_IN_USE]: HTTP_STATUS.CONFLICT,
    [SYNERGY_ERROR_CODE.STALE_CONTENT]: HTTP_STATUS.CONFLICT,
    [SYNERGY_ERROR_CODE.INVALID_CURSOR]: HTTP_STATUS.BAD_REQUEST,
    [SYNERGY_ERROR_CODE.CYCLE]: HTTP_STATUS.CONFLICT,

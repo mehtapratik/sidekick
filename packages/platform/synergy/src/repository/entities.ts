@@ -32,27 +32,35 @@ export interface RegisterEntityPayload {
 
 /**
  * Creates an entity's index row. The provider calls it in the same transaction
- * that inserts its own row.
+ * that inserts its own row. Throws SynergyError `id_in_use` if the id is taken,
+ * by a live entity, a deleted one or another user's: the provider decides
+ * beforehand whether a repeated create is a replay.
  */
 export const registerEntity = withUserLock(
    async function registerEntityMutation(
       tx,
       payload: RegisterEntityPayload,
    ): Promise<EntityIndexRow> {
-      const entity = requireRow(
-         await tx
-            .insert(entityIndex)
-            .values({
-               id: payload.id,
-               provider: payload.provider,
-               type: payload.type,
-               displayName: payload.displayName,
-               title: payload.title,
-               ...toActorColumns(payload.actor),
-               userId: currentUserId,
-            })
-            .returning(),
-      );
+      // A plain insert on a taken id fails the whole transaction (Postgres
+      // aborts it), so the conflict must be a normal result: zero rows back.
+      // That also covers an id that is a tombstone or another user's.
+      const [entity] = await tx
+         .insert(entityIndex)
+         .values({
+            id: payload.id,
+            provider: payload.provider,
+            type: payload.type,
+            displayName: payload.displayName,
+            title: payload.title,
+            ...toActorColumns(payload.actor),
+            userId: currentUserId,
+         })
+         .onConflictDoNothing({ target: entityIndex.id })
+         .returning();
+
+      if (!entity) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+      }
 
       // Version 1 is a version too: the log starts at creation, so the history
       // is complete without the API or the UI adding the first entry
