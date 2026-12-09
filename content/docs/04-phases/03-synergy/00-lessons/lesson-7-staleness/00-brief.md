@@ -5,7 +5,7 @@ title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
 updated: 2026-12-09
 kind: plan
-version: 1.3.0
+version: 1.4.0
 tags:
    - plan
    - phase-3
@@ -54,3 +54,180 @@ Lesson 6 ([[04-phases/03-synergy/00-lessons/lesson-6-relationships/01-walkthroug
 **Unit-test candidates:** the marks function.
 
 **Out of scope:** dots inside a live preview (3b, with render data), notifications to referencers (post-MVP).
+
+## Decisions settled before the segments
+
+Pratik agreed these in the planning session (2026-12-09):
+
+1. **Two fields, not a list of marks.** Each reference item gets `mark: 'changed' | 'edited' | null` and `attention: 'red' | 'standard' | null`. Changed and edited never hold together, so a list is the wrong shape. The mark says what moved in the target's content; attention is the one colour the reader sees, from the mark, the target's status and its state.
+2. **The rules.** The counters are independent (a version save keeps `revision`), so: changed when `target.version > to_version`; edited when the version is not ahead and `target.revision > to_revision`. Attention is red for changed, deprecated, superseded or deleted, standard for edited, null otherwise.
+3. **No mark and no attention** for an association, a `locked` target or an `unknown` target. A red dot on a locked target would tell the reader it changed or was deleted.
+4. **The roll-up is one query and the same function.** One query reads every live outgoing reference joined to its target (on `relationships_from_id_idx`); the marks function decides each one in TypeScript, so the rule has one home. Moving the rule into SQL becomes a backlog item, for when profiling asks for it.
+5. **`rollUp: { attention, relationshipIds }`** rides only on the `GET /entities/:id` response, with no cap on the ids for now. Red wins over standard.
+6. **The snapshot route refuses an association** with a new code `not_a_reference` (422). A repeat when the snapshot already matches answers 200, writes nothing and records no event. It takes no `Idempotency-Key`: the call is repeat-safe by nature ([[D272]]).
+7. **`direction=in` items get marks too**, decided against the listed entity, which the handler already loads.
+
+## Segments
+
+This lesson runs in five segments, each a fresh session (the lessons-mode skill's session economy). The Steps above say what gets built; the segments say in which order and how each piece is checked.
+
+**How to run a segment:**
+
+1. Start a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`) with the segment's model, and this prompt: "Run Synergy lesson 7, segment N. Follow lessons mode. Read the lesson 7 brief (Handover from lesson 6, Decisions settled before the segments, segment N, and the Handover of every earlier segment) and only the files segment N lists."
+2. Open with the segment briefing, then settle the segment's **Decide first** items with Pratik before the first step. Each one has a recommendation.
+3. Coach the steps one at a time, each checked first in a scratch worktree. Run tests with `--output-logs=errors-only` and show only failures; show diffs, not whole files.
+4. When **Verify** passes, Pratik commits and pushes to `feat/synergy/staleness`. The coach then fills in the segment's **Handover** in this file and ends the session.
+
+All commands run from the repo root, `~/Projects/sidekick`. One branch for the lesson, `feat/synergy/staleness`, created from `main` in segment 1; one code PR, opened in segment 5. The close-out (walkthrough, notes, plan ✅, Handover in lesson 8's brief, live docs) is its own session after the PR merges.
+
+**Models:** Sonnet 5.5 at medium effort, except segment 4 (the roll-up) at high effort. Move one segment to Opus only when a design question stalls it.
+
+**Every Verify** ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, because `next build` catches route typing that typecheck misses.
+
+### Segment 1: The marks function
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 1. **Pratik designs and writes it** (the brief's "good to write yourself").
+
+**Goal:** a pure function that decides a relationship's mark and attention, and its unit tests. No database.
+
+**Decide first:**
+
+- **The input.** Recommended: `decideRelationshipMarks({ kind, state, snapshot: { version, revision }, target: { version, revision, status } })`, returning `{ mark, attention }`. It takes the state `decideRelationshipState` already decided, so the locked-before-deleted order stays in one place.
+- **Where it lives.** Recommended: `src/api/relationship-marks.ts`, beside `relationship-state.ts`, with the contracts in `src/contracts/relationship-marks.ts`.
+- **The roll-up reducer** (`decideRollUp(items)`: red beats standard, the ids of every item with attention). Recommended: write it here too, because it is the same rule and a pure function; segment 4 only calls it.
+
+**Steps:**
+
+1. Create the branch: `git switch main && git pull && git switch -c feat/synergy/staleness`. Run the baseline `pnpm test:integration --output-logs=errors-only` and record each package's count in the Handover (lesson 6 ended at core 41, synergy 90, sandbox-notes 11, sandbox-tasks 11).
+2. Contracts `packages/platform/synergy/src/contracts/relationship-marks.ts`: `RELATIONSHIP_MARKS` (`changed`, `edited`), `ATTENTION_LEVELS` (`red`, `standard`), their types, and `rollUpSchema` (`attention` nullable, `relationshipIds: z.array(z.uuid())`). Export from `src/contracts/index.ts`.
+3. `packages/platform/synergy/src/api/relationship-marks.ts`: `decideRelationshipMarks` and `decideRollUp`.
+4. Unit tests `packages/platform/synergy/src/api/relationship-marks.test.ts`: fresh; edited; changed; version and revision both ahead gives changed; deprecated, superseded and deleted give red with any mark; deprecated and edited gives mark `edited`, attention red; an association gives nulls whatever moved; locked and unknown give nulls; the roll-up of none, of standard only, and of red with standard.
+
+**Verify:**
+
+- `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`: the new unit tests pass.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty, filled in by segment 1)_
+
+### Segment 2: Marks in the relationships list
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 2.
+
+**Goal:** every item of `GET /api/synergy/entities/:id/relationships` carries `mark` and `attention`.
+
+**Read first:** `src/repository/relationships.ts` (`listRelationships`, `RelationshipListRow`), `src/api/relationship.ts` (`toRelationshipListItem`), `src/api/list-relationships.ts`, `tests/integration/list-relationships.test.ts`.
+
+**Decide first:**
+
+- **How the list learns `kind`.** Recommended: an inner join to `relationship_types` on `relationships.type = relationship_types.source_key`, selecting only `kind` into `RelationshipListRow`. `wouldCloseCycle` in `repository/cycle-check.ts` shows the same join.
+- **Which entity is the target for `direction=in`.** Recommended: the listed entity, which the handler already reads with `getEntity`; pass it to `toRelationshipListItem` as the target when the direction is `in`.
+
+**Steps:**
+
+1. `src/repository/relationships.ts`: join `relationship_types` in `listRelationships` and add `kind` to `RelationshipListRow`.
+2. `src/contracts/relationship.ts`: `relationshipListItemSchema` gets `mark` and `attention` (nullable, from segment 1's enums).
+3. `src/api/relationship.ts`: `toRelationshipListItem` takes the target row and calls `decideRelationshipMarks` after `decideRelationshipState`.
+4. `src/api/list-relationships.ts`: pass the target for each direction.
+5. `tests/integration/list-relationships.test.ts`: a revision save on the target gives `edited` and standard; a version save gives `changed` and red; an association to the same target shows nulls; a `direction=in` list shows the same marks from the target's side.
+
+**Verify:**
+
+- `pnpm test:integration --filter=@sidekick/synergy --output-logs=errors-only`: passes; Synergy goes up by the new tests only.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty, filled in by segment 2)_
+
+### Segment 3: The snapshot route
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 3.
+
+**Goal:** `POST /api/synergy/relationships/:id/snapshot` moves a reference's snapshot to its target's current version and revision and records `relationship.snapshot_moved`.
+
+**Read first:** `src/repository/relationships.ts` (`requireLiveRelationship`, `requireLiveEnds`, `updateRelationship`), `src/repository/relationship-update-plan.ts`, `src/repository/outbox.ts`, `src/db/schema/outbox.ts`, `src/contracts/errors.ts`, `src/api/update-relationship.ts`.
+
+**Decide first:**
+
+- **The payload of `relationship.snapshot_moved`.** Recommended: the relationship's ends and the snapshot before and after (`{ fromId, toId, from: { version, revision }, to: { version, revision } }`). Counters are not user content.
+- **The response.** Recommended: 200 with the relationship (`toRelationship`), the same shape `PATCH` returns, for both a move and a no-op.
+- **The pure decision.** Recommended: `decideSnapshotMove(current, target)` returns `'move'` or `'unchanged'`, in `src/repository/relationship-snapshot-plan.ts` beside `relationship-update-plan.ts` ([[D276]]), with a unit test.
+
+**Steps:**
+
+1. `src/db/schema/outbox.ts`: add `relationship.snapshot_moved` to `OUTBOX_EVENT_KINDS`; `src/repository/outbox.ts`: its payload in `OutboxPayloads`.
+2. `pnpm db:generate --filter=@sidekick/synergy` writes `0018_*.sql` (the CHECK regenerates) with its snapshot and journal entry; they move together. Then `pnpm db:migrate`.
+3. `src/contracts/errors.ts`: `NOT_A_REFERENCE: 'not_a_reference'`, 422 in `SYNERGY_ERROR_STATUS`.
+4. `src/repository/relationship-snapshot-plan.ts` and its unit test.
+5. `src/repository/relationships.ts`: `moveRelationshipSnapshot`, wrapped in `withUserLock`: `requireLiveRelationship`, `requireLiveEnds` ([[D281]]), refuse an association, decide, and on `'move'` update `to_version`, `to_revision`, `updated_at` and the actor columns, then `recordEvent`. No counter moves on either end.
+6. Handler `src/api/move-relationship-snapshot.ts` (a factory taking `LINKABLE_TYPES`, like the other relationship handlers), exported from `src/server.ts`. Route `apps/app/src/app/api/synergy/relationships/[id]/snapshot/route.ts`.
+7. Test `tests/integration/move-relationship-snapshot.test.ts`: a move after a version save clears the mark and writes one event; the same call twice writes one event and answers the same body ([[D272]]); an association gets 422 `not_a_reference`; a deleted target gets 404; a locked end gets 403; neither entity's counters or `content_seq` move.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: passes.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty, filled in by segment 3)_
+
+### Segment 4: The roll-up on the entity read
+
+**Model:** Sonnet 5.5, **high**. **Brief steps:** 4 and 6.
+
+**Goal:** `GET /api/synergy/entities/:id` carries `rollUp: { attention, relationshipIds }`, computed with one query, and the ETag covers it.
+
+**Read first:** `src/api/read-entity.ts`, `src/api/entity.ts`, `src/contracts/entity.ts`, `apps/app/src/app/api/synergy/entities/[id]/route.ts`, `tests/integration/read-entities.test.ts`, and `listRelationships` for the join.
+
+**Decide first:**
+
+- **The query.** Recommended: `listOutgoingReferences(tx, entityId)` in `src/repository/relationships.ts`: live relationships from the entity, inner join `relationship_types` with `kind = 'reference'`, inner join the target's index row (tombstones included). One statement, on `relationships_from_id_idx`. Check its plan once with `EXPLAIN` in the test database and record it in the Handover.
+- **The read contract.** Recommended: `entityReadSchema = entitySchema.extend({ rollUp: rollUpSchema })` in `src/contracts/entity.ts`; `toEntity` stays as it is for the create and status responses.
+- **The handler needs the registry** to decide `locked` and `unknown`. Recommended: `readEntity` becomes `createReadEntityHandler(linkableTypes)`, like the list handler, and the route passes `LINKABLE_TYPES`.
+
+**Steps:**
+
+1. `src/repository/relationships.ts`: `listOutgoingReferences`.
+2. `src/contracts/entity.ts`: `entityReadSchema` and `EntityRead`.
+3. `src/api/read-entity.ts`: `createReadEntityHandler`: read the entity, read its outgoing references, decide each with `decideRelationshipState` and `decideRelationshipMarks`, combine with `decideRollUp`, then hash the whole response for the ETag as now. Update `src/server.ts` and the route.
+4. `tests/integration/read-entities.test.ts`: the roll-up is null with no references; standard after a revision save on a target; red after a version save, a status change to deprecated, or a delete of a target; red wins over standard and both ids are listed; a locked target adds nothing. The ETag test (brief step 6): a change that moves only the roll-up (a version save on a target) gives a new ETag and a 200 to the old `If-None-Match`.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: passes.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty, filled in by segment 4)_
+
+### Segment 5: The scenario tests and the exit check
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 5 and the exit check.
+
+**Goal:** one test file that proves the lesson's rules from a reader's view, then the code PR.
+
+**Read first:** this brief's Steps 5 and the Handovers of segments 1 to 4. The test helpers in `@sidekick/test-utils` and the sandbox note and task routes the earlier tests use.
+
+**Decide first:**
+
+- **Overlap with segments 2 to 4.** Recommended: this file tells the scenarios end to end (note cites task, task moves, note sees it, author confirms); keep the earlier files for the edge cases of each route, and delete nothing.
+
+**Steps:**
+
+1. Test `packages/platform/synergy/tests/integration/staleness.test.ts`, one `it` per scenario: a version save on the task with a change note gives the note's reference a red mark and a red roll-up; a revision save gives standard; a status change to deprecated gives red; moving the snapshot clears the mark and the roll-up; an association to the same task never shows a mark, `violates` included; an `exception-to` link shows red when its rule gets a new version, and none right after a `violates` link is retyped to it; a target set to `superseded` directly in SQL gives red (nothing sets it before lesson 8).
+2. Add the backlog item for moving the attention rule into SQL if the roll-up gets slow (next free B number in [[backlogged-unplanned]]); the close-out writes it up.
+3. Push and open the code PR `feat(synergy): staleness marks, the snapshot route and the roll-up`.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: passes; record each package's count in the Handover.
+- The standard Verify above, then the PR's `checks` job green in CI (the exit check).
+
+**Handover:**
+
+_(empty, filled in by segment 5)_
