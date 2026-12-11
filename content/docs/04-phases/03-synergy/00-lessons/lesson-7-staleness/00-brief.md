@@ -5,7 +5,7 @@ title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
 updated: 2026-12-11
 kind: plan
-version: 1.5.0
+version: 1.6.0
 tags:
    - plan
    - phase-3
@@ -168,7 +168,33 @@ Segment 1 ran 2026-12-10 to 2026-12-11, commit `a6f327c` on `feat/synergy/stalen
 
 **Handover:**
 
-_(empty, filled in by segment 2)_
+Segment 2 ran 2026-12-11, commit `94414ff` on `feat/synergy/staleness` (pushed).
+
+**Built:**
+
+- `src/repository/relationships.ts`: `listRelationships` inner-joins `relationship_types` on `relationships.type = relationship_types.source_key` (a foreign key, so no row drops out) and selects `kind`; `RelationshipListRow` gains `kind: RelationshipKind`.
+- `src/contracts/relationship.ts`: `relationshipListItemSchema` gains `mark` and `attention`, both `.optional()`.
+- `src/api/relationship.ts`: `toRelationshipListItem(row, target, linkableTypes, enabledFeatures)` decides the target's state with `decideRelationshipState`, then calls `decideRelationshipStaleness` with the snapshot (`toVersion`, `toRevision`) and the target's index row, and spreads the result into the item.
+- `src/api/list-relationships.ts`: the handler passes `target = direction === 'out' ? row.relatedEntity : entity` (Pratik's named `const`, plainer than the inline ternary).
+- `tests/integration/list-relationships.test.ts`: a `saveEntity` helper and a `staleness` describe with 4 tests: a revision gives `edited`/`standard` (and none before the save, the fields absent from the JSON); a version gives `changed`/`urgent`; an association (`related-to`) never gets a mark; a `direction=in` list shows the same marks. A planted bug (always passing `row.relatedEntity`) fails only the backlink test.
+- Verify: `pnpm test:integration`: core 41, synergy 94 (90 + 4), sandbox-notes 11, sandbox-tasks 11; synergy unit 51; `pnpm turbo typecheck lint test build --force` 35/35; `prettier:check` clean.
+
+**Departures from the plan:**
+
+- **For `direction=in`, the marks use the target's own state** (agreed with Pratik): the item's `state` is the related entity's (the source's), but the staleness input needs the state of the target (the listed entity), so `toRelationshipListItem` decides it separately. For `direction=out` the two are the same computation, run twice; it is a cheap pure call and keeps one path for both directions.
+- **Three steps, not five:** the repository join (1); the contract, mapper and handler together (2), because the mapper's new parameter breaks the handler until both change; the integration tests (3). Deprecated, deleted and locked targets are covered by segment 1's unit tests, not repeated here.
+
+**Pratik's questions:**
+
+- Which "state" does a list item carry? The related entity's availability for this caller (`live`, `deleted`, `locked`, `unknown`), not the relationship row's: `listRelationships` drops deleted relationships but keeps a relationship whose related entity is a tombstone. The name confuses; see segment 1's backlog item (`availability`).
+- Does `out` on NoteA list both its reference to TaskA and its association to PlanZ? Yes, with each target as `relatedEntity`; only the reference can carry marks.
+- Why do backlinks get marks when TaskA does not depend on NoteA? The mark belongs to the relationship, not an entity: it always says "the target moved past the snapshot". On TaskA's `in` list it tells TaskA's author that NoteA relies on it and has not seen the change.
+- Does `decideRollUp` hold TaskA's id? No: the roll-up (segment 4) holds relationship ids, from the entity's outgoing references only. The target's counters are the input of `decideRelationshipStaleness`, the same TaskA for both directions.
+
+**Open:**
+
+- Segment 4's roll-up reads only outgoing references, so `target` is always the related end there; reuse the same `decideRelationshipState(target)` then `decideRelationshipStaleness` order.
+- Close-out: the walkthrough explains the backlink rule with the NoteA/TaskA table from this segment (one row, two readers).
 
 ### Segment 3: The snapshot route
 
