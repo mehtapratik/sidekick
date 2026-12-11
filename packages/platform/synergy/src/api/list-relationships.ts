@@ -102,9 +102,16 @@ export function createListRelationshipsHandler(
 
       const enabledFeatures = await readEnabledFeatures();
       const body: RelationshipsPage = {
-         relationships: page.items.map((row) =>
-            toRelationshipListItem(row, linkableTypes, enabledFeatures),
-         ),
+         relationships: page.items.map((row) => {
+            // The marks describe the target: the listed entity for backlinks
+            const target = direction === 'out' ? row.relatedEntity : entity;
+            return toRelationshipListItem(
+               row,
+               target,
+               linkableTypes,
+               enabledFeatures,
+            );
+         }),
          nextCursor: page.nextCursor,
       };
       return Response.json(body);

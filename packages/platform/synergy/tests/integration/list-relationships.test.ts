@@ -14,7 +14,10 @@ import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+import {
+   registerEntity,
+   saveEntityContent,
+} from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 
 // Proves GET /api/synergy/entities/:id/relationships end to end: the real
@@ -92,6 +95,23 @@ async function relateEntities(
 
    expect(response.status).toBe(201);
    return id;
+}
+
+async function saveEntity(
+   user: string,
+   id: string,
+   bump: 'revision' | 'version',
+   baselineContentSeq: number,
+) {
+   await withRLS(user, (tx) => {
+      return saveEntityContent(tx, {
+         id,
+         baselineContentSeq,
+         bump,
+         displayName: 'Saved',
+         actor: { kind: 'human', id: user },
+      });
+   });
 }
 
 function listRelationships(id: string, query = '') {
@@ -351,5 +371,71 @@ describe('GET /api/synergy/entities/:id/relationships', () => {
          expect(response.status).toBe(400);
          expect(await response.json()).toEqual({ code: 'invalid_cursor' });
       }
+   });
+});
+
+describe('GET /api/synergy/entities/:id/relationships: staleness', () => {
+   it('marks a reference edited, standard, once its target gets a revision', async () => {
+      signInAs(owner);
+      const note = await registerNewEntity(owner, 'Cites', NOTES, 'note');
+      const task = await registerNewEntity(owner, 'Cited', TASKS, 'task');
+      await relateEntities(note, task, { type: 'cites' });
+
+      const before = await getRelationshipsListPage(note);
+      await saveEntity(owner, task, 'revision', 0);
+      const after = await getRelationshipsListPage(note);
+
+      expect(before.relationships[0]).not.toHaveProperty('mark');
+      expect(before.relationships[0]).not.toHaveProperty('attention');
+      expect(after.relationships[0]).toMatchObject({
+         mark: 'edited',
+         attention: 'standard',
+      });
+   });
+
+   it('marks a reference changed, urgent, once its target gets a version', async () => {
+      signInAs(owner);
+      const note = await registerNewEntity(owner, 'Cites', NOTES, 'note');
+      const task = await registerNewEntity(owner, 'Cited', TASKS, 'task');
+      await relateEntities(note, task, { type: 'cites' });
+      await saveEntity(owner, task, 'version', 0);
+
+      const { relationships } = await getRelationshipsListPage(note);
+
+      expect(relationships[0]).toMatchObject({
+         mark: 'changed',
+         attention: 'urgent',
+      });
+   });
+
+   it('never marks an association, whatever its target did', async () => {
+      signInAs(owner);
+      const note = await registerNewEntity(owner, 'Relates', NOTES, 'note');
+      const task = await registerNewEntity(owner, 'Moves on', TASKS, 'task');
+      await relateEntities(note, task, { type: 'related-to' });
+      await saveEntity(owner, task, 'version', 0);
+
+      const { relationships } = await getRelationshipsListPage(note);
+
+      expect(relationships[0]).not.toHaveProperty('mark');
+      expect(relationships[0]).not.toHaveProperty('attention');
+   });
+
+   it('shows the same marks on a backlink, decided against the listed entity', async () => {
+      signInAs(owner);
+      const note = await registerNewEntity(owner, 'Cites', NOTES, 'note');
+      const task = await registerNewEntity(owner, 'Cited', TASKS, 'task');
+      await relateEntities(note, task, { type: 'cites' });
+      await saveEntity(owner, task, 'version', 0);
+
+      const out = await getRelationshipsListPage(note);
+      const incoming = await getRelationshipsListPage(task, '?direction=in');
+
+      expect(incoming.relationships[0]).toMatchObject({
+         relatedEntity: { id: note },
+         mark: 'changed',
+         attention: 'urgent',
+      });
+      expect(incoming.relationships[0]?.mark).toBe(out.relationships[0]?.mark);
    });
 });

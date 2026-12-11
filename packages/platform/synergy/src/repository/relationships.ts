@@ -10,7 +10,9 @@ import type {
    RelationshipDirection,
    UpdateRelationshipRequest,
 } from '../contracts/relationship';
+import type { RelationshipKind } from '../contracts/relationship-type';
 import { entityIndex } from '../db/schema/entity-index';
+import { relationshipTypes } from '../db/schema/relationship-types';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
@@ -503,13 +505,15 @@ export interface RelationshipListRow {
    relationship: RelationshipRow;
    /** The end that is not the listed entity; its row may be a tombstone */
    relatedEntity: EntityIndexRow;
+   /** The kind of the relationship's type: only a reference can be stale */
+   kind: RelationshipKind;
 }
 
 /**
  * One page of an entity's live relationships, newest first, each with the
- * index row of the related entity. A deleted related entity still comes back: its row
- * is a tombstone, and the handler shows the relationship as `deleted`. RLS
- * limits both tables to the user's own rows.
+ * index row of the related entity and the kind of its type. A deleted related entity
+ * still comes back: its row is a tombstone, and the handler shows the relationship
+ * as `deleted`. RLS limits both tables to the user's own rows.
  */
 export async function listRelationships(
    tx: RlsTx,
@@ -523,9 +527,17 @@ export async function listRelationships(
          : [relationships.toId, relationships.fromId];
 
    return tx
-      .select({ relationship: relationships, relatedEntity: entityIndex })
+      .select({
+         relationship: relationships,
+         relatedEntity: entityIndex,
+         kind: relationshipTypes.kind,
+      })
       .from(relationships)
       .innerJoin(entityIndex, eq(entityIndex.id, relatedColumn))
+      .innerJoin(
+         relationshipTypes,
+         eq(relationshipTypes.sourceKey, relationships.type),
+      )
       .where(
          and(
             eq(ownColumn, entityId),

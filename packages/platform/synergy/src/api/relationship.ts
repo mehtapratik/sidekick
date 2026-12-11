@@ -3,10 +3,12 @@ import type {
    RelationshipListItem,
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
+import type { EntityIndexRow } from '../repository/entities';
 import type {
    RelationshipListRow,
    RelationshipRow,
 } from '../repository/relationships';
+import { decideRelationshipStaleness } from './relationship-staleness';
 import { decideRelationshipState } from './relationship-state';
 
 /** Maps a relationships row to the Relationship the API returns */
@@ -28,14 +30,27 @@ export function toRelationship(row: RelationshipRow): Relationship {
 
 /**
  * Maps a listed relationship to the item the API returns: the relationship,
- * the state of its related entity for this caller, and that entity's name,
- * type and status. Never its content, whatever the state.
+ * the state of its related entity for this caller, that entity's name, type
+ * and status (never its content), and the relationship's staleness.
+ * @param target The relationship's target: the related entity for
+ * `direction=out`, the listed entity for `direction=in`
  */
 export function toRelationshipListItem(
-   { relationship, relatedEntity }: RelationshipListRow,
+   { relationship, relatedEntity, kind }: RelationshipListRow,
+   target: EntityIndexRow,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): RelationshipListItem {
+   const staleness = decideRelationshipStaleness({
+      kind,
+      // Decided for the target, which for `direction=in` is not the related entity
+      state: decideRelationshipState(target, linkableTypes, enabledFeatures),
+      snapshot: {
+         version: relationship.toVersion,
+         revision: relationship.toRevision,
+      },
+      target,
+   });
    return {
       ...toRelationship(relationship),
       state: decideRelationshipState(
@@ -43,6 +58,7 @@ export function toRelationshipListItem(
          linkableTypes,
          enabledFeatures,
       ),
+      ...staleness,
       relatedEntity: {
          id: relatedEntity.id,
          provider: relatedEntity.provider,
