@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-7-staleness
 title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
-updated: 2026-12-09
+updated: 2026-12-11
 kind: plan
-version: 1.4.0
+version: 1.5.0
 tags:
    - plan
    - phase-3
@@ -110,7 +110,35 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Handover:**
 
-_(empty, filled in by segment 1)_
+Segment 1 ran 2026-12-10 to 2026-12-11, commit `a6f327c` on `feat/synergy/staleness` (pushed).
+
+**Built:**
+
+- `src/contracts/relationship-marks.ts`: `RELATIONSHIP_MARKS` (`changed`, `edited`), `RELATIONSHIP_ATTENTION_LEVELS` (`urgent`, `standard`), their types `RelationshipMark` and `RelationshipAttentionLevel`, and `relationshipRollUpSchema` / `RelationshipRollUp` (`attention` optional, `relationshipIds`). Exported from `src/contracts/index.ts`.
+- `src/api/relationship-staleness.ts`: `decideRelationshipStaleness({ kind, state, snapshot, target })` returns `RelationshipStaleness` (`{ mark?, attention? }`; `{}` for an association or a `locked`/`unknown` target). `decideRollUp(items: RelationshipRollUpItem[])` (`RelationshipStaleness` plus `id`) returns `{ attention?, relationshipIds }`. The input counters type is `Counter`.
+- `src/api/relationship-staleness.test.ts`: 16 unit tests (12 staleness, 4 roll-up). Synergy unit tests 35 → 51.
+- Verify: `pnpm turbo typecheck lint test build --force` 35/35, `prettier:check` clean. Baseline `pnpm test:integration` was green before the segment (Pratik did not record the counts; lesson 6 ended at core 41, synergy 90, sandbox-notes 11, sandbox-tasks 11).
+
+**Departures from the plan (segments 2 to 5 must use the new names):**
+
+- **`urgent`, not `red`** (Pratik): the API says how much attention is needed and the UI picks the colour. Decisions 1, 2 and 5 and step 5's "red" read as `urgent`. Close-out updates the brief, the PRD page and the Synergy docs.
+- **`undefined`, not `null`** (Pratik, per `coding-standards.md`): `mark` and `attention` are optional fields and are left out of the JSON when there is nothing to show. Segment 2's `relationshipListItemSchema` gets `.optional()`, not `.nullable()`.
+- **Names:** `decideRelationshipMarks` is `decideRelationshipStaleness` (the result is one object, not a list of marks), in `api/relationship-staleness.ts`. The contracts file keeps `relationship-marks.ts` (it holds the vocabulary).
+- **Roll-up ids are the references at the strongest level only**, not every reference with attention (decision 5 said "which links are the reason"; a standard reference is not the reason for an urgent roll-up). The list endpoint still carries each item's own attention.
+- **`decideRollUp` reads `ATTENTION_STRONGEST_FIRST`**, a local constant, with `find`/`some` then `filter`/`map`. Pratik tried a single-pass mutating `reduce` (it leaked a `strength` field into the contract) and asked for readability over the earlier `flatMap`/`sort` chain.
+- **Steps are now one functional unit each** (a function with its types and tests, across files), not one file each (Pratik). The coordinator was asked to update the lessons-mode skill.
+
+**Pratik's questions:**
+
+- Rename `decide*` to `identify*`? No: `decide*` is D276's named pattern; a rename is its own change.
+- Should the staleness function compute `state` itself? No: `state` is needed on its own (a list field, hides `relatedEntity`), and passing it keeps the function free of the registry and entitlements.
+- Rename `contracts/relationship-marks.ts` to `relationship-staleness.ts`? No: the file defines the vocabulary, not the verdict.
+- Is ordering by tuple fragile? Yes when the order lived in the shared contract; now it is a local constant named for its order, pinned by the urgent-beats-standard test.
+
+**Open:**
+
+- **Backlog: rename `RelationshipState` to `RelationshipAvailability`** (field `availability`): `state` sits next to the entity `status` and confuses. Its own PR and decision entry after lesson 7; Pratik to confirm the word. This lesson keeps `state`.
+- Close-out doc edits: red → urgent, null → left out, the roll-up ids rule, the renamed function.
 
 ### Segment 2: Marks in the relationships list
 
