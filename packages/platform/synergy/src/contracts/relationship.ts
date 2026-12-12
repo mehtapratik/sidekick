@@ -53,6 +53,16 @@ export interface UpdateRelationshipRequest extends z.infer<
    typeof updateRelationshipRequestSchema
 > {}
 
+export const moveRelationshipSnapshotRequestSchema = z.object({
+   toVersion: z.int().min(1),
+   toRevision: z.int().min(0),
+});
+
+/** The body of `PATCH /api/synergy/relationships/:id/snapshot` */
+export interface MoveRelationshipSnapshotRequest extends z.infer<
+   typeof moveRelationshipSnapshotRequestSchema
+> {}
+
 /**
  * A relationship as Synergy's API returns it: its fields, never its owner or
  * provenance. Timestamps are ISO 8601 strings.
