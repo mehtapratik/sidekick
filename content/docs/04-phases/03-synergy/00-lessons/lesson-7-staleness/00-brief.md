@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-7-staleness
 title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
-updated: 2026-12-11
+updated: 2026-12-12
 kind: plan
-version: 1.6.0
+version: 1.7.0
 tags:
    - plan
    - phase-3
@@ -227,7 +227,41 @@ Segment 2 ran 2026-12-11, commit `94414ff` on `feat/synergy/staleness` (pushed).
 
 **Handover:**
 
-_(empty, filled in by segment 3)_
+Segment 3 ran 2026-12-11 to 2026-12-12 on `feat/synergy/staleness` (Pratik commits and pushes).
+
+**Built:**
+
+- `src/db/schema/outbox.ts`, `src/repository/outbox.ts`: event kind `relationship.snapshot_moved`, payload `RelationshipEnds & { from: Snapshot; to: Snapshot }` (`Snapshot` = `{ version, revision }`). Migration `0018_vengeful_moonstone.sql` (drop and re-add `outbox_kind_check`), with its snapshot and journal entry; dev migrated.
+- `src/contracts/errors.ts`: `NOT_A_REFERENCE` (422) and `SNAPSHOT_OUTDATED` (409).
+- `src/contracts/relationship.ts`: `moveRelationshipSnapshotRequestSchema` (`toVersion` int ≥ 1, `toRevision` int ≥ 0) and `MoveRelationshipSnapshotRequest`.
+- `src/repository/relationship-snapshot-plan.ts`: `decideSnapshotMove({ requested, current, target })` returns `'move' | 'unchanged' | 'outdated'` (outdated is checked first), with `SnapshotCounters` and `SnapshotMoveInput`; 6 unit tests in its `.test.ts` (synergy unit 51 → 57).
+- `src/repository/relationships.ts`: `moveRelationshipSnapshot` (in `withUserLock`): `requireLiveRelationship`, association gives `not_a_reference`, `requireLiveEnds` (D281), decide, write only `to_version`, `to_revision`, `updated_at` and the actor columns, then `recordEvent`. Nothing on `entity_index` is touched.
+- `src/api/move-relationship-snapshot.ts` (`createMoveRelationshipSnapshotHandler(linkableTypes)`), exported from `src/server.ts`; route `apps/app/src/app/api/synergy/relationships/[id]/snapshot/route.ts` (`PATCH`, `lockUser: true`).
+- `tests/integration/move-relationship-snapshot.test.ts`: 6 tests (move plus repeat plus event payload plus entity counters untouched; association 422; outdated 409 with nothing written; 404 for deleted target, unknown id and malformed id; locked 403; bad body 400). A planted bug (the `unchanged` branch removed) fails the first test.
+- Verify: `pnpm test:integration`: core 41, synergy 100 (94 + 6), sandbox-notes 11, sandbox-tasks 11; `pnpm turbo typecheck lint test build --force` 35/35; `prettier:check` clean.
+
+**Departures from the plan (segments 4 and 5 and the close-out must use these):**
+
+- **`PATCH`, not `POST`, with a body** (Pratik, after discussion). The route is `PATCH /api/synergy/relationships/:id/snapshot` with `{ toVersion, toRevision }`: the target's counters the author saw. The server moves the snapshot there only while the target still has exactly those counters, else 409 `snapshot_outdated`. This closes the race "the author confirms a version they never saw" at once instead of in a later change. The brief's "POST, move to current" and decision 6 read as this. Rule for the walkthrough: PATCH when the client sends the end state, POST for an action whose values the server decides.
+- **A new code, `snapshot_outdated` (409)**, and a request schema, so segment 3 has six steps: event and migration, errors and request schema, decision, repository function, handler and route, integration test.
+- **The repeat is `unchanged` only while the target still holds the counters**: a repeat after the target moved on answers 409, not 200 (the author must look again).
+- **`decideSnapshotMove` has three answers** (`outdated` first), not two.
+- **Event payload** keeps `from` and `to` (the old snapshot is overwritten in the row, so the event is the only history). The counters do not prevent a race: the user lock and the 409 do.
+- **A malformed id answers 404** (the project convention, six handlers): Pratik asked for 400; kept as is.
+
+**Pratik's questions:**
+
+- Why POST and not PATCH? PATCH carries the end state the client wants; a POST names an action the server decides. Once the request carries the counters, PATCH fits ([[D272]]).
+- Do `from` and `to` in the payload prevent the race? No: the request does (409). The payload is history.
+- Does the relationship row have a race of its own? Two tabs: `withUserLock` serialises them; the second finds the snapshot already equal and writes nothing.
+- Should `OUTBOX_EVENT_KINDS` move to `contracts/`? No: contracts hold vocabulary clients see; the schema and the payload types are its only users.
+- Why 404 for a malformed id, not 400? Convention (Postgres would throw on the cast; same answer for malformed, missing and foreign ids).
+
+**Open:**
+
+- **Close-out docs (Pratik, 2026-12-12):** write the malformed-id convention (404, like missing and foreign; 400 considered) into the agent harness docs and the decision log. Also the PATCH versus POST rule above, and the PRD and Synergy overview wording for the route (`PATCH`, body, `snapshot_outdated`, `not_a_reference`).
+- **Candidate:** a `parseRouteId` helper for the UUID check in seven handlers now (lesson 6 listed six).
+- Segment 4's roll-up reads outgoing references and reuses `decideRelationshipState` then `decideRelationshipStaleness`; the integration test for "moving the snapshot clears the roll-up" (segment 5) calls this route with the target's counters.
 
 ### Segment 4: The roll-up on the entity read
 
