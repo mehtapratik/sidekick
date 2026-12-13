@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-09
+updated: 2026-12-13
 kind: log
-version: 1.11.0
+version: 1.12.0
 tags:
    - decision
 ---
@@ -16,6 +16,8 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-13 | [[D283]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | Synergy's API returns an attention level (`urgent`, `standard`) and a mark (`changed`, `edited`), never a colour (D283). |
+| 2026-12-13 | [[D282]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A malformed path id answers `not_found` (404), the same as a missing or foreign id, in every handler (D282). |
 | 2026-12-09 | [[D281]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A write that adds or changes a relationship needs both ends unlocked; a write that only removes needs no entitlement (D281). |
 | 2026-12-09 | [[D280]] | [[03-system-design/non-functional/database/migration\|Migration]] | accepted | Never regenerate, squash or edit applied migration history; a change is a new migration (D280). |
 | 2026-12-09 | [[D279]] | [[03-system-design/non-functional/security/with-api-guard\|withApiGuard]] | accepted | Never cache an authorization decision across requests (D279). |

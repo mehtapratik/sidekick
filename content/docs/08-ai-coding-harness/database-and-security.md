@@ -3,9 +3,9 @@ publish: true
 id: harness.database-and-security
 title: Database and Security
 created: 2026-09-19
-updated: 2026-11-21
+updated: 2026-12-13
 kind: guidance
-version: 1.6.0
+version: 1.7.0
 tags:
    - ai-coding
    - database
@@ -30,6 +30,8 @@ Every table has a [[03-system-design/non-functional/database/delete-models|delet
 Each table's policy writes out its own ownership check; a central function every policy calls is deferred ([[D267]]). Raise D267 with Pratik when a change would edit the ownership check in three or more tables' policies, or an ownership rule (sharing, workspaces, an agent acting for a user) must apply to most tables at once. Don't build it unasked.
 
 A handler's error response (status 400 or above) rolls back its whole transaction, the same as a throw ([[D268]]). Don't order a handler's writes to protect against a failing check, and don't reintroduce "validate before you write" or "call Synergy first" as rules; both are retired. A write that must survive an error needs an explicit opt-in, which doesn't exist yet: raise it with Pratik.
+
+Every mutation is safe to repeat ([[03-system-design/non-functional/api/idempotent-api|D272]]): a create carries a client id or an `Idempotency-Key`, an update is a `PATCH` of the end state, a repeated delete answers 200, and every mutation's test runs it twice. A malformed path id answers `not_found` ([[03-system-design/functional-design/04-synergy/00-overview|D282]]).
 
 - [[03-system-design/non-functional/database/delete-models|Delete models]]
 - [[03-system-design/non-functional/database/repository-client|Repository client]]

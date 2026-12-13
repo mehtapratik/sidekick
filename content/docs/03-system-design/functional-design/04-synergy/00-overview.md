@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-09
+updated: 2026-12-13
 kind: spec
-version: 1.11.0
+version: 1.12.0
 tags:
    - system-design
    - synergy
@@ -43,7 +43,7 @@ Synergy ships three entry points, so a browser bundle can never pull in database
 - `@sidekick/synergy/react`: the Sneak Peek Link component and the renderers' contract. No database code, so it runs on the server and in the browser.
 - `@sidekick/synergy/contracts`: zod schemas and types shared by both, the content helpers (`extractRefs`, the quote re-matcher) and the error codes.
 
-Built in lesson 4: `/server` exports the repository, `readEntity` (the `GET` route's handler), `createSynergyErrorResponse`, `identifyActor` and `toEntity`; `/contracts` exports `entitySchema` and `Entity`, `ENTITY_STATUSES`, and `SYNERGY_ERROR_CODE` with `SYNERGY_ERROR_STATUS`, its code-to-status map; `/react` is empty until 3b. `withUserLock` moved to `@sidekick/core/db` so write routes can take the same lock first, and the repository imports it from there.
+Built in lesson 4: `/server` exports the repository, `createReadEntityHandler` (the `GET` route's handler; a plain `readEntity` until lesson 7), `createSynergyErrorResponse`, `identifyActor` and `toEntity`; `/contracts` exports `entitySchema` and `Entity`, `ENTITY_STATUSES`, and `SYNERGY_ERROR_CODE` with `SYNERGY_ERROR_STATUS`, its code-to-status map; `/react` is empty until 3b. `withUserLock` moved to `@sidekick/core/db` so write routes can take the same lock first, and the repository imports it from there.
 
 See [[03-system-design/non-functional/monorepo/dependency-flow|Platform layer]] and [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]].
 
@@ -207,10 +207,10 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 ## Read path
 
 1. The guarded route reads the caller's relationships joined to the target index rows: one query per page, cursor-paged.
-2. For each link it decides the state on the server, before any resolver runs: unknown (the type's provider isn't registered; shown like locked), locked (the type's `entitlement` isn't enabled for the caller), deleted, redacted (later), then the marks (edited, changed) and "passage removed" from the snapshot and `entity_anchors`.
+2. For each link it decides the state on the server, before any resolver runs: unknown (the type's provider isn't registered; shown like locked), locked (the type's `entitlement` isn't enabled for the caller), deleted, redacted (later), then, for a reference, the marks (`edited`, `changed`) and the attention level (`urgent`, `standard`) from the snapshot (`to_version`, `to_revision`) and the target's index row ([[D283]]), and "passage removed" from `entity_anchors`.
 3. Inline and minimal mentions need nothing more. Card and preview mentions are grouped by provider and resolved with one batched `resolve` call each, through the render cache keyed by (entity, `content_seq`, display type).
 4. The cache holds render data only. Status, states and marks are read fresh from the index on every request, including the states of links shown inside a live preview: a preview's render data carries relationship ids, never their states.
-5. The response is the resolved link (frozen as a zod schema in `/contracts`): relationship, target index fields, state, marks, and render data when asked for. An entity's read response also carries the roll-up of its outgoing references and an ETag: a hash of the response's JSON, so it changes when any field does ([[D271]]).
+5. The response is the resolved link (frozen as a zod schema in `/contracts`): relationship, target index fields, state, marks, and render data when asked for. An entity's read response also carries the roll-up of its outgoing references (`rollUp`: the strongest attention level among them, and the ids of the references at that level) and an ETag: a hash of the response's JSON, so it changes when any field does ([[D271]]). One query reads the references (`listOutgoingReferences`, sorted by `created_at, id` so the ETag stays stable), and the same pure function that decides a list item's marks decides each one.
 
 **D208** `decision` #synergy #cache: The render cache holds render data only; status, states and marks are read fresh on every request, including for links inside a live preview. derived-from [[D177]] derived-from [[D175]]
 
@@ -220,15 +220,15 @@ Entity content (create, save, delete, restore) goes through each provider's own 
 
 | Method and path                         | Request                                                   | Response                                          | Errors                                                                           |
 | --------------------------------------- | --------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /entities/:id`                     | `If-None-Match` (optional)                                | index fields, roll-up, `ETag`; 304 when unchanged | `not_found`                                                                      |
-| `PATCH /entities/:id/status`            | `{ status: 'active' \| 'deprecated' }`                    | index fields, new `ETag`                          | `validation_failed` (`superseded` too), `not_found`                              |
+| `GET /entities/:id`                     | `If-None-Match` (optional)                                | index fields, `rollUp`, `ETag`; 304 when unchanged | `not_found`                                                                      |
+| `PATCH /entities/:id/status`            | `{ status: 'active' \| 'deprecated' }`                    | the same body as `GET /entities/:id` (roll-up included), new `ETag` | `validation_failed` (`superseded` too), `not_found`                              |
 | `GET /entities/:id/versions`            | `cursor` (optional, opaque)                               | 20 versions, newest first, from 1; `nextCursor`   | `invalid_cursor` (400), `not_found`                                              |
-| `GET /entities/:id/relationships` | `direction` (`out` default, or `in`), `type` (optional), `cursor` | 20 relationships, newest first, each with `state` and `relatedEntity`; `nextCursor` | `validation_failed`, `invalid_cursor` (400), `not_found` |
+| `GET /entities/:id/relationships` | `direction` (`out` default, or `in`), `type` (optional), `cursor` | 20 relationships, newest first, each with `state`, `relatedEntity` and, for a reference, `mark` and `attention` when there is something to show; `nextCursor` | `validation_failed`, `invalid_cursor` (400), `not_found` |
 | `POST /relationships`                           | id, from, to, anchor, type, label, `confirm`; `Idempotency-Key` (optional) | resolved link, anchor receipt                     | `cycle`, `locked`, `deprecated_vocabulary`, `confirmation_required`, `id_in_use`, `idempotency_key_reused`, `invalid_idempotency_key`, `not_found` |
 | `PATCH /relationships/:id`                      | label (`null` clears), type, `attached`, list position                       | resolved link                                     | `cycle`, `locked` (not for a removal), `deprecated_vocabulary`, `not_found`                                    |
 | `DELETE /relationships/:id`                     | none                                                      | 200, empty body; a repeat is 200 too, with no new event | `not_found` (a missing or foreign id only)                                                                      |
 | `POST /relationships/:id/restore`               | none                                                      | resolved link                                     | `restore_conflict`, `not_found`                                                  |
-| `POST /relationships/:id/snapshot`              | none (moves the snapshot: "still holds")                  | resolved link                                     | `not_found`                                                                      |
+| `PATCH /relationships/:id/snapshot`             | `{ toVersion, toRevision }`: the target's counters the author saw ("still holds") | the relationship; a repeat is 200 and writes nothing | `not_found`, `locked`, `not_a_reference` (422), `snapshot_outdated` (409)                                                  |
 | `POST /relationships/resolve`                   | `[{ relationshipId, display }]`                           | resolved links, in request order                  | none per item: a missing one resolves as not found                               |
 | `GET /relationships`                            | `type`, cursor                                            | resolved links page, across every provider        | none                                                                             |
 | `GET /search`                           | `q`, type, provider, status, tag, cursor                  | index rows page                                   | none                                                                             |
@@ -249,6 +249,8 @@ A page someone is viewing or editing can learn that the entity changed elsewhere
 - **Post-MVP: push** instead of polling, fed by the outbox (server-sent events or Supabase Realtime broadcast from the server). It changes how the client hears about a change, not the API.
 
 **D209** `decision` #synergy #api #security: Another user's ids answer `not_found`, the same as ids that never existed, so a response never reveals whether an id exists. derived-from [[D172]]
+
+**D282** `rule` #synergy #api #security: A malformed path id (not a UUID) answers `not_found` with status 404, the same as a missing, deleted or foreign id, in every handler (Pratik, 2026-12-12 and 2026-12-13, Synergy lesson 7). The handler checks the id with `z.uuid()` before any query, so Postgres never throws on the cast, and the three cases give one answer. 400 was considered and rejected: it would tell a caller which ids are well-formed. derived-from [[D209]]
 
 | Error code                                                                                                    | HTTP |
 | ------------------------------------------------------------------------------------------------------------- | ---- |
