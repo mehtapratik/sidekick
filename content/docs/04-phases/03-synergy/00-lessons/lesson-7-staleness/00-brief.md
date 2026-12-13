@@ -5,7 +5,7 @@ title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
 updated: 2026-12-13
 kind: plan
-version: 1.7.0
+version: 1.8.0
 tags:
    - plan
    - phase-3
@@ -354,4 +354,27 @@ Segment 4 ran 2026-12-12 to 2026-12-13, commit `13647e6` on `feat/synergy/stalen
 
 **Handover:**
 
-_(empty, filled in by segment 5)_
+Segment 5 ran 2026-12-13 on `feat/synergy/staleness` (Pratik commits and pushes; the code PR is opened after the push).
+
+**Built:**
+
+- `packages/platform/synergy/tests/integration/staleness.test.ts`: 8 scenario tests in two `describe`s, from the note author's view (`viewNote` reads `GET /entities/:id` for the roll-up and `GET .../relationships?direction=out` for each link). All calls go through the real guard and handlers: create, update, snapshot, status, read and list. Revision and version saves go through `saveEntityContent`.
+  - A note cites a task that moves on: a version save gives `changed`/`urgent` on the link and an `urgent` roll-up; a revision save gives `edited`/`standard`; a status change to `deprecated` gives `urgent` with no mark; `superseded` set in SQL as the database owner (nothing sets it before lesson 8) gives `urgent`; confirming with `PATCH .../snapshot` `{ toVersion: 2, toRevision: 0 }` clears the link and the roll-up.
+  - Associations and exceptions: `related-to` and `violates` to the same task never show a mark, even after a version save and a deprecation; an `exception-to` link shows `changed`/`urgent` when its rule gets a new version; a `violates` link retyped to `exception-to` after the rule moved shows nothing, because the retype takes the target's current counters.
+- Mutation check: making `readMovedSnapshot` never return a snapshot fails the retype scenario here and the older retype test in `update-relationship.test.ts`.
+- `content/docs/04-phases/backlogged-unplanned.md`: B26, move the attention rule into SQL if the roll-up gets slow (version 1.7.0).
+- Verify: `pnpm test:integration`: synergy 116 (108 + 8), others unchanged (core 41, sandbox-notes 11, sandbox-tasks 11).
+
+**Departures from the plan:**
+
+- **Eight tests, not nine.** The brief's step 5 lists the ETag test (step 6) separately; segment 4 already wrote it, so it is not repeated. `confirmSnapshot` sends the counters (PATCH with a body), as segment 3 changed it.
+- **`urgent`, not red,** in every title and assertion. Fields with nothing to show are checked with `toBeUndefined()`.
+- **Five steps, not three:** the file's setup and the first scenario (5a); revision, deprecated and superseded (5b); the confirm (5c); associations and exceptions (5d); the backlog item (5e). Pratik asked me to write the doc edits (5e and this handover) instead of typing them.
+- **Overlap with segments 2 to 4:** this file tells the scenarios; the route files keep their edge cases; nothing was deleted (agreed with Pratik).
+
+**Pratik's questions:** none in this segment.
+
+**Open:**
+
+- Code PR `feat(synergy): staleness marks, the snapshot route and the roll-up`: Pratik pushes, then the PR is opened; its `checks` job is the exit check.
+- Close-out (own session): everything recorded in the handovers of segments 1 to 5, plus "a malformed path id answers 404 in all handlers" in `AGENTS.md` and the decision log (coordinator's note), the PATCH versus POST rule, the `urgent`/`standard` wording in the PRD and Synergy overview, the status route's read body, and B26 in the plan.

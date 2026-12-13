@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-13
 kind: plan
-version: 1.6.0
+version: 1.7.0
 status: deferred
 tags:
    - plan
@@ -240,3 +240,11 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** A rename touches imports for no change in behaviour (Synergy lesson 5, 2026-11-24).
 
 **When to implement:** The next time the file changes for another reason.
+
+### B26 — Move the attention rule into SQL
+
+**What:** The roll-up reads every live outgoing reference of an entity with one query and decides each one in TypeScript (`decideRelationshipStaleness`, then `decideRollUp`). The same rule could run inside the query, so the database counts the references that need attention and returns only their ids.
+
+**Why deferred:** The rule has one home in TypeScript, and one entity has few outgoing references. A second copy of the rule in SQL could drift from the first. The roll-up also runs on every entity read and every status change, so it is the first place to look if reads get slow (Synergy lesson 7, 2026-12-13).
+
+**When to implement:** When profiling shows the roll-up query, or the TypeScript loop over its rows, among the slow parts of an entity read. Then pin the SQL copy to the TypeScript rule with a test that runs both on the same rows.
