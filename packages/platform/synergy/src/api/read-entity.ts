@@ -1,16 +1,22 @@
 import { z } from 'zod';
 
 import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
+import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
+import type { EntityRead } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { getEntity } from '../repository/entities';
+import type { LinkableTypes } from '../registration/linkable-type';
+import { getEntity, type EntityIndexRow } from '../repository/entities';
+import { listOutgoingReferences } from '../repository/relationships';
 import {
    createEntityETag,
    createEntityHeaders,
    toEntity,
    type EntityRouteParams,
 } from './entity';
+import { toRollUpItem } from './relationship';
+import { decideRollUp } from './relationship-staleness';
 
 /**
  * Whether an `If-None-Match` header names this ETag. The header may list
@@ -31,13 +37,40 @@ export function matchesIfNoneMatch(
 }
 
 /**
- * `GET /api/synergy/entities/:id`: an entity's index fields with
- * its ETag (createEntityETag), or 304 with no body when the caller's
- * `If-None-Match` already names it (D210). Another user's id, a deleted
- * entity and an id that never existed all answer 404 (D209).
+ * Reads what the API answers for an entity: its index fields and the roll-up
+ * of its outgoing references. The read and the status change both answer
+ * this, so their ETags agree.
  */
-export const readEntity: ApiHandler<EntityRouteParams> =
-   async function readEntity({ tx, req, params }) {
+export async function readEntityWithRollUp(
+   tx: RlsTx,
+   row: EntityIndexRow,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): Promise<EntityRead> {
+   const references = await listOutgoingReferences(tx, row.id);
+
+   return {
+      ...toEntity(row),
+      rollUp: decideRollUp(
+         references.map((reference) =>
+            toRollUpItem(reference, linkableTypes, enabledFeatures),
+         ),
+      ),
+   };
+}
+
+/**
+ * `GET /api/synergy/entities/:id`: an entity's index fields and the roll-up
+ * of its outgoing references, with its ETag (createEntityETag), or 304 with
+ * no body when the caller's `If-None-Match` already names it (D210). The
+ * ETag hashes the whole body, so a change that moves only the roll-up gives a
+ * new one (D271). Another user's id, a deleted entity and an id that never
+ * existed all answer 404 (D209).
+ */
+export function createReadEntityHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler<EntityRouteParams> {
+   return async function readEntity({ tx, req, params, readEnabledFeatures }) {
       const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
@@ -54,7 +87,12 @@ export const readEntity: ApiHandler<EntityRouteParams> =
          );
       }
 
-      const entity = toEntity(row);
+      const entity = await readEntityWithRollUp(
+         tx,
+         row,
+         linkableTypes,
+         await readEnabledFeatures(),
+      );
       const etag = createEntityETag(entity);
       const headers = createEntityHeaders(etag);
 
@@ -67,3 +105,4 @@ export const readEntity: ApiHandler<EntityRouteParams> =
 
       return Response.json(entity, { headers });
    };
+}

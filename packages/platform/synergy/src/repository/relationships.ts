@@ -7,10 +7,13 @@ import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { decideRelationshipState } from '../api/relationship-state';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type {
+   MoveRelationshipSnapshotRequest,
    RelationshipDirection,
    UpdateRelationshipRequest,
 } from '../contracts/relationship';
+import type { RelationshipKind } from '../contracts/relationship-type';
 import { entityIndex } from '../db/schema/entity-index';
+import { relationshipTypes } from '../db/schema/relationship-types';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
@@ -18,6 +21,7 @@ import { wouldCloseCycle } from './cycle-check';
 import { getEntity, type EntityIndexRow } from './entities';
 import { SynergyError } from './errors';
 import { recordEvent, recordEvents } from './outbox';
+import { decideSnapshotMove } from './relationship-snapshot-plan';
 import {
    getRelationshipType,
    type RelationshipTypeRow,
@@ -415,6 +419,97 @@ export const updateRelationship = withUserLock(
    },
 );
 
+/** What moveRelationshipSnapshot needs to move a reference's snapshot */
+export interface MoveRelationshipSnapshotPayload {
+   /** The id of the reference */
+   relationshipId: string;
+   /** The target's version and revision the author has seen and confirms */
+   requested: MoveRelationshipSnapshotRequest;
+   /** Who is confirming */
+   actor: Actor;
+   /** The registry's map of linkable types */
+   linkableTypes: LinkableTypes;
+   /** The caller's enabled feature keys */
+   enabledFeatures: ReadonlyArray<string>;
+}
+
+/**
+ * Moves a reference's snapshot to the target's counters the author confirmed
+ * ("the link still holds"). Only the snapshot columns change: no counter moves on
+ * either end. decideSnapshotMove decides; this function reads, checks, writes and
+ * records:
+ *
+ * 1. An association has no snapshot to move.
+ * 2. Both ends must be live and unlocked, because the write changes a relationship (D281).
+ * 3. A request that matches the snapshot writes nothing and records nothing (D272).
+ *
+ * Throws SynergyError `not_found`, `locked`, `not_a_reference` or `snapshot_outdated`.
+ */
+export const moveRelationshipSnapshot = withUserLock(
+   async function moveRelationshipSnapshot(
+      tx: RlsTx,
+      payload: MoveRelationshipSnapshotPayload,
+   ): Promise<RelationshipRow> {
+      const {
+         relationshipId,
+         requested,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+      } = payload;
+
+      const current = await requireLiveRelationship(tx, relationshipId);
+      const type = await getRelationshipType(tx, current.type);
+      if (type?.kind !== 'reference') {
+         throw new SynergyError(SYNERGY_ERROR_CODE.NOT_A_REFERENCE);
+      }
+
+      const { target } = await requireLiveEnds(
+         tx,
+         current.fromId,
+         current.toId,
+         linkableTypes,
+         enabledFeatures,
+      );
+
+      const move = decideSnapshotMove({ requested, current, target });
+      if (move === 'outdated') {
+         throw new SynergyError(SYNERGY_ERROR_CODE.SNAPSHOT_OUTDATED);
+      }
+      if (move === 'unchanged') {
+         return current;
+      }
+
+      const moved = requireRow(
+         await tx
+            .update(relationships)
+            .set({
+               toVersion: requested.toVersion,
+               toRevision: requested.toRevision,
+               updatedAt: sql`now()`,
+               ...toActorColumns(actor),
+               reason: null,
+            })
+            .where(eq(relationships.id, relationshipId))
+            .returning(),
+      );
+
+      await recordEvent(tx, {
+         subjectId: relationshipId,
+         kind: 'relationship.snapshot_moved',
+         actor,
+         payload: {
+            fromId: moved.fromId,
+            toId: moved.toId,
+            from: { version: current.toVersion, revision: current.toRevision },
+            to: { version: moved.toVersion, revision: moved.toRevision },
+         },
+      });
+
+      return moved;
+   },
+);
+
 /** What deleteRelationship needs to delete a relationship */
 export interface DeleteRelationshipPayload {
    /** The id of the relationship */
@@ -503,13 +598,15 @@ export interface RelationshipListRow {
    relationship: RelationshipRow;
    /** The end that is not the listed entity; its row may be a tombstone */
    relatedEntity: EntityIndexRow;
+   /** The kind of the relationship's type: only a reference can be stale */
+   kind: RelationshipKind;
 }
 
 /**
  * One page of an entity's live relationships, newest first, each with the
- * index row of the related entity. A deleted related entity still comes back: its row
- * is a tombstone, and the handler shows the relationship as `deleted`. RLS
- * limits both tables to the user's own rows.
+ * index row of the related entity and the kind of its type. A deleted related entity
+ * still comes back: its row is a tombstone, and the handler shows the relationship
+ * as `deleted`. RLS limits both tables to the user's own rows.
  */
 export async function listRelationships(
    tx: RlsTx,
@@ -523,9 +620,17 @@ export async function listRelationships(
          : [relationships.toId, relationships.fromId];
 
    return tx
-      .select({ relationship: relationships, relatedEntity: entityIndex })
+      .select({
+         relationship: relationships,
+         relatedEntity: entityIndex,
+         kind: relationshipTypes.kind,
+      })
       .from(relationships)
       .innerJoin(entityIndex, eq(entityIndex.id, relatedColumn))
+      .innerJoin(
+         relationshipTypes,
+         eq(relationshipTypes.sourceKey, relationships.type),
+      )
       .where(
          and(
             eq(ownColumn, entityId),
@@ -538,4 +643,44 @@ export async function listRelationships(
       )
       .orderBy(desc(createdAtMillisecs), desc(relationships.id))
       .limit(limit);
+}
+
+/** A live outgoing reference with its target's index row */
+export interface OutgoingReferenceRow {
+   relationship: RelationshipRow;
+   /** The target's index row; it may be a tombstone */
+   target: EntityIndexRow;
+}
+
+/**
+ * Every live reference from an entity, each with its target's index row, in
+ * one statement on `relationships_from_id_idx`. Associations are left out:
+ * only a reference can be stale. A deleted target still comes back (its
+ * tombstone), because a deleted target calls for attention. Oldest first.
+ * RLS limits all three tables to the user's own rows.
+ */
+export async function listOutgoingReferences(
+   tx: RlsTx,
+   entityId: string,
+): Promise<OutgoingReferenceRow[]> {
+   return (
+      tx
+         .select({ relationship: relationships, target: entityIndex })
+         .from(relationships)
+         .innerJoin(entityIndex, eq(entityIndex.id, relationships.toId))
+         .innerJoin(
+            relationshipTypes,
+            eq(relationshipTypes.sourceKey, relationships.type),
+         )
+         .where(
+            and(
+               eq(relationships.fromId, entityId),
+               isNull(relationships.deletedAt),
+               eq(relationshipTypes.kind, 'reference'),
+            ),
+         )
+         // A stable order keeps the roll-up's ids, and so the ETag, the same
+         // from one read to the next
+         .orderBy(relationships.createdAt, relationships.id)
+   );
 }

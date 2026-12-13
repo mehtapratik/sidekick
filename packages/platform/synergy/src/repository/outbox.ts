@@ -13,6 +13,12 @@ interface RelationshipEnds {
    toId: string;
 }
 
+/** A reference's snapshot of its target's counters */
+interface Snapshot {
+   version: number;
+   revision: number;
+}
+
 /**
  * What each kind of event carries in its payload: only the facts a reader
  * needs to act on it. A kind missing here fails the typecheck.
@@ -31,6 +37,12 @@ interface OutboxPayloads {
    'relationship.attached': RelationshipEnds;
    'relationship.detached': RelationshipEnds;
    'relationship.deleted': RelationshipEnds;
+   // The counters before and after, so a reader sees how far the snapshot moved.
+   // Counters are not user content.
+   'relationship.snapshot_moved': RelationshipEnds & {
+      from: Snapshot;
+      to: Snapshot;
+   };
 }
 
 interface OutboxEventBase {

@@ -1,6 +1,10 @@
 import z from 'zod';
 
 import { ENTITY_STATUSES } from './entity';
+import {
+   RELATIONSHIP_ATTENTION_LEVELS,
+   RELATIONSHIP_MARKS,
+} from './relationship-marks';
 import { RELATIONSHIP_STATES } from './relationship-state';
 
 /** Which end of an entity's relationships a list reads: it points `out` or is pointed at `in` */
@@ -49,6 +53,16 @@ export interface UpdateRelationshipRequest extends z.infer<
    typeof updateRelationshipRequestSchema
 > {}
 
+export const moveRelationshipSnapshotRequestSchema = z.object({
+   toVersion: z.int().min(1),
+   toRevision: z.int().min(0),
+});
+
+/** The body of `PATCH /api/synergy/relationships/:id/snapshot` */
+export interface MoveRelationshipSnapshotRequest extends z.infer<
+   typeof moveRelationshipSnapshotRequestSchema
+> {}
+
 /**
  * A relationship as Synergy's API returns it: its fields, never its owner or
  * provenance. Timestamps are ISO 8601 strings.
@@ -91,11 +105,15 @@ export interface RelatedEntity extends z.infer<typeof relatedEntitySchema> {}
 
 /**
  * A relationship in a list: the relationship, the state of its related entity
- * for this caller, and who that entity is. The related entity is the target for
- * `direction=out` and the source for `direction=in`.
+ * for this caller, who that entity is, and, for a reference, whether its
+ * target moved since the snapshot. The related entity is the target for
+ * `direction=out` and the source for `direction=in`; the marks always describe
+ * the target. `mark` and `attention` are left out when there is nothing to show.
  */
 export const relationshipListItemSchema = relationshipSchema.extend({
    state: z.enum(RELATIONSHIP_STATES),
+   mark: z.enum(RELATIONSHIP_MARKS).optional(),
+   attention: z.enum(RELATIONSHIP_ATTENTION_LEVELS).optional(),
    relatedEntity: relatedEntitySchema,
 });
 

@@ -16,6 +16,8 @@ export {
    type ExplicitEntityStatus,
    setEntityStatusRequestSchema,
    type SetEntityStatusRequest,
+   entityReadSchema,
+   type EntityRead,
 } from './entity';
 export {
    versionSchema,
@@ -52,3 +54,11 @@ export {
    RELATIONSHIP_DIRECTIONS,
    type RelationshipDirection,
 } from './relationship';
+export {
+   RELATIONSHIP_MARKS,
+   type RelationshipMark,
+   RELATIONSHIP_ATTENTION_LEVELS,
+   type RelationshipAttentionLevel,
+   relationshipRollUpSchema,
+   type RelationshipRollUp,
+} from './relationship-marks';

@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-7-staleness
 title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
-updated: 2026-12-09
+updated: 2026-12-13
 kind: plan
-version: 1.4.0
+version: 1.8.0
 tags:
    - plan
    - phase-3
@@ -110,7 +110,35 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Handover:**
 
-_(empty, filled in by segment 1)_
+Segment 1 ran 2026-12-10 to 2026-12-11, commit `a6f327c` on `feat/synergy/staleness` (pushed).
+
+**Built:**
+
+- `src/contracts/relationship-marks.ts`: `RELATIONSHIP_MARKS` (`changed`, `edited`), `RELATIONSHIP_ATTENTION_LEVELS` (`urgent`, `standard`), their types `RelationshipMark` and `RelationshipAttentionLevel`, and `relationshipRollUpSchema` / `RelationshipRollUp` (`attention` optional, `relationshipIds`). Exported from `src/contracts/index.ts`.
+- `src/api/relationship-staleness.ts`: `decideRelationshipStaleness({ kind, state, snapshot, target })` returns `RelationshipStaleness` (`{ mark?, attention? }`; `{}` for an association or a `locked`/`unknown` target). `decideRollUp(items: RelationshipRollUpItem[])` (`RelationshipStaleness` plus `id`) returns `{ attention?, relationshipIds }`. The input counters type is `Counter`.
+- `src/api/relationship-staleness.test.ts`: 16 unit tests (12 staleness, 4 roll-up). Synergy unit tests 35 → 51.
+- Verify: `pnpm turbo typecheck lint test build --force` 35/35, `prettier:check` clean. Baseline `pnpm test:integration` was green before the segment (Pratik did not record the counts; lesson 6 ended at core 41, synergy 90, sandbox-notes 11, sandbox-tasks 11).
+
+**Departures from the plan (segments 2 to 5 must use the new names):**
+
+- **`urgent`, not `red`** (Pratik): the API says how much attention is needed and the UI picks the colour. Decisions 1, 2 and 5 and step 5's "red" read as `urgent`. Close-out updates the brief, the PRD page and the Synergy docs.
+- **`undefined`, not `null`** (Pratik, per `coding-standards.md`): `mark` and `attention` are optional fields and are left out of the JSON when there is nothing to show. Segment 2's `relationshipListItemSchema` gets `.optional()`, not `.nullable()`.
+- **Names:** `decideRelationshipMarks` is `decideRelationshipStaleness` (the result is one object, not a list of marks), in `api/relationship-staleness.ts`. The contracts file keeps `relationship-marks.ts` (it holds the vocabulary).
+- **Roll-up ids are the references at the strongest level only**, not every reference with attention (decision 5 said "which links are the reason"; a standard reference is not the reason for an urgent roll-up). The list endpoint still carries each item's own attention.
+- **`decideRollUp` reads `ATTENTION_STRONGEST_FIRST`**, a local constant, with `find`/`some` then `filter`/`map`. Pratik tried a single-pass mutating `reduce` (it leaked a `strength` field into the contract) and asked for readability over the earlier `flatMap`/`sort` chain.
+- **Steps are now one functional unit each** (a function with its types and tests, across files), not one file each (Pratik). The coordinator was asked to update the lessons-mode skill.
+
+**Pratik's questions:**
+
+- Rename `decide*` to `identify*`? No: `decide*` is D276's named pattern; a rename is its own change.
+- Should the staleness function compute `state` itself? No: `state` is needed on its own (a list field, hides `relatedEntity`), and passing it keeps the function free of the registry and entitlements.
+- Rename `contracts/relationship-marks.ts` to `relationship-staleness.ts`? No: the file defines the vocabulary, not the verdict.
+- Is ordering by tuple fragile? Yes when the order lived in the shared contract; now it is a local constant named for its order, pinned by the urgent-beats-standard test.
+
+**Open:**
+
+- **Backlog: rename `RelationshipState` to `RelationshipAvailability`** (field `availability`): `state` sits next to the entity `status` and confuses. Its own PR and decision entry after lesson 7; Pratik to confirm the word. This lesson keeps `state`.
+- Close-out doc edits: red → urgent, null → left out, the roll-up ids rule, the renamed function.
 
 ### Segment 2: Marks in the relationships list
 
@@ -140,7 +168,33 @@ _(empty, filled in by segment 1)_
 
 **Handover:**
 
-_(empty, filled in by segment 2)_
+Segment 2 ran 2026-12-11, commit `94414ff` on `feat/synergy/staleness` (pushed).
+
+**Built:**
+
+- `src/repository/relationships.ts`: `listRelationships` inner-joins `relationship_types` on `relationships.type = relationship_types.source_key` (a foreign key, so no row drops out) and selects `kind`; `RelationshipListRow` gains `kind: RelationshipKind`.
+- `src/contracts/relationship.ts`: `relationshipListItemSchema` gains `mark` and `attention`, both `.optional()`.
+- `src/api/relationship.ts`: `toRelationshipListItem(row, target, linkableTypes, enabledFeatures)` decides the target's state with `decideRelationshipState`, then calls `decideRelationshipStaleness` with the snapshot (`toVersion`, `toRevision`) and the target's index row, and spreads the result into the item.
+- `src/api/list-relationships.ts`: the handler passes `target = direction === 'out' ? row.relatedEntity : entity` (Pratik's named `const`, plainer than the inline ternary).
+- `tests/integration/list-relationships.test.ts`: a `saveEntity` helper and a `staleness` describe with 4 tests: a revision gives `edited`/`standard` (and none before the save, the fields absent from the JSON); a version gives `changed`/`urgent`; an association (`related-to`) never gets a mark; a `direction=in` list shows the same marks. A planted bug (always passing `row.relatedEntity`) fails only the backlink test.
+- Verify: `pnpm test:integration`: core 41, synergy 94 (90 + 4), sandbox-notes 11, sandbox-tasks 11; synergy unit 51; `pnpm turbo typecheck lint test build --force` 35/35; `prettier:check` clean.
+
+**Departures from the plan:**
+
+- **For `direction=in`, the marks use the target's own state** (agreed with Pratik): the item's `state` is the related entity's (the source's), but the staleness input needs the state of the target (the listed entity), so `toRelationshipListItem` decides it separately. For `direction=out` the two are the same computation, run twice; it is a cheap pure call and keeps one path for both directions.
+- **Three steps, not five:** the repository join (1); the contract, mapper and handler together (2), because the mapper's new parameter breaks the handler until both change; the integration tests (3). Deprecated, deleted and locked targets are covered by segment 1's unit tests, not repeated here.
+
+**Pratik's questions:**
+
+- Which "state" does a list item carry? The related entity's availability for this caller (`live`, `deleted`, `locked`, `unknown`), not the relationship row's: `listRelationships` drops deleted relationships but keeps a relationship whose related entity is a tombstone. The name confuses; see segment 1's backlog item (`availability`).
+- Does `out` on NoteA list both its reference to TaskA and its association to PlanZ? Yes, with each target as `relatedEntity`; only the reference can carry marks.
+- Why do backlinks get marks when TaskA does not depend on NoteA? The mark belongs to the relationship, not an entity: it always says "the target moved past the snapshot". On TaskA's `in` list it tells TaskA's author that NoteA relies on it and has not seen the change.
+- Does `decideRollUp` hold TaskA's id? No: the roll-up (segment 4) holds relationship ids, from the entity's outgoing references only. The target's counters are the input of `decideRelationshipStaleness`, the same TaskA for both directions.
+
+**Open:**
+
+- Segment 4's roll-up reads only outgoing references, so `target` is always the related end there; reuse the same `decideRelationshipState(target)` then `decideRelationshipStaleness` order.
+- Close-out: the walkthrough explains the backlink rule with the NoteA/TaskA table from this segment (one row, two readers).
 
 ### Segment 3: The snapshot route
 
@@ -173,7 +227,41 @@ _(empty, filled in by segment 2)_
 
 **Handover:**
 
-_(empty, filled in by segment 3)_
+Segment 3 ran 2026-12-11 to 2026-12-12 on `feat/synergy/staleness` (Pratik commits and pushes).
+
+**Built:**
+
+- `src/db/schema/outbox.ts`, `src/repository/outbox.ts`: event kind `relationship.snapshot_moved`, payload `RelationshipEnds & { from: Snapshot; to: Snapshot }` (`Snapshot` = `{ version, revision }`). Migration `0018_vengeful_moonstone.sql` (drop and re-add `outbox_kind_check`), with its snapshot and journal entry; dev migrated.
+- `src/contracts/errors.ts`: `NOT_A_REFERENCE` (422) and `SNAPSHOT_OUTDATED` (409).
+- `src/contracts/relationship.ts`: `moveRelationshipSnapshotRequestSchema` (`toVersion` int ≥ 1, `toRevision` int ≥ 0) and `MoveRelationshipSnapshotRequest`.
+- `src/repository/relationship-snapshot-plan.ts`: `decideSnapshotMove({ requested, current, target })` returns `'move' | 'unchanged' | 'outdated'` (outdated is checked first), with `SnapshotCounters` and `SnapshotMoveInput`; 6 unit tests in its `.test.ts` (synergy unit 51 → 57).
+- `src/repository/relationships.ts`: `moveRelationshipSnapshot` (in `withUserLock`): `requireLiveRelationship`, association gives `not_a_reference`, `requireLiveEnds` (D281), decide, write only `to_version`, `to_revision`, `updated_at` and the actor columns, then `recordEvent`. Nothing on `entity_index` is touched.
+- `src/api/move-relationship-snapshot.ts` (`createMoveRelationshipSnapshotHandler(linkableTypes)`), exported from `src/server.ts`; route `apps/app/src/app/api/synergy/relationships/[id]/snapshot/route.ts` (`PATCH`, `lockUser: true`).
+- `tests/integration/move-relationship-snapshot.test.ts`: 6 tests (move plus repeat plus event payload plus entity counters untouched; association 422; outdated 409 with nothing written; 404 for deleted target, unknown id and malformed id; locked 403; bad body 400). A planted bug (the `unchanged` branch removed) fails the first test.
+- Verify: `pnpm test:integration`: core 41, synergy 100 (94 + 6), sandbox-notes 11, sandbox-tasks 11; `pnpm turbo typecheck lint test build --force` 35/35; `prettier:check` clean.
+
+**Departures from the plan (segments 4 and 5 and the close-out must use these):**
+
+- **`PATCH`, not `POST`, with a body** (Pratik, after discussion). The route is `PATCH /api/synergy/relationships/:id/snapshot` with `{ toVersion, toRevision }`: the target's counters the author saw. The server moves the snapshot there only while the target still has exactly those counters, else 409 `snapshot_outdated`. This closes the race "the author confirms a version they never saw" at once instead of in a later change. The brief's "POST, move to current" and decision 6 read as this. Rule for the walkthrough: PATCH when the client sends the end state, POST for an action whose values the server decides.
+- **A new code, `snapshot_outdated` (409)**, and a request schema, so segment 3 has six steps: event and migration, errors and request schema, decision, repository function, handler and route, integration test.
+- **The repeat is `unchanged` only while the target still holds the counters**: a repeat after the target moved on answers 409, not 200 (the author must look again).
+- **`decideSnapshotMove` has three answers** (`outdated` first), not two.
+- **Event payload** keeps `from` and `to` (the old snapshot is overwritten in the row, so the event is the only history). The counters do not prevent a race: the user lock and the 409 do.
+- **A malformed id answers 404** (the project convention, six handlers): Pratik asked for 400; kept as is.
+
+**Pratik's questions:**
+
+- Why POST and not PATCH? PATCH carries the end state the client wants; a POST names an action the server decides. Once the request carries the counters, PATCH fits ([[D272]]).
+- Do `from` and `to` in the payload prevent the race? No: the request does (409). The payload is history.
+- Does the relationship row have a race of its own? Two tabs: `withUserLock` serialises them; the second finds the snapshot already equal and writes nothing.
+- Should `OUTBOX_EVENT_KINDS` move to `contracts/`? No: contracts hold vocabulary clients see; the schema and the payload types are its only users.
+- Why 404 for a malformed id, not 400? Convention (Postgres would throw on the cast; same answer for malformed, missing and foreign ids).
+
+**Open:**
+
+- **Close-out docs (Pratik, 2026-12-12):** write the malformed-id convention (404, like missing and foreign; 400 considered) into the agent harness docs and the decision log. Also the PATCH versus POST rule above, and the PRD and Synergy overview wording for the route (`PATCH`, body, `snapshot_outdated`, `not_a_reference`).
+- **Candidate:** a `parseRouteId` helper for the UUID check in seven handlers now (lesson 6 listed six).
+- Segment 4's roll-up reads outgoing references and reuses `decideRelationshipState` then `decideRelationshipStaleness`; the integration test for "moving the snapshot clears the roll-up" (segment 5) calls this route with the target's counters.
 
 ### Segment 4: The roll-up on the entity read
 
@@ -203,7 +291,43 @@ _(empty, filled in by segment 3)_
 
 **Handover:**
 
-_(empty, filled in by segment 4)_
+Segment 4 ran 2026-12-12 to 2026-12-13, commit `13647e6` on `feat/synergy/staleness` (pushed).
+
+**Built:**
+
+- `src/repository/relationships.ts`: `listOutgoingReferences(tx, entityId)` returns `OutgoingReferenceRow[]` (`{ relationship, target }`): live relationships from the entity, inner join `relationship_types` with `kind = 'reference'`, inner join the target's index row (tombstones included), `ORDER BY created_at, id`. `EXPLAIN` on the test database (with `enable_seqscan = off`, because the tables are nearly empty): an index scan on `relationships_from_id_idx` (filter `deleted_at IS NULL`), then `entity_index_pkey` and `relationship_types_pkey` (filter `kind = 'reference'`) in nested loops, then a sort.
+- `src/contracts/entity.ts`: `entityReadSchema = entitySchema.extend({ rollUp: relationshipRollUpSchema })` and `EntityRead`, exported from `src/contracts/index.ts`.
+- `src/api/relationship.ts`: `toRollUpItem(row, linkableTypes, enabledFeatures)` returns `RelationshipRollUpItem`: `decideRelationshipState(target)`, then `decideRelationshipStaleness` (kind `reference`).
+- `src/api/read-entity.ts`: `readEntityWithRollUp(tx, row, linkableTypes, enabledFeatures)` returns `EntityRead` (the query, `toRollUpItem`, `decideRollUp`); `createReadEntityHandler(linkableTypes)` replaces `readEntity` and hashes the whole body, roll-up included, before the `If-None-Match` check.
+- `src/api/change-entity-status.ts`: `createChangeEntityStatusHandler(linkableTypes)` replaces `changeEntityStatus` and answers `readEntityWithRollUp` after the write, so its ETag is the one the next GET gives.
+- `src/server.ts` exports both factories; routes `apps/app/.../entities/[id]/route.ts` and `.../[id]/status/route.ts` pass `LINKABLE_TYPES`.
+- `tests/integration/read-entities.test.ts`: linkable types, entitlements, references made through the real POST, and a roll-up describe with 8 tests: no attention while fresh; standard after a revision; urgent after a version, deprecated or deleted (`it.each`); urgent over standard lists only the urgent id; a locked target adds nothing; the ETag changes (200 to the old one) when only the roll-up moves, with the note's own counters at 1/0/0. The first test now parses with `entityReadSchema`. A planted bug (dropping deleted targets in the query) fails only the deleted test.
+- `tests/integration/entity-status.test.ts`: both handlers built with an empty `LinkableTypes` (its notes have no references) and parsed with `entityReadSchema`.
+- Verify: `pnpm test:integration`: core 41, synergy 108 (100 + 8), sandbox-notes 11, sandbox-tasks 11; synergy unit 57; `pnpm turbo typecheck lint test build --force` 35/35; `prettier:check` clean.
+
+**Departures from the plan (segment 5 and the close-out must use these):**
+
+- **The status `PATCH` answers the same body as `GET`, roll-up included** (agreed with Pratik). Found when the existing D271 test ("the PATCH answer carries the same new ETag a GET gives") failed: an ETag names one representation of a resource, so both routes must agree. Removing the ETag from the PATCH would break D271, and a different ETag would give the client a validator that never matches. Cost: one indexed query per status change. This added a step, and `changeEntityStatus` is now `createChangeEntityStatusHandler`. Close-out updates the brief's decision 5 ("rides only on the `GET` response") and the Synergy overview's API section.
+- **`ORDER BY created_at, id`** in `listOutgoingReferences`: the ids are hashed into the ETag, and without a stable order an `UPDATE` (which writes a new row version elsewhere on disk) could flip `[L1, L2]` to `[L2, L1]` and give a 200 where a 304 was correct. `created_at` does not change on an edit; `id` breaks ties.
+- **The roll-up ids hold only the strongest level** (segment 1's rule); this segment's step 4 in the plan said "both ids are listed".
+- **The mapping is `toRollUpItem` in `api/relationship.ts`** beside `toRelationshipListItem`, and the body is built by `readEntityWithRollUp`, shared by both handlers.
+- **Four steps:** the query; the read route (contract, mapper, handler, export, route, two test imports); the status route; the tests.
+
+**Pratik's questions:**
+
+- Does the roll-up hide edited references while an urgent one exists? Yes in the roll-up; the relationships list still shows each reference's marks, and once the urgent one is confirmed the next read rolls up to standard with the others.
+- Why a roll-up when the list has the marks? The list is paged (20) and loaded only when the links panel opens; the title dot needs one answer on every read; a client-side copy of the rule would drift and every client (AI agent, MCP) would need one.
+- How does a user resolve stale links? One at a time with `PATCH .../snapshot`: "still holds" is a judgement per link, and a confirm-all would clear an urgent dot unread. A batch route is possible later; nothing asks for it.
+- Show dots on each link too? Already the design: the list carries marks (segment 2); inline mentions get theirs from 3b's render data, after lesson 9's `mentioned` flag.
+- Reuse `createListRelationshipsHandler` for the query? No: it is an HTTP handler, and `listRelationships` is paged and returns associations.
+- Why no `listIncomingReferences`? Being cited does not make a target stale, and only the source's author acts; counting incoming references is lesson 11's delete block, a different question.
+
+**Open:**
+
+- **Roll-up shape for the 3b UI:** a client with only the entity read cannot highlight the standard references while an urgent one exists. If the UI needs it, the shape becomes ids per level (`{ attention, urgent: [...], standard: [...] }`), not one list of every id. Revisit when a screen consumes the roll-up.
+- **Test helper candidate:** `LINKABLE_TYPES` is now copied into six integration test files; move it to `tests/helpers.ts` (its own small refactor).
+- Segment 5's backlog item (the attention rule in SQL if the roll-up gets slow) stands; the roll-up now also runs on every status change.
+- Close-out: the walkthrough shows the `EXPLAIN` plan in plain words and the ETag-order story; the API docs note that a status change answers the read representation.
 
 ### Segment 5: The scenario tests and the exit check
 
@@ -230,4 +354,27 @@ _(empty, filled in by segment 4)_
 
 **Handover:**
 
-_(empty, filled in by segment 5)_
+Segment 5 ran 2026-12-13 on `feat/synergy/staleness` (Pratik commits and pushes; the code PR is opened after the push).
+
+**Built:**
+
+- `packages/platform/synergy/tests/integration/staleness.test.ts`: 8 scenario tests in two `describe`s, from the note author's view (`viewNote` reads `GET /entities/:id` for the roll-up and `GET .../relationships?direction=out` for each link). All calls go through the real guard and handlers: create, update, snapshot, status, read and list. Revision and version saves go through `saveEntityContent`.
+  - A note cites a task that moves on: a version save gives `changed`/`urgent` on the link and an `urgent` roll-up; a revision save gives `edited`/`standard`; a status change to `deprecated` gives `urgent` with no mark; `superseded` set in SQL as the database owner (nothing sets it before lesson 8) gives `urgent`; confirming with `PATCH .../snapshot` `{ toVersion: 2, toRevision: 0 }` clears the link and the roll-up.
+  - Associations and exceptions: `related-to` and `violates` to the same task never show a mark, even after a version save and a deprecation; an `exception-to` link shows `changed`/`urgent` when its rule gets a new version; a `violates` link retyped to `exception-to` after the rule moved shows nothing, because the retype takes the target's current counters.
+- Mutation check: making `readMovedSnapshot` never return a snapshot fails the retype scenario here and the older retype test in `update-relationship.test.ts`.
+- `content/docs/04-phases/backlogged-unplanned.md`: B26, move the attention rule into SQL if the roll-up gets slow (version 1.7.0).
+- Verify: `pnpm test:integration`: synergy 116 (108 + 8), others unchanged (core 41, sandbox-notes 11, sandbox-tasks 11).
+
+**Departures from the plan:**
+
+- **Eight tests, not nine.** The brief's step 5 lists the ETag test (step 6) separately; segment 4 already wrote it, so it is not repeated. `confirmSnapshot` sends the counters (PATCH with a body), as segment 3 changed it.
+- **`urgent`, not red,** in every title and assertion. Fields with nothing to show are checked with `toBeUndefined()`.
+- **Five steps, not three:** the file's setup and the first scenario (5a); revision, deprecated and superseded (5b); the confirm (5c); associations and exceptions (5d); the backlog item (5e). Pratik asked me to write the doc edits (5e and this handover) instead of typing them.
+- **Overlap with segments 2 to 4:** this file tells the scenarios; the route files keep their edge cases; nothing was deleted (agreed with Pratik).
+
+**Pratik's questions:** none in this segment.
+
+**Open:**
+
+- Code PR `feat(synergy): staleness marks, the snapshot route and the roll-up`: Pratik pushes, then the PR is opened; its `checks` job is the exit check.
+- Close-out (own session): everything recorded in the handovers of segments 1 to 5, plus "a malformed path id answers 404 in all handlers" in `AGENTS.md` and the decision log (coordinator's note), the PATCH versus POST rule, the `urgent`/`standard` wording in the PRD and Synergy overview, the status route's read body, and B26 in the plan.
