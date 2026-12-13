@@ -5,7 +5,7 @@ title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
 updated: 2026-12-13
 kind: plan
-version: 1.1.0
+version: 1.2.0
 tags:
    - plan
    - phase-3
@@ -53,3 +53,235 @@ Lesson 7 ([[04-phases/03-synergy/00-lessons/lesson-7-staleness/01-walkthrough|wa
 **Unit-test candidates:** the lexorank helper.
 
 **Out of scope:** the supersede confirmation UI (Phase 4), deleting a replacement (blocked in lesson 11).
+
+## Decisions settled before the segments
+
+Pratik agreed these in the planning session (2026-12-13). Where they differ from the Steps above, they win.
+
+1. **No `/links` routes** ([[D277]]: one noun, relationship). `POST /relationships` takes a `role`. With no role, or `solo`, the body is the same as today. `list` takes `{ id, fromId, type, label?, members: [{ id, toId }] }` with one member or more. `member` takes `{ id, parentId, toId, after? }`, and its `from` and `type` come from the list, not from the client. A new `GET /relationships/:id` returns one relationship; for a list, it also returns the live members in position order. Tests need it to prove order, and 3b needs it.
+2. **Position keys come from the `fractional-indexing` package** (v4, CC0, no dependencies), wrapped in our own `createPositionBetween` with unit tests. A hand-written lexorank usually breaks at the edges. Pratik confirmed it on 2026-12-13.
+3. **`position text COLLATE "C"`.** The default collation sorts like a dictionary (`a` < `B`), but the keys sort in byte order (`B` < `a`), so `ORDER BY position` could come back in the wrong order with no error. Pratik confirmed it on 2026-12-13.
+4. **A move is `PATCH /relationships/:id { after: memberId | null }`.** `null` puts the member first. The server makes the key; the client never makes one. A member that is already in that place answers 200 and writes nothing. The event is `relationship.updated` with `fields: ['position']`: no new event kind. Requirement: [[D91]] (reorder the members of a list link).
+5. **The list row has no target.** `to_id`, `to_version` and `to_revision` may be null, and one CHECK says that a list row has none of the three and a solo or a member has all three. The contract gets `role`, `parentId?` and `position?`; `toId`, `toVersion` and `toRevision` become optional. The composite FK uses NO ACTION, so the database refuses a type change on a member. A type change on a list answers 422 `validation_failed` and goes to the backlog.
+6. **Delete.** Deleting a list tombstones the list row and its live members under one `deletion_batch_id`. Deleting a member writes one row. A list with no members stays.
+7. **Supersede uses `POST /relationships` with `type: 'superseded-by'` and `confirm: true`,** as the API table says, solo only. 409 `confirmation_required` carries `referencedBy`: the number of distinct entities with a live reference (not an association) to the old entity. The server asks only while the old entity is not `superseded` yet. The response is the relationship (201), not the entity body; the client reads `GET /entities/:id` again. This replaces the lesson 7 Handover's note that the supersede route answers `readEntityWithRollUp`.
+8. **Status is `superseded` only while a live `superseded-by` link leaves the entity.** A retype to or from `superseded-by` answers 422 `validation_failed`. A status `PATCH` on a superseded entity answers 409 with a new code `entity_superseded`. Removing the last link sets `active`, also when the entity was `deprecated` before ([[D206]] as written); the close-out adds a backlog item for this.
+
+**Pratik's questions in planning** (for the close-out notes):
+
+- Does a member store its list's id in `from_id`? No: `from_id` is the source entity, as on the list row; the list's id goes in `parent_id`.
+- Why not store the list row's id in `to_id` and drop `parent_id`? The member would lose its target, `to_id`'s FK to `entity_index` would have to go, and every query that reads `to_id` as "the target entity" would need a `role` filter. The copied `from_id` and `type` are on purpose: each member is a complete edge, and the composite FK keeps the copies equal.
+- Must every member of a `cites` list be `cites`? Yes, and the composite FK enforces it with no code.
+- Why move members? [[D91]] (reorder the members of a list link); the order is the list's meaning.
+- Why not numbers like 0.5, 0.25? A float keeps about 52 binary digits, so about 50 inserts at one place make a midpoint equal a neighbour. String keys grow by one character instead (`a0V` and `a0W` give `a0VV`). Postgres `numeric` would work but moves the midpoint math into SQL; the library is less work.
+
+## Segments
+
+This lesson runs in six segments, each a fresh session (the lessons-mode skill's session economy). The Steps above say what gets built; the decisions above say the shape; the segments say in which order and how each piece is checked.
+
+**How to run a segment:**
+
+1. Start a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`) with the segment's model, and this prompt: "Run Synergy lesson 8, segment N. Follow lessons mode. Read the lesson 8 brief (Handover from lesson 7, Decisions settled before the segments, segment N, and the Handover of every earlier segment) and only the files segment N lists."
+2. Open with the segment briefing, then settle the segment's **Decide first** items with Pratik before the first step. Each one has a recommendation.
+3. Coach one functional unit at a time, each checked first in a scratch worktree. Run tests with `--output-logs=errors-only` and show only failures; show diffs, not whole files.
+4. When **Verify** passes, Pratik commits and pushes to `feat/synergy/lists-and-supersede`. The coach then fills in the segment's **Handover** in this file and ends the session.
+
+All commands run from the repo root, `~/Projects/sidekick`. One branch for the lesson, `feat/synergy/lists-and-supersede`, created from `main` in segment 1; one code PR, opened in segment 6. The close-out (walkthrough, notes, plan ✅, Handover in lesson 9's brief, live docs, datums from D284) is its own session after the PR merges.
+
+**Models:** Sonnet 5.5. Medium effort for segments 2, 4 and 6; high effort for segments 1, 3 and 5 (composite FK, list create with per-member checks, the confirm-then-act flow). Move one segment to Opus only when a design question stalls it.
+
+**Every Verify** ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, because `next build` catches route typing that typecheck misses.
+
+**Every new migration** comes from `pnpm db:generate` at the root (its `.sql`, snapshot and journal move together), then `pnpm db:migrate`. When drizzle-kit asks a question (a rename, for example), run it from `packages/platform/synergy` instead, because Turbo blocks the arrow keys. Never edit an applied migration ([[D280]]).
+
+### Segment 1: The list columns and the composite FK
+
+**Model:** Sonnet 5.5, high. **Brief step:** 1. **Pratik designs and writes the FK and the CHECKs** (the brief's "good to write yourself").
+
+**Goal:** the database alone refuses a bad list row. No API change yet, apart from the type fallout of a nullable `to_id`.
+
+**Read first:** `packages/platform/synergy/src/db/schema/relationships.ts`, `src/db/migrations/0014_relationships.sql`, `src/contracts/relationship.ts`, `src/api/relationship.ts` (`toRelationship`), and one integration test that runs SQL directly (`tests/integration/staleness.test.ts` sets a status in SQL).
+
+**Concept lesson first (before Decide first):** Pratik agreed to decisions 2 and 3 in planning; show them in practice before the migration.
+
+1. Fractional keys: why integer positions renumber every row after an insert, and how a key between two keys writes one row. Show `generateKeyBetween('a0', 'a1')` and the keys before the first and after the last.
+2. Collation: run `SELECT x FROM (VALUES ('a'), ('B')) v(x) ORDER BY x;` with the default collation and again with `COLLATE "C"` in the Supabase SQL editor (or `psql` on the dev database), and compare the order.
+3. Why Postgres skips a composite FK when any column is null (MATCH SIMPLE), which is why `type` is NOT NULL and why a solo row (`parent_id` null) is not checked by the FK at all.
+
+**Decide first:**
+
+- **The FK target.** A composite FK needs a unique constraint on the columns it points at. Recommended: `UNIQUE (id, from_id, type, role)`, named `relationships_list_key`. It is wider than the primary key, so it can never refuse a row the primary key accepts.
+- **`parent_role`.** Recommended: a real column, `text`, with a CHECK `parent_role IS NULL OR parent_role = 'list'`, and a CHECK that `parent_id` and `parent_role` are both null or both set. A generated column can't be part of an FK that Drizzle generates cleanly; verify this before choosing it.
+
+**Steps:**
+
+1. Create the branch: `git switch main && git pull && git switch -c feat/synergy/lists-and-supersede`. Run the baseline `pnpm test:integration --output-logs=errors-only` and record each package's count in the Handover (lesson 7 ended at core 41, synergy 116, sandbox-notes 11, sandbox-tasks 11).
+2. Schema `packages/platform/synergy/src/db/schema/relationships.ts`:
+   - `role` CHECK widened to `solo`, `list`, `member`.
+   - `to_id`, `to_version`, `to_revision` nullable; CHECK `(role = 'list') = (to_id IS NULL)`, and the snapshot is null exactly when `to_id` is null. Keep `relationships_snapshot_check` for the rows that have one.
+   - `parent_id uuid`, `parent_role text`, `position text COLLATE "C"`. A member has all three; a list or a solo has none (CHECK on `role`).
+   - `UNIQUE (id, from_id, type, role)` and the composite FK `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)`.
+   - Unique index `(parent_id, position) WHERE deleted_at IS NULL`.
+   - Update the table's doc comment ("Only solo relationships exist so far").
+   - Gotcha: Drizzle may not emit `COLLATE "C"` from the column builder. If `db:generate` leaves it out, add it with a `customType` (`dataType: () => 'text COLLATE "C"'`), not by editing the generated SQL.
+3. `pnpm db:generate`, read the `.sql`, then `pnpm db:migrate`. The migration is `0019_*`.
+4. Fix the type fallout of the nullable columns: `src/contracts/relationship.ts` (`relationshipSchema` gets `role`, `parentId` and `position` optional, `toId`, `toVersion`, `toRevision` optional), `src/api/relationship.ts` (`toRelationship`), the outbox payloads that carry `toId`, and every place `pnpm turbo typecheck` names. Solo behaviour does not change.
+5. Integration test `packages/platform/synergy/tests/integration/relationship-lists-schema.test.ts`, inserting rows in SQL as `app_runtime` for one user: a list with members is accepted; a member whose parent is a member is refused (FK); a member with another `from_id` or `type` than its list is refused (FK); a list row with a `to_id` is refused (CHECK); a solo or member without `to_id` is refused (CHECK); two live members with the same position in one list are refused (unique index), and a tombstone may share it; a type change on a member is refused (FK). Assert on the constraint name in the error, not only on "it throws".
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: synergy grows by the new schema tests; the rest unchanged.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty)_
+
+### Segment 2: The position helper and the list contracts
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 2 and the contracts for 3.
+
+**Goal:** a pure, unit-tested way to make a key, and the zod shapes of every list request.
+
+**Read first:** segment 1's Handover, `src/contracts/relationship.ts`, `src/api/relationship-staleness.test.ts` (unit-test style).
+
+**Decide first:**
+
+- **The helper's shape.** Recommended: `createPositionBetween(before: string | undefined, after: string | undefined): string` in `src/repository/positions.ts`, and `createPositions(count)` for a new list's members (it calls `generateNKeysBetween`). It throws on `before >= after`, which only a bug can cause.
+- **Where the `after` lookup lives.** Recommended: not here. The helper takes keys, not ids; the repository in segments 3 and 4 reads the neighbour keys under the user lock.
+
+**Steps:**
+
+1. Add the dependency: `pnpm -C packages/platform/synergy add fractional-indexing@^4.0.0` (full `^x.y.z` range, per the conventions).
+2. `packages/platform/synergy/src/repository/positions.ts`: `createPositionBetween` and `createPositions`, each with a JSDoc one-liner.
+3. Unit tests `packages/platform/synergy/src/repository/positions.test.ts`: the first key of an empty list; before the first; after the last; between two neighbours; 50 inserts at the same place still sort in insert order; every key sorts the same with JavaScript's `<` as with byte order (the reason for `COLLATE "C"`); `before >= after` throws.
+4. Contracts in `packages/platform/synergy/src/contracts/relationship.ts`: `createRelationshipRequestSchema` becomes a discriminated union on `role` (`solo` default, `list`, `member`, plus `confirm?: boolean` on solo for segment 5); `updateRelationshipRequestSchema` gets `after: z.uuid().nullable()`; a `relationshipWithMembersSchema` for `GET /relationships/:id` (a relationship plus `members?: Relationship[]`). Export from `src/contracts/index.ts`. Keep the refusal of an empty PATCH body. No per-schema `message` (D252).
+
+**Verify:**
+
+- `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`: the new unit tests pass.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty)_
+
+### Segment 3: Create a list, add a member, read a list in order
+
+**Model:** Sonnet 5.5, high. **Brief step:** 3 (create and read).
+
+**Goal:** `POST /relationships` makes a list with its members or adds one member, and `GET /relationships/:id` reads a list in order.
+
+**Read first:** segments 1 and 2 Handovers; `src/api/create-relationship.ts`; `src/repository/relationships.ts` (`createRelationship`, `requireLiveEnds`, `requireActiveRelationshipType`); `src/repository/cycle-check.ts`; `apps/app/src/app/api/synergy/relationships/route.ts` and `[id]/route.ts`; `tests/integration/create-relationship.test.ts`.
+
+**Decide first:**
+
+- **One repository function per role.** Recommended: `createRelationshipList` and `addListMember` beside `createRelationship`, each `withUserLock`; the handler picks one by `role`. One function with branches on role grows three times the checks in one body.
+- **The checks for a list create, in order.** Recommended: the source is live and unlocked once; the type is active once; for each member, the target is live and unlocked and, for a reference type, `wouldCloseCycle` is false. The first failure throws, and D268 rolls back every row. The list row's `to_*` columns stay null.
+- **Repeat-safe create by id (D272).** Recommended: a repeated list id answers 201 only when the list row and its members (ids and targets, in order) are still what the request would create; anything else is `id_in_use`. A member id already used anywhere is `id_in_use`.
+- **Is the list row part of `GET /entities/:id/relationships`?** Recommended: no. The inner join on `to_id` already leaves it out; members show as plain edges with `parentId` and `position`. Check that `listOutgoingReferences` (the roll-up) reads the members, as the lesson 7 Handover asks.
+
+**Steps:**
+
+1. `createRelationshipList` in `src/repository/relationships.ts`: the checks above, the list row (`attached: true`), then the members with `createPositions(n)` and each target's snapshot, one `relationship.created` event per row.
+2. `addListMember`: reads the live list (404 for a missing or foreign one, 422 `validation_failed` for a parent that is not a list), checks the target and the cycle, takes the key between `after`'s position and the next one (or after the last when `after` is left out), inserts one row.
+3. `src/api/create-relationship.ts`: dispatch on `role`; the `Idempotency-Key` path is unchanged.
+4. `getRelationshipWithMembers` in the repository and a `GET` handler in `src/api/read-relationship.ts` (404 per D282 for a malformed id); export it from `src/server.ts` and add `GET` to `apps/app/src/app/api/synergy/relationships/[id]/route.ts`.
+5. Integration test `packages/platform/synergy/tests/integration/relationship-lists.test.ts`: a list with three members reads back in order; adding a member after the first puts it second, after none puts it last; a member's target in a loop is refused with `cycle` and nothing is written; a locked target is `locked`; a repeated list create replays; the entity's relationships list shows the members and not the list row; the roll-up reads the members.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: passes; record counts.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty)_
+
+### Segment 4: Move and remove members, delete a list
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 3 (move) and 2 ("moving and removing a member writes one row").
+
+**Goal:** a member moves with one write, and a list delete takes its members with it.
+
+**Read first:** segments 1 to 3 Handovers; `src/api/update-relationship.ts`; `src/repository/relationship-update-plan.ts` and its test; `deleteRelationship` in `src/repository/relationships.ts`; `tests/integration/update-relationship.test.ts`, `delete-relationship.test.ts`.
+
+**Decide first:**
+
+- **Where "is it already there?" is decided.** Recommended: in `createRelationshipUpdatePlan` (pure, unit-tested), given the member's current neighbour; the repository reads the neighbours and writes. That keeps D276: decide in a pure function, act in a thin shell.
+- **What a move needs.** Recommended: a move changes no end, so like a removal it reads no entitlement ([[D281]] names adds and changes of ends only). `after` must be a live member of the same list, else 422 `validation_failed`; `after` on a non-member is 422 too.
+- **`type` on a list or a member.** Recommended: 422 `validation_failed` from the plan, before the database (decision 5); the FK stays as the last guard.
+
+**Steps:**
+
+1. Extend `src/repository/relationship-update-plan.ts` with `position` (and its unit tests in `relationship-update-plan.test.ts`): no change when the member already follows `after`; refuse `type` for `list` and `member`.
+2. `updateRelationship` in `src/repository/relationships.ts`: read the neighbours, `createPositionBetween`, write one row, `relationship.updated` with `fields: ['position']`.
+3. `deleteRelationship`: a list row tombstones itself and its live members under one `deletion_batch_id`, one `relationship.deleted` per row; a member writes one row.
+4. Integration tests in `tests/integration/relationship-lists.test.ts`: move to first, to last, between two; a repeat move answers 200 with no new event; a move writes exactly one row (check `updated_at` of the others); removing a member leaves the order of the rest; deleting a list tombstones every member with the same batch id; an empty list stays readable.
+
+**Verify:**
+
+- `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only` and `pnpm test:integration --output-logs=errors-only`: pass; record counts.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty)_
+
+### Segment 5: Supersede with confirmation
+
+**Model:** Sonnet 5.5, high. **Brief step:** 4.
+
+**Goal:** the first `superseded-by` link asks for confirmation, then marks the old entity; the last removal sets it back; nothing else can break that rule.
+
+**Read first:** segments 1 to 4 Handovers; `src/repository/entities.ts` (`setEntityStatus`); `src/api/change-entity-status.ts`; `src/contracts/errors.ts`; `src/api/error-response.ts`; `packages/foundation/core/src/api/error-response.ts` (`createErrorResponse` takes only a code today); `tests/integration/entity-status.test.ts`.
+
+**Decide first:**
+
+- **How `referencedBy` reaches the body.** `createErrorResponse` writes only `{ code }`. Recommended: `SynergyError` gets an optional `details` object, and `createSynergyErrorResponse` spreads it into the body: `{ code: 'confirmation_required', referencedBy: 3 }`. The contract gets a zod schema for this body. One place, no second error path.
+- **The status write.** Recommended: an internal `markEntitySuperseded` / `markEntityActive` in `src/repository/entities.ts`, called inside `createRelationship` and `deleteRelationship` (same transaction, same lock). The public `setEntityStatus` keeps refusing `superseded` and now refuses any change while the entity is superseded (`entity_superseded`, 409).
+- **The count.** Recommended: `SELECT count(DISTINCT from_id)` over live relationships of kind reference into the old entity. A count, not a list, because the 409 must not leak names the confirm screen doesn't need yet.
+
+**Steps:**
+
+1. `src/contracts/errors.ts`: `CONFIRMATION_REQUIRED` and `ENTITY_SUPERSEDED`, both 409; the `details` path in `SynergyError` and `createSynergyErrorResponse`, with a unit test in `src/api/error-response.test.ts`.
+2. `src/repository/entities.ts`: `countReferencers`, `markEntitySuperseded`, `markEntityActive` (each records `entity.status_changed`), and the `entity_superseded` refusal in `setEntityStatus`.
+3. `createRelationship`: for `superseded-by`, solo only; without `confirm` while the source is not superseded, throw `confirmation_required` with `referencedBy`; after the insert, mark the source superseded when it is not already.
+4. `deleteRelationship`: after a `superseded-by` tombstone, mark the source active when no live `superseded-by` link leaves it. `updateRelationship`: a retype to or from `superseded-by` is 422 (in the plan, with a unit test).
+5. Integration test `packages/platform/synergy/tests/integration/supersede.test.ts`: the first link answers 409 with the right `referencedBy`, then 201 with `confirm` and the entity reads `superseded`; a second successor needs no confirm; removing one of two keeps `superseded`, removing the last gives `active`; `A superseded-by B` then `B superseded-by A` is `cycle`; a status PATCH on a superseded entity is `entity_superseded`; a retype to `superseded-by` is 422; each change records `entity.status_changed` with the link event, in one transaction.
+
+**Verify:**
+
+- `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only` and `pnpm test:integration --output-logs=errors-only`: pass; record counts.
+- The standard Verify above.
+
+**Handover:**
+
+_(empty)_
+
+### Segment 6: The scenario tests and the exit check
+
+**Model:** Sonnet 5.5, medium. **Brief step:** 5 and the exit check.
+
+**Goal:** one file that tells the lesson's scenarios from a reader's view, then the code PR.
+
+**Read first:** this brief's step 5 and the Handovers of segments 1 to 5; `tests/integration/staleness.test.ts` (the scenario style).
+
+**Decide first:**
+
+- **Overlap with segments 1 to 5.** Recommended: as in lesson 7, this file tells end-to-end scenarios and the earlier files keep the edge cases. Delete nothing.
+
+**Steps:**
+
+1. Test `packages/platform/synergy/tests/integration/lists-and-supersede.test.ts`, one `it` per scenario: a note's list keeps its order through an insert and two moves (read with `GET /relationships/:id`); the database refuses a member that points at a member or carries another `from` or `type` (one SQL check each, already proved in segment 1, referenced here only if it reads better); a task is superseded by two tasks after confirmation, and the note that cites the old task sees `urgent` on that link and in its roll-up; removing both successors sets the task `active` again and the note's link returns to no attention; a supersede loop is `cycle`.
+2. Backlog items in `content/docs/04-phases/backlogged-unplanned.md` (next free B number): retyping a list (decision 5); the status a removed supersede returns to (decision 8). The close-out writes them up in full.
+3. Push and open the code PR `feat(synergy): list relationships and supersede`.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: passes; record each package's count in the Handover.
+- The standard Verify above, then the PR's `checks` job green in CI (the exit check).
+
+**Handover:**
+
+_(empty)_
