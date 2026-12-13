@@ -5,10 +5,14 @@ import type {
 import type { LinkableTypes } from '../registration/linkable-type';
 import type { EntityIndexRow } from '../repository/entities';
 import type {
+   OutgoingReferenceRow,
    RelationshipListRow,
    RelationshipRow,
 } from '../repository/relationships';
-import { decideRelationshipStaleness } from './relationship-staleness';
+import {
+   decideRelationshipStaleness,
+   type RelationshipRollUpItem,
+} from './relationship-staleness';
 import { decideRelationshipState } from './relationship-state';
 
 /** Maps a relationships row to the Relationship the API returns */
@@ -72,4 +76,28 @@ export function toRelationshipListItem(
 /** The dynamic segments of `/api/synergy/relationships/[id]` */
 export interface RelationshipRouteParams {
    id: string;
+}
+
+/**
+ * Maps an outgoing reference to what `decideRollUp` reads: its id and its
+ * staleness, decided in the same order as a list item (state, then marks).
+ */
+export function toRollUpItem(
+   { relationship, target }: OutgoingReferenceRow,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): RelationshipRollUpItem {
+   return {
+      id: relationship.id,
+      ...decideRelationshipStaleness({
+         // listOutgoingReferences returns references only
+         kind: 'reference',
+         state: decideRelationshipState(target, linkableTypes, enabledFeatures),
+         snapshot: {
+            version: relationship.toVersion,
+            revision: relationship.toRevision,
+         },
+         target,
+      }),
+   };
 }

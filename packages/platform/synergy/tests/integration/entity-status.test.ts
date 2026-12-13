@@ -6,9 +6,9 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { changeEntityStatus } from '../../src/api/change-entity-status';
-import { readEntity } from '../../src/api/read-entity';
-import { entitySchema } from '../../src/contracts/entity';
+import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
+import { createReadEntityHandler } from '../../src/api/read-entity';
+import { entityReadSchema } from '../../src/contracts/entity';
 import { registerEntity } from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 
@@ -24,9 +24,11 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-// The same guard options as apps/app's route files
-const PATCH = withApiGuard(changeEntityStatus, { lockUser: true });
-const GET = withApiGuard(readEntity);
+// No linkable types: these notes have no references, so the roll-up is empty
+const PATCH = withApiGuard(createChangeEntityStatusHandler(new Map()), {
+   lockUser: true,
+});
+const GET = withApiGuard(createReadEntityHandler(new Map()));
 
 function setStatus(id: string, status: string) {
    return PATCH(
@@ -85,14 +87,14 @@ describe('PATCH /api/synergy/entities/:id/status', () => {
       const reactivated = await setStatus(id, 'active');
 
       expect(deprecated.status).toBe(200);
-      expect(entitySchema.parse(await deprecated.json())).toMatchObject({
+      expect(entityReadSchema.parse(await deprecated.json())).toMatchObject({
          status: 'deprecated',
          version: 1,
          revision: 0,
          contentSeq: 0,
       });
       expect(reactivated.status).toBe(200);
-      expect(entitySchema.parse(await reactivated.json())).toMatchObject({
+      expect(entityReadSchema.parse(await reactivated.json())).toMatchObject({
          status: 'active',
          version: 1,
          revision: 0,

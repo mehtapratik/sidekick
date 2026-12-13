@@ -5,13 +5,20 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
+import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
+import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
 import { createEntityETag } from '../../src/api/entity';
-import { readEntity } from '../../src/api/read-entity';
-import { entitySchema } from '../../src/contracts/entity';
+import { createReadEntityHandler } from '../../src/api/read-entity';
+import { entityReadSchema } from '../../src/contracts/entity';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/registration/linkable-type';
 import {
    registerEntity,
    saveEntityContent,
+   setEntityStatus,
 } from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 
@@ -24,11 +31,31 @@ vi.mock('@sidekick/core/supabase/server', () => ({
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
+const NOTES = 'sandbox-notes';
+const TASKS = 'sandbox-tasks';
+
+// What the features registry builds for the app; Synergy's tests can't
+// import the registry (the registry sits above Synergy).
+const LINKABLE_TYPES: LinkableTypes = new Map([
+   [
+      buildLinkableTypeKey(NOTES, 'note'),
+      { provider: NOTES, entitlement: NOTES, type: 'note' },
+   ],
+   [
+      buildLinkableTypeKey(TASKS, 'task'),
+      { provider: TASKS, entitlement: TASKS, type: 'task' },
+   ],
+]);
+
 const owner = randomUUID();
+const revoked = randomUUID();
 const stranger = randomUUID();
 
-// The same guard options as apps/app's route file: none
-const GET = withApiGuard(readEntity);
+// The same guard options as apps/app's route files
+const GET = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
+const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
+   lockUser: true,
+});
 
 function read(id: string, ifNoneMatch?: string) {
    return GET(
@@ -39,19 +66,66 @@ function read(id: string, ifNoneMatch?: string) {
    );
 }
 
-// Registers a fresh entity for the owner, straight through the repository
-async function newEntity(): Promise<string> {
+// Registers a fresh entity, straight through the repository
+async function newEntity(
+   user: string = owner,
+   provider: typeof NOTES | typeof TASKS = NOTES,
+): Promise<string> {
    const id = randomUUID();
-   await withRLS(owner, (tx) =>
+   await withRLS(user, (tx) =>
       registerEntity(tx, {
          id,
-         provider: 'sandbox-notes',
-         type: 'note',
-         displayName: 'A note',
-         actor: { kind: 'human', id: owner },
+         provider,
+         type: provider === NOTES ? 'note' : 'task',
+         displayName: provider === NOTES ? 'A note' : 'A task',
+         actor: { kind: 'human', id: user },
       }),
    );
    return id;
+}
+
+// A note citing a fresh task (a reference), made through POST as a client
+// makes it, for the signed-in user
+async function citeNewTask(user: string, noteId: string) {
+   const taskId = await newEntity(user, TASKS);
+   const relationshipId = randomUUID();
+   const response = await POST(
+      new Request('http://localhost/api/synergy/relationships', {
+         method: 'POST',
+         body: JSON.stringify({
+            id: relationshipId,
+            fromId: noteId,
+            toId: taskId,
+            type: 'cites',
+         }),
+      }),
+      NO_ROUTE_CONTEXT,
+   );
+   expect(response.status).toBe(201);
+   return { taskId, relationshipId };
+}
+
+// Saves a fresh entity's content once (its content_seq is still 0)
+function saveOnce(
+   id: string,
+   bump: 'revision' | 'version',
+   user: string = owner,
+) {
+   return withRLS(user, (tx) =>
+      saveEntityContent(tx, {
+         id,
+         baselineContentSeq: 0,
+         bump,
+         displayName: 'Saved',
+         actor: { kind: 'human', id: user },
+      }),
+   );
+}
+
+async function readRollUp(id: string) {
+   const response = await read(id);
+   expect(response.status).toBe(200);
+   return entityReadSchema.parse(await response.json()).rollUp;
 }
 
 beforeAll(async () => {
@@ -59,7 +133,17 @@ beforeAll(async () => {
       INSERT INTO auth.users (id, email)
       VALUES
          (${owner}, 'owner@example.com'),
+         (${revoked}, 'revoked@example.com'),
          (${stranger}, 'stranger@example.com')
+   `;
+
+   await testAdminDb`
+      INSERT INTO user_feature_entitlements (user_id, feature_key)
+      VALUES
+         (${owner}, ${NOTES}),
+         (${owner}, ${TASKS}),
+         (${revoked}, ${NOTES}),
+         (${revoked}, ${TASKS})
    `;
 });
 
@@ -75,7 +159,7 @@ describe('GET /api/synergy/entities/:id', () => {
 
       const response = await read(id);
       // The response keeps its own contract
-      const entity = entitySchema.parse(await response.json());
+      const entity = entityReadSchema.parse(await response.json());
 
       expect(response.status).toBe(200);
       expect(response.headers.get('ETag')).toBe(createEntityETag(entity));
@@ -85,6 +169,7 @@ describe('GET /api/synergy/entities/:id', () => {
          provider: 'sandbox-notes',
          type: 'note',
          contentSeq: 0,
+         rollUp: { relationshipIds: [] },
       });
    });
 
@@ -149,5 +234,109 @@ describe('GET /api/synergy/entities/:id', () => {
       const response = await read('not-a-uuid');
 
       expect(response.status).toBe(404);
+   });
+});
+
+describe('GET /api/synergy/entities/:id: the roll-up', () => {
+   it('needs no attention while every reference is fresh', async () => {
+      signInAs(owner);
+      const note = await newEntity();
+      await citeNewTask(owner, note);
+
+      const rollUp = await readRollUp(note);
+
+      expect(rollUp).toEqual({ relationshipIds: [] });
+   });
+
+   it('is standard once a cited task gets a revision', async () => {
+      signInAs(owner);
+      const note = await newEntity();
+      const { taskId, relationshipId } = await citeNewTask(owner, note);
+      await saveOnce(taskId, 'revision');
+
+      const rollUp = await readRollUp(note);
+
+      expect(rollUp).toEqual({
+         attention: 'standard',
+         relationshipIds: [relationshipId],
+      });
+   });
+
+   it.each([
+      ['gets a version', (id: string) => saveOnce(id, 'version')],
+      [
+         'is deprecated',
+         (id: string) =>
+            withRLS(owner, (tx) =>
+               setEntityStatus(tx, {
+                  id,
+                  status: 'deprecated',
+                  actor: { kind: 'human', id: owner },
+               }),
+            ),
+      ],
+      [
+         'is deleted',
+         // As postgres: deleting isn't a route yet (lesson 11)
+         (id: string) =>
+            testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${id}`,
+      ],
+   ])('is urgent once a cited task %s', async (_, moveTask) => {
+      signInAs(owner);
+      const note = await newEntity();
+      const { taskId, relationshipId } = await citeNewTask(owner, note);
+      await moveTask(taskId);
+
+      const rollUp = await readRollUp(note);
+
+      expect(rollUp).toEqual({
+         attention: 'urgent',
+         relationshipIds: [relationshipId],
+      });
+   });
+
+   it('takes urgent over standard and lists only the urgent references', async () => {
+      signInAs(owner);
+      const note = await newEntity();
+      const edited = await citeNewTask(owner, note);
+      const changed = await citeNewTask(owner, note);
+      await saveOnce(edited.taskId, 'revision');
+      await saveOnce(changed.taskId, 'version');
+
+      const rollUp = await readRollUp(note);
+
+      expect(rollUp).toEqual({
+         attention: 'urgent',
+         relationshipIds: [changed.relationshipId],
+      });
+   });
+
+   it('says nothing about a target the caller can no longer open', async () => {
+      signInAs(revoked);
+      const note = await newEntity(revoked);
+      const { taskId } = await citeNewTask(revoked, note);
+      await saveOnce(taskId, 'version', revoked);
+      await testAdminDb`DELETE FROM user_feature_entitlements WHERE user_id = ${revoked} AND feature_key = ${TASKS}`;
+
+      const rollUp = await readRollUp(note);
+
+      expect(rollUp).toEqual({ relationshipIds: [] });
+   });
+
+   it('gives a new ETag, and a 200 to the old one, when only the roll-up moves', async () => {
+      signInAs(owner);
+      const note = await newEntity();
+      const { taskId } = await citeNewTask(owner, note);
+      const etag = (await read(note)).headers.get('ETag') ?? '';
+      await saveOnce(taskId, 'version');
+
+      const response = await read(note, etag);
+      const entity = entityReadSchema.parse(await response.json());
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('ETag')).not.toBe(etag);
+      // The note itself did not move: only its roll-up did
+      expect(entity).toMatchObject({ version: 1, revision: 0, contentSeq: 0 });
+      expect(entity.rollUp.attention).toBe('urgent');
    });
 });

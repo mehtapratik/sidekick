@@ -18,9 +18,9 @@ export { createSynergyErrorResponse } from './api/error-response';
 export { SynergyError } from './repository/errors';
 export { identifyActor } from './api/actor';
 export { toEntity, type EntityRouteParams } from './api/entity';
-export { readEntity } from './api/read-entity';
+export { createReadEntityHandler } from './api/read-entity';
 export { type Actor } from './repository/actor';
-export { changeEntityStatus } from './api/change-entity-status';
+export { createChangeEntityStatusHandler } from './api/change-entity-status';
 export { listEntityVersions } from './api/list-versions';
 export { listRelationshipTypesHandler } from './api/list-relationship-types';
 export {

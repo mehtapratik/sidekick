@@ -644,3 +644,43 @@ export async function listRelationships(
       .orderBy(desc(createdAtMillisecs), desc(relationships.id))
       .limit(limit);
 }
+
+/** A live outgoing reference with its target's index row */
+export interface OutgoingReferenceRow {
+   relationship: RelationshipRow;
+   /** The target's index row; it may be a tombstone */
+   target: EntityIndexRow;
+}
+
+/**
+ * Every live reference from an entity, each with its target's index row, in
+ * one statement on `relationships_from_id_idx`. Associations are left out:
+ * only a reference can be stale. A deleted target still comes back (its
+ * tombstone), because a deleted target calls for attention. Oldest first.
+ * RLS limits all three tables to the user's own rows.
+ */
+export async function listOutgoingReferences(
+   tx: RlsTx,
+   entityId: string,
+): Promise<OutgoingReferenceRow[]> {
+   return (
+      tx
+         .select({ relationship: relationships, target: entityIndex })
+         .from(relationships)
+         .innerJoin(entityIndex, eq(entityIndex.id, relationships.toId))
+         .innerJoin(
+            relationshipTypes,
+            eq(relationshipTypes.sourceKey, relationships.type),
+         )
+         .where(
+            and(
+               eq(relationships.fromId, entityId),
+               isNull(relationships.deletedAt),
+               eq(relationshipTypes.kind, 'reference'),
+            ),
+         )
+         // A stable order keeps the roll-up's ids, and so the ETag, the same
+         // from one read to the next
+         .orderBy(relationships.createdAt, relationships.id)
+   );
+}

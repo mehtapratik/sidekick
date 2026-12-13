@@ -9,24 +9,34 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { setEntityStatusRequestSchema } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
+import type { LinkableTypes } from '../registration/linkable-type';
 import { setEntityStatus } from '../repository/entities';
 import { identifyActor } from './actor';
 import {
    createEntityETag,
    createEntityHeaders,
-   toEntity,
    type EntityRouteParams,
 } from './entity';
 import { createSynergyErrorResponse } from './error-response';
+import { readEntityWithRollUp } from './read-entity';
 
 /**
  * `PATCH /api/synergy/entities/:id/status` with `{ "status": "deprecated" }`
- * or `"active"`: answers the entity after the change, with its new ETag.
- * Another user's id, a deleted entity and an id that never existed all
+ * or `"active"`: answers the entity after the change, as
+ * `GET /api/synergy/entities/:id` would (roll-up included), with the same new
+ * ETag. Another user's id, a deleted entity and an id that never existed all
  * answer 404 (D209).
  */
-export const changeEntityStatus: ApiHandler<EntityRouteParams> =
-   async function changeEntityStatus({ tx, req, params, caller }) {
+export function createChangeEntityStatusHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler<EntityRouteParams> {
+   return async function changeEntityStatus({
+      tx,
+      req,
+      params,
+      caller,
+      readEnabledFeatures,
+   }) {
       const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
@@ -46,7 +56,12 @@ export const changeEntityStatus: ApiHandler<EntityRouteParams> =
             status: parsed.data.status,
             actor: identifyActor(caller),
          });
-         const entity = toEntity(row);
+         const entity = await readEntityWithRollUp(
+            tx,
+            row,
+            linkableTypes,
+            await readEnabledFeatures(),
+         );
 
          return Response.json(entity, {
             headers: createEntityHeaders(createEntityETag(entity)),
@@ -55,3 +70,4 @@ export const changeEntityStatus: ApiHandler<EntityRouteParams> =
          return createSynergyErrorResponse(error);
       }
    };
+}

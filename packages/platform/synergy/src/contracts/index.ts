@@ -16,6 +16,8 @@ export {
    type ExplicitEntityStatus,
    setEntityStatusRequestSchema,
    type SetEntityStatusRequest,
+   entityReadSchema,
+   type EntityRead,
 } from './entity';
 export {
    versionSchema,
