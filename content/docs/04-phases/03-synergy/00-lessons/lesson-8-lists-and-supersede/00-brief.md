@@ -59,13 +59,21 @@ Lesson 7 ([[04-phases/03-synergy/00-lessons/lesson-7-staleness/01-walkthrough|wa
 Pratik agreed these in the planning session (2026-12-13). Where they differ from the Steps above, they win.
 
 1. **No `/links` routes** ([[D277]]: one noun, relationship). `POST /relationships` takes a `role`. With no role, or `solo`, the body is the same as today. `list` takes `{ id, fromId, type, label?, members: [{ id, toId }] }` with one member or more. `member` takes `{ id, parentId, toId, after? }`, and its `from` and `type` come from the list, not from the client. A new `GET /relationships/:id` returns one relationship; for a list, it also returns the live members in position order. Tests need it to prove order, and 3b needs it.
-2. **Position keys come from the `fractional-indexing` package** (v4, CC0, no dependencies), wrapped in our own `createPositionBetween` with unit tests. A hand-written lexorank usually breaks at the edges. *Pratik confirms this after the segment 1 concept lesson.*
-3. **`position text COLLATE "C"`.** The default collation sorts like a dictionary (`a` < `B`), but the keys sort in byte order (`B` < `a`), so `ORDER BY position` could come back in the wrong order with no error. *Pratik confirms this after the segment 1 concept lesson.*
+2. **Position keys come from the `fractional-indexing` package** (v4, CC0, no dependencies), wrapped in our own `createPositionBetween` with unit tests. A hand-written lexorank usually breaks at the edges. Pratik confirmed it on 2026-12-13.
+3. **`position text COLLATE "C"`.** The default collation sorts like a dictionary (`a` < `B`), but the keys sort in byte order (`B` < `a`), so `ORDER BY position` could come back in the wrong order with no error. Pratik confirmed it on 2026-12-13.
 4. **A move is `PATCH /relationships/:id { after: memberId | null }`.** `null` puts the member first. The server makes the key; the client never makes one. A member that is already in that place answers 200 and writes nothing. The event is `relationship.updated` with `fields: ['position']`: no new event kind. Requirement: [[D91]] (reorder the members of a list link).
 5. **The list row has no target.** `to_id`, `to_version` and `to_revision` may be null, and one CHECK says that a list row has none of the three and a solo or a member has all three. The contract gets `role`, `parentId?` and `position?`; `toId`, `toVersion` and `toRevision` become optional. The composite FK uses NO ACTION, so the database refuses a type change on a member. A type change on a list answers 422 `validation_failed` and goes to the backlog.
 6. **Delete.** Deleting a list tombstones the list row and its live members under one `deletion_batch_id`. Deleting a member writes one row. A list with no members stays.
 7. **Supersede uses `POST /relationships` with `type: 'superseded-by'` and `confirm: true`,** as the API table says, solo only. 409 `confirmation_required` carries `referencedBy`: the number of distinct entities with a live reference (not an association) to the old entity. The server asks only while the old entity is not `superseded` yet. The response is the relationship (201), not the entity body; the client reads `GET /entities/:id` again. This replaces the lesson 7 Handover's note that the supersede route answers `readEntityWithRollUp`.
 8. **Status is `superseded` only while a live `superseded-by` link leaves the entity.** A retype to or from `superseded-by` answers 422 `validation_failed`. A status `PATCH` on a superseded entity answers 409 with a new code `entity_superseded`. Removing the last link sets `active`, also when the entity was `deprecated` before ([[D206]] as written); the close-out adds a backlog item for this.
+
+**Pratik's questions in planning** (for the close-out notes):
+
+- Does a member store its list's id in `from_id`? No: `from_id` is the source entity, as on the list row; the list's id goes in `parent_id`.
+- Why not store the list row's id in `to_id` and drop `parent_id`? The member would lose its target, `to_id`'s FK to `entity_index` would have to go, and every query that reads `to_id` as "the target entity" would need a `role` filter. The copied `from_id` and `type` are on purpose: each member is a complete edge, and the composite FK keeps the copies equal.
+- Must every member of a `cites` list be `cites`? Yes, and the composite FK enforces it with no code.
+- Why move members? [[D91]] (reorder the members of a list link); the order is the list's meaning.
+- Why not numbers like 0.5, 0.25? A float keeps about 52 binary digits, so about 50 inserts at one place make a midpoint equal a neighbour. String keys grow by one character instead (`a0V` and `a0W` give `a0VV`). Postgres `numeric` would work but moves the midpoint math into SQL; the library is less work.
 
 ## Segments
 
@@ -94,7 +102,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Read first:** `packages/platform/synergy/src/db/schema/relationships.ts`, `src/db/migrations/0014_relationships.sql`, `src/contracts/relationship.ts`, `src/api/relationship.ts` (`toRelationship`), and one integration test that runs SQL directly (`tests/integration/staleness.test.ts` sets a status in SQL).
 
-**Concept lesson first (before Decide first):** Pratik asked to learn these before agreeing to decisions 2 and 3.
+**Concept lesson first (before Decide first):** Pratik agreed to decisions 2 and 3 in planning; show them in practice before the migration.
 
 1. Fractional keys: why integer positions renumber every row after an insert, and how a key between two keys writes one row. Show `generateKeyBetween('a0', 'a1')` and the keys before the first and after the last.
 2. Collation: run `SELECT x FROM (VALUES ('a'), ('B')) v(x) ORDER BY x;` with the default collation and again with `COLLATE "C"` in the Supabase SQL editor (or `psql` on the dev database), and compare the order.
@@ -102,7 +110,6 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Decide first:**
 
-- **Decisions 2 and 3.** Recommended as written above. Record Pratik's answer in the Handover.
 - **The FK target.** A composite FK needs a unique constraint on the columns it points at. Recommended: `UNIQUE (id, from_id, type, role)`, named `relationships_list_key`. It is wider than the primary key, so it can never refuse a row the primary key accepts.
 - **`parent_role`.** Recommended: a real column, `text`, with a CHECK `parent_role IS NULL OR parent_role = 'list'`, and a CHECK that `parent_id` and `parent_role` are both null or both set. A generated column can't be part of an FK that Drizzle generates cleanly; verify this before choosing it.
 
