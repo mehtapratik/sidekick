@@ -17,7 +17,7 @@ It is also a learning project, built in public one lesson at a time. The docs, p
 | 1.1 Front Door: database-level RLS and soft delete                   | ✅ Complete                       |
 | Pre-2 Front Door: hardening                                          | ✅ Complete                       |
 | 2 Gatekeeper: API guard, feature registry, entitlements              | ✅ Complete                       |
-| 3 Synergy: links between entities, plus one repo and the site rework | In progress (lessons 0 to 6 done) |
+| 3 Synergy: links between entities, plus one repo and the site rework | In progress (lessons 0 to 7 done) |
 | 4 to 12: Taxila, Zinsser, Alter Ego, War Room, Pocket, Terminal, …   | Planned                           |
 
 What exists today:
