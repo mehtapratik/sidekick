@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-7-staleness
 title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
-updated: 2026-12-12
+updated: 2026-12-13
 kind: plan
 version: 1.7.0
 tags:
@@ -291,7 +291,43 @@ Segment 3 ran 2026-12-11 to 2026-12-12 on `feat/synergy/staleness` (Pratik commi
 
 **Handover:**
 
-_(empty, filled in by segment 4)_
+Segment 4 ran 2026-12-12 to 2026-12-13, commit `13647e6` on `feat/synergy/staleness` (pushed).
+
+**Built:**
+
+- `src/repository/relationships.ts`: `listOutgoingReferences(tx, entityId)` returns `OutgoingReferenceRow[]` (`{ relationship, target }`): live relationships from the entity, inner join `relationship_types` with `kind = 'reference'`, inner join the target's index row (tombstones included), `ORDER BY created_at, id`. `EXPLAIN` on the test database (with `enable_seqscan = off`, because the tables are nearly empty): an index scan on `relationships_from_id_idx` (filter `deleted_at IS NULL`), then `entity_index_pkey` and `relationship_types_pkey` (filter `kind = 'reference'`) in nested loops, then a sort.
+- `src/contracts/entity.ts`: `entityReadSchema = entitySchema.extend({ rollUp: relationshipRollUpSchema })` and `EntityRead`, exported from `src/contracts/index.ts`.
+- `src/api/relationship.ts`: `toRollUpItem(row, linkableTypes, enabledFeatures)` returns `RelationshipRollUpItem`: `decideRelationshipState(target)`, then `decideRelationshipStaleness` (kind `reference`).
+- `src/api/read-entity.ts`: `readEntityWithRollUp(tx, row, linkableTypes, enabledFeatures)` returns `EntityRead` (the query, `toRollUpItem`, `decideRollUp`); `createReadEntityHandler(linkableTypes)` replaces `readEntity` and hashes the whole body, roll-up included, before the `If-None-Match` check.
+- `src/api/change-entity-status.ts`: `createChangeEntityStatusHandler(linkableTypes)` replaces `changeEntityStatus` and answers `readEntityWithRollUp` after the write, so its ETag is the one the next GET gives.
+- `src/server.ts` exports both factories; routes `apps/app/.../entities/[id]/route.ts` and `.../[id]/status/route.ts` pass `LINKABLE_TYPES`.
+- `tests/integration/read-entities.test.ts`: linkable types, entitlements, references made through the real POST, and a roll-up describe with 8 tests: no attention while fresh; standard after a revision; urgent after a version, deprecated or deleted (`it.each`); urgent over standard lists only the urgent id; a locked target adds nothing; the ETag changes (200 to the old one) when only the roll-up moves, with the note's own counters at 1/0/0. The first test now parses with `entityReadSchema`. A planted bug (dropping deleted targets in the query) fails only the deleted test.
+- `tests/integration/entity-status.test.ts`: both handlers built with an empty `LinkableTypes` (its notes have no references) and parsed with `entityReadSchema`.
+- Verify: `pnpm test:integration`: core 41, synergy 108 (100 + 8), sandbox-notes 11, sandbox-tasks 11; synergy unit 57; `pnpm turbo typecheck lint test build --force` 35/35; `prettier:check` clean.
+
+**Departures from the plan (segment 5 and the close-out must use these):**
+
+- **The status `PATCH` answers the same body as `GET`, roll-up included** (agreed with Pratik). Found when the existing D271 test ("the PATCH answer carries the same new ETag a GET gives") failed: an ETag names one representation of a resource, so both routes must agree. Removing the ETag from the PATCH would break D271, and a different ETag would give the client a validator that never matches. Cost: one indexed query per status change. This added a step, and `changeEntityStatus` is now `createChangeEntityStatusHandler`. Close-out updates the brief's decision 5 ("rides only on the `GET` response") and the Synergy overview's API section.
+- **`ORDER BY created_at, id`** in `listOutgoingReferences`: the ids are hashed into the ETag, and without a stable order an `UPDATE` (which writes a new row version elsewhere on disk) could flip `[L1, L2]` to `[L2, L1]` and give a 200 where a 304 was correct. `created_at` does not change on an edit; `id` breaks ties.
+- **The roll-up ids hold only the strongest level** (segment 1's rule); this segment's step 4 in the plan said "both ids are listed".
+- **The mapping is `toRollUpItem` in `api/relationship.ts`** beside `toRelationshipListItem`, and the body is built by `readEntityWithRollUp`, shared by both handlers.
+- **Four steps:** the query; the read route (contract, mapper, handler, export, route, two test imports); the status route; the tests.
+
+**Pratik's questions:**
+
+- Does the roll-up hide edited references while an urgent one exists? Yes in the roll-up; the relationships list still shows each reference's marks, and once the urgent one is confirmed the next read rolls up to standard with the others.
+- Why a roll-up when the list has the marks? The list is paged (20) and loaded only when the links panel opens; the title dot needs one answer on every read; a client-side copy of the rule would drift and every client (AI agent, MCP) would need one.
+- How does a user resolve stale links? One at a time with `PATCH .../snapshot`: "still holds" is a judgement per link, and a confirm-all would clear an urgent dot unread. A batch route is possible later; nothing asks for it.
+- Show dots on each link too? Already the design: the list carries marks (segment 2); inline mentions get theirs from 3b's render data, after lesson 9's `mentioned` flag.
+- Reuse `createListRelationshipsHandler` for the query? No: it is an HTTP handler, and `listRelationships` is paged and returns associations.
+- Why no `listIncomingReferences`? Being cited does not make a target stale, and only the source's author acts; counting incoming references is lesson 11's delete block, a different question.
+
+**Open:**
+
+- **Roll-up shape for the 3b UI:** a client with only the entity read cannot highlight the standard references while an urgent one exists. If the UI needs it, the shape becomes ids per level (`{ attention, urgent: [...], standard: [...] }`), not one list of every id. Revisit when a screen consumes the roll-up.
+- **Test helper candidate:** `LINKABLE_TYPES` is now copied into six integration test files; move it to `tests/helpers.ts` (its own small refactor).
+- Segment 5's backlog item (the attention rule in SQL if the roll-up gets slow) stands; the roll-up now also runs on every status change.
+- Close-out: the walkthrough shows the `EXPLAIN` plan in plain words and the ETag-order story; the API docs note that a status change answers the read representation.
 
 ### Segment 5: The scenario tests and the exit check
 
