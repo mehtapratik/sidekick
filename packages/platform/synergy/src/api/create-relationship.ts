@@ -7,7 +7,7 @@ import {
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { createRelationshipRequestSchema } from '../contracts/relationship';
+import { createSoloRelationshipRequestSchema } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { SynergyError } from '../repository/errors';
 import {
@@ -50,7 +50,7 @@ export function createCreateRelationshipHandler(
       // create typed request object
       const parsedReq = await parseRequestBody(
          req,
-         createRelationshipRequestSchema,
+         createSoloRelationshipRequestSchema,
       );
       if (!parsedReq.ok) {
          return parsedReq.response;

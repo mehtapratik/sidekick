@@ -23,21 +23,63 @@ export type RelationshipDirection = (typeof RELATIONSHIP_DIRECTIONS)[number];
 /** The longest label a relationship may carry: free text, but not a document */
 export const RELATIONSHIP_LABEL_MAX_LENGTH = 500;
 
-/** The body of `POST /api/synergy/relationships` */
-export const createRelationshipRequestSchema = z.object({
+const relationshipLabelSchema = z
+   .string()
+   .min(1)
+   .max(RELATIONSHIP_LABEL_MAX_LENGTH);
+
+/** The body of `POST /api/synergy/relationships` for a solo relationship */
+export const createSoloRelationshipRequestSchema = z.object({
+   // A body without `role` is a solo relationship, as before lists existed
+   role: z.literal('solo').default('solo'),
    // Client-generated, so a retry names the same relationship
    id: z.uuid(),
    fromId: z.uuid(),
    toId: z.uuid(),
    // A relationship type's source key. Left out, the relationship is 'untyped'.
    type: z.string().min(1).optional(),
-   label: z.string().min(1).max(RELATIONSHIP_LABEL_MAX_LENGTH).optional(),
+   label: relationshipLabelSchema.optional(),
+   // Only for `superseded-by`: the client has shown the warning to the user
+   confirm: z.boolean().optional(),
+});
+
+/**
+ * The body of `POST /api/synergy/relationships` for a list: the list and its
+ * first members in order. Every member gets the list's `fromId` and `type`.
+ */
+export const createListRelationshipRequestSchema = z.object({
+   role: z.literal('list'),
+   id: z.uuid(),
+   fromId: z.uuid(),
+   type: z.string().min(1),
+   label: relationshipLabelSchema.optional(),
+   members: z.array(z.object({ id: z.uuid(), toId: z.uuid() })).min(1),
+});
+
+/**
+ * The body of `POST /api/synergy/relationships` for one more member of a list.
+ * Its `fromId` and `type` come from the list, never from the client.
+ */
+export const createMemberRelationshipRequestSchema = z.object({
+   role: z.literal('member'),
+   id: z.uuid(),
+   parentId: z.uuid(),
+   toId: z.uuid(),
+   // Left out: last in the list. `null`: first. A member's id: right after it.
+   after: z.uuid().nullable().optional(),
 });
 
 /** The body of `POST /api/synergy/relationships` */
-export interface CreateRelationshipRequest extends z.infer<
+export const createRelationshipRequestSchema = z.discriminatedUnion('role', [
+   createSoloRelationshipRequestSchema,
+   createListRelationshipRequestSchema,
+   createMemberRelationshipRequestSchema,
+]);
+
+/** The body of `POST /api/synergy/relationships` */
+export type CreateRelationshipRequest = z.infer<
    typeof createRelationshipRequestSchema
-> {}
+>;
 
 /**
  * The body of `PATCH /api/synergy/relationships/:id`: the end state of the fields the
@@ -46,10 +88,12 @@ export interface CreateRelationshipRequest extends z.infer<
  */
 export const updateRelationshipRequestSchema = z
    .object({
-      label: z.string().min(1).max(RELATIONSHIP_LABEL_MAX_LENGTH).nullable(),
+      label: relationshipLabelSchema.nullable(),
       // A relationship type's source key
       type: z.string().min(1),
       attached: z.boolean(),
+      // Move a member of a list: right after this member, or `null` for first
+      after: z.uuid().nullable(),
    })
    .partial()
    // No message: the issue's key is `common.validation.custom` (D252)
@@ -98,6 +142,20 @@ export const relationshipSchema = z.object({
 
 /** A relationship as Synergy's API returns it */
 export interface Relationship extends z.infer<typeof relationshipSchema> {}
+
+/**
+ * The body of `GET /api/synergy/relationships/:id`: the relationship and, for
+ * a list, its live members in position order. `members` is left out for a solo
+ * or a member.
+ */
+export const relationshipWithMembersSchema = relationshipSchema.extend({
+   members: z.array(relationshipSchema).optional(),
+});
+
+/** A relationship, and for a list its members in order */
+export interface RelationshipWithMembers extends z.infer<
+   typeof relationshipWithMembersSchema
+> {}
 
 /**
  * The related entity of a listed relationship: the one that is not the entity
