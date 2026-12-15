@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-12-13
+updated: 2026-12-14
 kind: plan
 version: 1.2.0
 tags:
@@ -133,9 +133,32 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: synergy grows by the new schema tests; the rest unchanged.
 - The standard Verify above.
 
-**Handover:**
+**Handover (segment 1, 2026-12-14):**
 
-_(empty)_
+- **Built.**
+   - Migration `0019_nice_shadowcat` and `db/schema/relationships.ts`: `role` is `solo`, `list` or `member` (`RELATIONSHIP_ROLES` in `contracts/relationship.ts`); `to_id`, `to_version`, `to_revision` are nullable; `parent_id`; `parent_role` (generated, see below); `position` (`bytewiseText`, a `customType` in `db/schema/columns.ts` that writes `text COLLATE "C"`).
+   - Constraints: `relationships_list_key` UNIQUE `(id, from_id, type, role)`; `relationships_parent_fk` `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)`, NO ACTION; `relationships_target_check` (`num_nulls` of the three target columns is 3 for a list and 0 for the rest); `relationships_member_check` (`num_nulls` of `position`, `parent_id`, `parent_role` is 0 for a member and 3 for the rest); `relationships_role_check` widened; unique index `relationships_parent_position_idx` on `(parent_id, position)` where `deleted_at IS NULL`. `relationships_snapshot_check` is unchanged (a NULL comparison passes a CHECK).
+   - Type fallout: `TargetedRelationshipRow`, `hasTarget` (exported) and `requireTarget` and `toRelationshipEnds` (private) in `repository/relationships.ts`; `RelationshipEnds` is exported from `repository/outbox.ts` with an optional `toId`, and `relationship-update-plan.ts` uses it; `relationshipSchema` has `role`, optional `parentId`, `position`, `toId`, `toVersion`, `toRevision`; `toRelationship` fills them. Both list queries (`listRelationships`, `listOutgoingReferences`) return `TargetedRelationshipRow` through `requireTarget`.
+   - Test `tests/integration/relationship-list-schema.test.ts` (seven tests, each asserting the constraint name through `cause.constraint_name`). Mutation-checked: without `COLLATE "C"` the order test fails; with `type` taken out of the FK, the "another type" and "type change" tests fail. The file is named `relationship-list-schema` (singular), not `relationship-lists-schema` as the step said.
+- **Departures from the plan.**
+   - `parent_role` is a **generated** column (`CASE WHEN parent_id IS NULL THEN NULL ELSE 'list' END`, stored), not a real column with CHECKs. The brief said Drizzle can't generate an FK on a generated column cleanly; it does, and Postgres accepts it. So there is no `parent_role` CHECK and no "both null or both set" CHECK for it.
+   - **drizzle-kit writes the FK before the UNIQUE it needs**, and the migration fails (`there is no unique constraint matching given keys`). One line was moved by hand in the unapplied `0019` (the `relationships_list_key` statement above `relationships_parent_fk`). The same trap waits for any later migration that adds an FK to a new unique key in one go. `relationships_target_check` keeps two trailing spaces in the schema file because the snapshot stores the exact text; do not clean them up.
+   - The unique index is `(parent_id, position)`, in that order, for "the members of list X, in order".
+   - Every relationship in an API response now carries `role` (`"solo"` for all existing rows): the one visible change for solo rows.
+   - The `relationship.snapshot_moved` event takes its "to" counters from `requested`, because the updated row's counters are nullable now.
+- **Pratik's questions and the answers.**
+   - The composite FK points at the same table (a self-reference). The UNIQUE on `(id, from_id, type, role)` exists because Postgres only lets an FK point at columns that are unique together; it can never refuse a row the primary key accepts.
+   - `M3` with a member as parent and `parent_role = 'member'`: with a real column the FK would accept it (the member row matches) and only a CHECK refuses it; a generated column cannot be written at all. That is why the generated column was chosen.
+   - A separate table for members: rejected. It does not remove the "parent must be a list" problem, and every reader of edges (cycle check, roll-up, staleness, backlinks) would need a `UNION`.
+   - Lists as a `relationship_groups` table (a list is a logical grouping, not a relationship; `relationships` would have only solos and members with a `group_id`): a valid design, rejected for now. A mention points at the list (D65), so the group would need `attached`, `mentioned` and the anchor columns, and lesson 9's mention reconciliation would branch on two tables; it also reverses D65, D277 and decisions 1, 4, 5 and 6. Revisit when more than one or two queries need a list-specific branch, or when a group must exist with no mention. **Write it into the lesson 8 notes as the named alternative.**
+   - Why `type` is NOT NULL: a composite FK is skipped when any of its columns is null (MATCH SIMPLE). Shown with temp tables in the concept lesson.
+- **Open for the next segments.**
+   - `requireAllowedChange` calls `requireTarget`, so a `PATCH` on a **list** row that is not a pure removal throws a plain `Error` (500) until segment 4 decides what a list update checks. A snapshot `PATCH` on a list is a permanent 422 `not_a_reference`. `deleteRelationship` tombstones only the row it is given (segment 4 adds the members).
+   - Segment 3 must prove that the inner joins in `listRelationships` and `listOutgoingReferences` leave the list row out and keep the members, and check the replay comparison in `api/create-relationship.ts` (it compares `existing.toId === toId`; `toId` can be null now).
+   - A list row is inserted with `attached: true` because `relationships_live_check` needs `attached` or `mentioned`.
+   - Backlog at close-out: retyping a list (decision 5); the status a removed supersede returns to (decision 8).
+- **Counts.** Integration: core 41, synergy 123 (116 + 7), sandbox-notes 11, sandbox-tasks 11. `--output-logs=errors-only` hides the pass counts; to see them: `pnpm test:integration --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "`. The standard Verify passes (35 of 35 tasks, Prettier clean). Dev is migrated through Synergy `0019`.
+- **Segment 2 facts.** `fractional-indexing` v4 gives `a0` for an empty list, `a1` after `a0`, `Zz` before `a0`, `a0V` between `a0` and `a1`, and 50 inserts at one place reach `a000000000G` (11 characters). `Zz` sorts first only under byte order, which is why the column is `COLLATE "C"`. `src/repository/positions.ts` does not exist yet.
 
 ### Segment 2: The position helper and the list contracts
 
