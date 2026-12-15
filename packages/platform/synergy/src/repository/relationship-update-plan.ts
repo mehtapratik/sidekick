@@ -1,6 +1,6 @@
 import type { UpdateRelationshipRequest } from '../contracts/relationship';
 import type { Actor } from './actor';
-import type { OutboxEvent } from './outbox';
+import type { OutboxEvent, RelationshipEnds } from './outbox';
 import type { RelationshipRow } from './relationships';
 
 const UPDATABLE_FIELDS = ['label', 'type'] as const;
@@ -57,7 +57,7 @@ export interface RelationshipEventSubject {
    /** Who made the change */
    actor: Actor;
    /** The two entities the relationship joins */
-   ends: { fromId: string; toId: string };
+   ends: RelationshipEnds;
 }
 
 /**

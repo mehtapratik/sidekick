@@ -7,6 +7,13 @@ import {
 } from './relationship-marks';
 import { RELATIONSHIP_STATES } from './relationship-state';
 
+/** What role the relationship entry represents: solo relationship, list,
+ * or a member of a list */
+export const RELATIONSHIP_ROLES = ['solo', 'list', 'member'] as const;
+
+/** Role of the relationship entry: solo, list or member */
+export type RelationshipRole = (typeof RELATIONSHIP_ROLES)[number];
+
 /** Which end of an entity's relationships a list reads: it points `out` or is pointed at `in` */
 export const RELATIONSHIP_DIRECTIONS = ['out', 'in'] as const;
 
@@ -69,15 +76,20 @@ export interface MoveRelationshipSnapshotRequest extends z.infer<
  */
 export const relationshipSchema = z.object({
    id: z.uuid(),
+   role: z.enum(RELATIONSHIP_ROLES),
    fromId: z.uuid(),
-   toId: z.uuid(),
+   // Left out for a list: it has no target
+   toId: z.uuid().optional(),
+   // The list a member belongs to, and its place in that list
+   parentId: z.uuid().optional(),
+   position: z.string().optional(),
    // A relationship type's source key: 'untyped', 'violates'
    type: z.string(),
    label: z.string().optional(),
    // The target's version and revision when the relationship was made or last
-   // confirmed
-   toVersion: z.int(),
-   toRevision: z.int(),
+   // confirmed. Left out for a list.
+   toVersion: z.int().optional(),
+   toRevision: z.int().optional(),
    attached: z.boolean(),
    mentioned: z.boolean(),
    createdAt: z.iso.datetime(),

@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import {
    check,
+   customType,
    text,
    uuid,
    type AnyPgColumn,
@@ -58,3 +59,11 @@ export function createProvenanceChecks(
       ),
    ];
 }
+
+/**
+ * Text that sorts by bytes, not by the database's dictionary order. Position
+ * keys need it: 'Zz' must sort before 'a0', and the default collation puts it last.
+ */
+export const bytewiseText = customType<{ data: string }>({
+   dataType: () => 'text COLLATE "C"',
+});

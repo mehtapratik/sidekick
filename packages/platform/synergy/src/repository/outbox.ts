@@ -8,9 +8,9 @@ import { currentUserId, toActorColumns, type Actor } from './actor';
 type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];
 
 /** The two entities a relationship joins, so a reader needn't look the relationship up */
-interface RelationshipEnds {
+export interface RelationshipEnds {
    fromId: string;
-   toId: string;
+   toId?: string;
 }
 
 /** A reference's snapshot of its target's counters */

@@ -20,7 +20,7 @@ import { currentUserId, toActorColumns, type Actor } from './actor';
 import { wouldCloseCycle } from './cycle-check';
 import { getEntity, type EntityIndexRow } from './entities';
 import { SynergyError } from './errors';
-import { recordEvent, recordEvents } from './outbox';
+import { recordEvent, recordEvents, type RelationshipEnds } from './outbox';
 import { decideSnapshotMove } from './relationship-snapshot-plan';
 import {
    getRelationshipType,
@@ -36,6 +36,40 @@ import {
 export interface RelationshipRow extends InferSelectModel<
    typeof relationships
 > {}
+
+/** A row that has a target: a solo or a member. A list row has none. */
+export interface TargetedRelationshipRow extends RelationshipRow {
+   toId: string;
+   toVersion: number;
+   toRevision: number;
+}
+
+/**
+ * Tells whether a row has a target. `relationships_target_check` keeps the
+ * three target columns null together, so testing one covers all three.
+ */
+export function hasTarget(
+   row: RelationshipRow,
+): row is TargetedRelationshipRow {
+   return row.toId !== null;
+}
+
+/**
+ * Narrows a row to one with a target, for a caller that knows it has one (a
+ * query that joined on `to_id`). A row without one is a bug in the caller.
+ */
+function requireTarget(row: RelationshipRow): TargetedRelationshipRow {
+   if (!hasTarget(row)) {
+      throw new Error(`Relationship ${row.id} is a list and has no target`);
+   }
+
+   return row;
+}
+
+/** The entities a row joins, for an outbox payload */
+function toRelationshipEnds(row: RelationshipRow): RelationshipEnds {
+   return { fromId: row.fromId, toId: row.toId ?? undefined };
+}
 
 /**
  * Reads one relationship by id, live or tombstone, or `undefined` if the user has
@@ -212,8 +246,7 @@ export const createRelationship = withUserLock(
          actor,
          kind: 'relationship.created',
          payload: {
-            fromId: createdRow.fromId,
-            toId: createdRow.toId,
+            ...toRelationshipEnds(createdRow),
             type: createdRow.type,
          },
       });
@@ -266,14 +299,16 @@ async function requireAllowedChange(
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<AllowedChange> {
+   // Lists can't change until lesson 8's move and delete segment
+   const { fromId, toId } = requireTarget(current);
    const typeChanges = plan.changedFields.includes('type');
    const newType = typeChanges
       ? await requireActiveRelationshipType(tx, plan.next.type)
       : undefined;
    const { target } = await requireLiveEnds(
       tx,
-      current.fromId,
-      current.toId,
+      fromId,
+      toId,
       linkableTypes,
       enabledFeatures,
    );
@@ -281,8 +316,8 @@ async function requireAllowedChange(
    const closesCycle =
       newType?.kind === 'reference' &&
       (await wouldCloseCycle(tx, {
-         fromId: current.fromId,
-         toId: current.toId,
+         fromId,
+         toId,
       }));
    if (closesCycle) {
       throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
@@ -411,7 +446,7 @@ export const updateRelationship = withUserLock(
          createRelationshipUpdateEvents(plan, {
             subjectId: relationshipId,
             actor,
-            ends: { fromId: updated.fromId, toId: updated.toId },
+            ends: toRelationshipEnds(updated),
          }),
       );
 
@@ -460,7 +495,8 @@ export const moveRelationshipSnapshot = withUserLock(
 
       const current = await requireLiveRelationship(tx, relationshipId);
       const type = await getRelationshipType(tx, current.type);
-      if (type?.kind !== 'reference') {
+      // A list has no target to compare against, so no snapshot
+      if (type?.kind !== 'reference' || !hasTarget(current)) {
          throw new SynergyError(SYNERGY_ERROR_CODE.NOT_A_REFERENCE);
       }
 
@@ -499,10 +535,12 @@ export const moveRelationshipSnapshot = withUserLock(
          kind: 'relationship.snapshot_moved',
          actor,
          payload: {
-            fromId: moved.fromId,
-            toId: moved.toId,
+            ...toRelationshipEnds(moved),
             from: { version: current.toVersion, revision: current.toRevision },
-            to: { version: moved.toVersion, revision: moved.toRevision },
+            to: {
+               version: requested.toVersion,
+               revision: requested.toRevision,
+            },
          },
       });
 
@@ -559,7 +597,7 @@ export const deleteRelationship = withUserLock(
          subjectId: relationshipId,
          kind: 'relationship.deleted',
          actor,
-         payload: { fromId: deleted.fromId, toId: deleted.toId },
+         payload: toRelationshipEnds(deleted),
       });
 
       return deleted;
@@ -595,7 +633,7 @@ export interface ListRelationshipsOptions {
 
 /** A listed relationship with the entity it relates to */
 export interface RelationshipListRow {
-   relationship: RelationshipRow;
+   relationship: TargetedRelationshipRow;
    /** The end that is not the listed entity; its row may be a tombstone */
    relatedEntity: EntityIndexRow;
    /** The kind of the relationship's type: only a reference can be stale */
@@ -619,7 +657,7 @@ export async function listRelationships(
          ? [relationships.fromId, relationships.toId]
          : [relationships.toId, relationships.fromId];
 
-   return tx
+   const rows = await tx
       .select({
          relationship: relationships,
          relatedEntity: entityIndex,
@@ -643,11 +681,17 @@ export async function listRelationships(
       )
       .orderBy(desc(createdAtMillisecs), desc(relationships.id))
       .limit(limit);
+
+   // The join on to_id left lists out
+   return rows.map((row) => ({
+      ...row,
+      relationship: requireTarget(row.relationship),
+   }));
 }
 
 /** A live outgoing reference with its target's index row */
 export interface OutgoingReferenceRow {
-   relationship: RelationshipRow;
+   relationship: TargetedRelationshipRow;
    /** The target's index row; it may be a tombstone */
    target: EntityIndexRow;
 }
@@ -663,24 +707,28 @@ export async function listOutgoingReferences(
    tx: RlsTx,
    entityId: string,
 ): Promise<OutgoingReferenceRow[]> {
-   return (
-      tx
-         .select({ relationship: relationships, target: entityIndex })
-         .from(relationships)
-         .innerJoin(entityIndex, eq(entityIndex.id, relationships.toId))
-         .innerJoin(
-            relationshipTypes,
-            eq(relationshipTypes.sourceKey, relationships.type),
-         )
-         .where(
-            and(
-               eq(relationships.fromId, entityId),
-               isNull(relationships.deletedAt),
-               eq(relationshipTypes.kind, 'reference'),
-            ),
-         )
-         // A stable order keeps the roll-up's ids, and so the ETag, the same
-         // from one read to the next
-         .orderBy(relationships.createdAt, relationships.id)
-   );
+   const rows = await tx
+      .select({ relationship: relationships, target: entityIndex })
+      .from(relationships)
+      .innerJoin(entityIndex, eq(entityIndex.id, relationships.toId))
+      .innerJoin(
+         relationshipTypes,
+         eq(relationshipTypes.sourceKey, relationships.type),
+      )
+      .where(
+         and(
+            eq(relationships.fromId, entityId),
+            isNull(relationships.deletedAt),
+            eq(relationshipTypes.kind, 'reference'),
+         ),
+      )
+      // A stable order keeps the roll-up's ids, and so the ETag, the same
+      // from one read to the next
+      .orderBy(relationships.createdAt, relationships.id);
+
+   // The join on to_id left lists out
+   return rows.map((row) => ({
+      ...row,
+      relationship: requireTarget(row.relationship),
+   }));
 }
