@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-12-14
+updated: 2026-12-15
 kind: plan
 version: 1.2.0
 tags:
@@ -139,7 +139,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
    - Migration `0019_nice_shadowcat` and `db/schema/relationships.ts`: `role` is `solo`, `list` or `member` (`RELATIONSHIP_ROLES` in `contracts/relationship.ts`); `to_id`, `to_version`, `to_revision` are nullable; `parent_id`; `parent_role` (generated, see below); `position` (`bytewiseText`, a `customType` in `db/schema/columns.ts` that writes `text COLLATE "C"`).
    - Constraints: `relationships_list_key` UNIQUE `(id, from_id, type, role)`; `relationships_parent_fk` `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)`, NO ACTION; `relationships_target_check` (`num_nulls` of the three target columns is 3 for a list and 0 for the rest); `relationships_member_check` (`num_nulls` of `position`, `parent_id`, `parent_role` is 0 for a member and 3 for the rest); `relationships_role_check` widened; unique index `relationships_parent_position_idx` on `(parent_id, position)` where `deleted_at IS NULL`. `relationships_snapshot_check` is unchanged (a NULL comparison passes a CHECK).
    - Type fallout: `TargetedRelationshipRow`, `hasTarget` (exported) and `requireTarget` and `toRelationshipEnds` (private) in `repository/relationships.ts`; `RelationshipEnds` is exported from `repository/outbox.ts` with an optional `toId`, and `relationship-update-plan.ts` uses it; `relationshipSchema` has `role`, optional `parentId`, `position`, `toId`, `toVersion`, `toRevision`; `toRelationship` fills them. Both list queries (`listRelationships`, `listOutgoingReferences`) return `TargetedRelationshipRow` through `requireTarget`.
-   - Test `tests/integration/relationship-list-schema.test.ts` (seven tests, each asserting the constraint name through `cause.constraint_name`). Mutation-checked: without `COLLATE "C"` the order test fails; with `type` taken out of the FK, the "another type" and "type change" tests fail. The file is named `relationship-list-schema` (singular), not `relationship-lists-schema` as the step said.
+   - Test `tests/integration/relationship-lists-schema.test.ts` (seven tests, each asserting the constraint name through `cause.constraint_name`). Mutation-checked: without `COLLATE "C"` the order test fails; with `type` taken out of the FK, the "another type" and "type change" tests fail. The file was first named `relationship-list-schema` (singular) and renamed to `relationship-lists-schema` after the commit, as the step said.
 - **Departures from the plan.**
    - `parent_role` is a **generated** column (`CASE WHEN parent_id IS NULL THEN NULL ELSE 'list' END`, stored), not a real column with CHECKs. The brief said Drizzle can't generate an FK on a generated column cleanly; it does, and Postgres accepts it. So there is no `parent_role` CHECK and no "both null or both set" CHECK for it.
    - **drizzle-kit writes the FK before the UNIQUE it needs**, and the migration fails (`there is no unique constraint matching given keys`). One line was moved by hand in the unapplied `0019` (the `relationships_list_key` statement above `relationships_parent_fk`). The same trap waits for any later migration that adds an FK to a new unique key in one go. `relationships_target_check` keeps two trailing spaces in the schema file because the snapshot stores the exact text; do not clean them up.
@@ -185,9 +185,30 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`: the new unit tests pass.
 - The standard Verify above.
 
-**Handover:**
+**Handover (segment 2, 2026-12-15):**
 
-_(empty)_
+- **Built.**
+   - Dependency `fractional-indexing@^4.0.0` in `packages/platform/synergy/package.json`.
+   - `src/repository/relationship-positions.ts`: `createRelationshipPositionBetween(before?, after?): string` and `createRelationshipPositions(count): string[]`; the first throws when `before >= after`. The helper takes keys, never ids; the repository in segments 3 and 4 reads the neighbour keys under the user lock. Test `relationship-positions.test.ts` (nine tests: empty list, before the first, after the last, between, 50 inserts at one place stay in order with no duplicate, every key sorts the same with `<` as in byte order, the throw, `createRelationshipPositions` for 3 and 0). Mutation-checked: without the guard only the throw test fails.
+   - `src/contracts/relationship.ts`: `createSoloRelationshipRequestSchema` (`role: z.literal('solo').default('solo')`, plus `confirm?`), `createListRelationshipRequestSchema` (`type` required, `members: [{ id, toId }]` with at least one), `createMemberRelationshipRequestSchema` (`{ id, parentId, toId, after? }`), the union `createRelationshipRequestSchema` (`z.discriminatedUnion('role', …)`), `CreateRelationshipRequest` as a `type` (an interface cannot extend a union), a shared `relationshipLabelSchema`, `after: z.uuid().nullable()` on `updateRelationshipRequestSchema` (the empty-body refusal stays), and `relationshipWithMembersSchema` / `RelationshipWithMembers` (a relationship plus optional `members`). All exported from `contracts/index.ts`. Test `contracts/relationship.test.ts` (ten tests).
+- **Departures from the plan.**
+   - Names: Pratik chose the file `relationship-positions.ts`; the functions are `createRelationshipPositionBetween` and `createRelationshipPositions`, not Pratik's `positionRelationshipBetween` and `positionRelationships` (D273: `create*` builds a value; these return a key, not a relationship).
+   - **`POST /relationships` stays on `createSoloRelationshipRequestSchema` until segment 3.** The union does not compile in the handler (`toId` is not on a list). A `role: 'list'` or `'member'` request answers 422 until segment 3 adds the branches; segment 3 switches the handler to `createRelationshipRequestSchema`.
+   - **`after` on a member create** (the brief only said `after?`): left out means last, `null` first, a member id right after that member. The same meaning as the move in decision 4.
+   - A body without `role` now parses with `role: 'solo'` filled in, so `hashRequest` gives a new hash for the same request: a retry with an old `Idempotency-Key` across this change would answer 422 `idempotency_key_reused`. Dev only.
+- **Facts about `fractional-indexing` v4.0.0** (segment 1's notes were for the idea, these are the real API).
+   - It takes `null` or `undefined` for "no neighbour".
+   - It returns a key for **swapped** neighbours (`'a1'`, `'a0'` gives `a0V`) without an error. It throws only for equal keys, with an empty message (`" >= "`). That is why our guard exists.
+   - `generateNKeysBetween(undefined, undefined, 3)` gives `a0`, `a1`, `a2`; a count of 0 gives `[]`.
+- **Pratik's questions and the answers.**
+   - Should the position helper move out of Synergy into a generic utility? No: D276 (a generic helper on the third case), one user today, the collation rule belongs to the `relationships.position` column, `@sidekick/core` is server code that `apps/www` may not import (D258). Move it when a second feature orders rows (a project's tasks, a drag-to-reorder UI in Phase 4); then drop the `Relationship` prefix.
+   - In the list's `members`, why `id` and `toId`, and not `fromId`? `id` is the new member row's id, made by the client so a retry is safe (D272); `toId` is the target, written into the row by this very request (nothing is stored yet, so no join is saved); `fromId` is on the list once, and the server copies it and the `type` into every member (the composite FK checks the copies).
+- **Open for segment 3.**
+   - `after` on a member create is read in segment 3's handler; the neighbour keys come from the repository under the user lock.
+   - Replace `createSoloRelationshipRequestSchema` in `api/create-relationship.ts` with the union and branch on `role`.
+   - The solo `confirm` field is read in segment 5 only; the handler ignores it until then.
+   - Parameter style: Pratik wrote `before?: string, after?: string`; I prefer `string | undefined` (a caller must state "no neighbour"). Left as Pratik wrote it.
+- **Counts.** Unit: synergy 76 (57 + 19). Integration unchanged: core 41, synergy 123, sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean). The first `typecheck` of `@sidekick/www` failed on a missing `@emnapi/core` in Pratik's `node_modules` (a local install problem after `pnpm add`, not a code problem); `pnpm install --frozen-lockfile` fixed it and the lockfile has only the `fractional-indexing` lines.
 
 ### Segment 3: Create a list, add a member, read a list in order
 
