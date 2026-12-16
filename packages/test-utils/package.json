@@ -13,9 +13,9 @@
       "typecheck": "tsc -p tsconfig.json --noEmit"
    },
    "dependencies": {
-      "postgres": "^4.2.0"
+      "postgres": "^4.3.0"
    },
    "devDependencies": {
-      "@types/node": "^24.19.4"
+      "@types/node": "^24.19.5"
    }
 }
