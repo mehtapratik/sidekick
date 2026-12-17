@@ -17,10 +17,20 @@ import { relationshipTypes } from '../db/schema/relationship-types';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
-import { wouldCloseCycle } from './cycle-check';
+import { wouldCloseCycle, type ReferenceEnds } from './cycle-check';
 import { getEntity, type EntityIndexRow } from './entities';
 import { SynergyError } from './errors';
-import { recordEvent, recordEvents, type RelationshipEnds } from './outbox';
+import {
+   recordEvent,
+   recordEvents,
+   type OutboxEvent,
+   type RelationshipEnds,
+} from './outbox';
+import { findRelationshipNeighbourPositions } from './relationship-list-neighbours';
+import {
+   createRelationshipPositionBetween,
+   createRelationshipPositions,
+} from './relationship-positions';
 import { decideSnapshotMove } from './relationship-snapshot-plan';
 import {
    getRelationshipType,
@@ -39,9 +49,16 @@ export interface RelationshipRow extends InferSelectModel<
 
 /** A row that has a target: a solo or a member. A list row has none. */
 export interface TargetedRelationshipRow extends RelationshipRow {
+   role: Exclude<RelationshipRow['role'], 'list'>;
    toId: string;
    toVersion: number;
    toRevision: number;
+}
+
+/** A member of a list: a row with a target that also has its list and its place in it */
+export interface MemberRelationshipRow extends TargetedRelationshipRow {
+   parentId: string;
+   position: string;
 }
 
 /**
@@ -66,6 +83,20 @@ function requireTarget(row: RelationshipRow): TargetedRelationshipRow {
    return row;
 }
 
+/**
+ * Narrows a row to a member, for a caller that knows it has one (a query on
+ * `parent_id`). `relationships_member_check` gives every member a list and a
+ * position, so a row without them is a bug in the caller.
+ */
+function requireMember(row: RelationshipRow): MemberRelationshipRow {
+   const { parentId, position } = row;
+   if (parentId === null || position === null) {
+      throw new Error(`Relationship ${row.id} is not a member of a list`);
+   }
+
+   return { ...requireTarget(row), parentId, position };
+}
+
 /** The entities a row joins, for an outbox payload */
 function toRelationshipEnds(row: RelationshipRow): RelationshipEnds {
    return { fromId: row.fromId, toId: row.toId ?? undefined };
@@ -86,6 +117,56 @@ export async function getRelationship(
       .where(eq(relationships.id, id));
 
    return relationship;
+}
+
+/**
+ * Reads the live members of a list in position order. `position` is
+ * `COLLATE "C"`, so `ORDER BY` sorts the keys in byte order, the order
+ * `createRelationshipPositionBetween` makes them in. A list with no live
+ * members answers an empty array, and so does an id that is not a list.
+ */
+export async function listMembers(
+   tx: RlsTx,
+   listId: string,
+): Promise<MemberRelationshipRow[]> {
+   const rows = await tx
+      .select()
+      .from(relationships)
+      .where(
+         and(
+            eq(relationships.parentId, listId),
+            isNull(relationships.deletedAt),
+         ),
+      )
+      .orderBy(relationships.position);
+
+   return rows.map(requireMember);
+}
+
+/** A live relationship, with its live members when it is a list */
+export interface RelationshipDetailRows {
+   relationship: RelationshipRow;
+   /** In position order; left out for a solo and for a member */
+   members?: MemberRelationshipRow[];
+}
+
+/**
+ * Reads one live relationship, and for a list its live members in position
+ * order. Answers `undefined` for a relationship that is missing, someone
+ * else's or a tombstone, so the three look the same.
+ */
+export async function getLiveRelationshipDetail(
+   tx: RlsTx,
+   id: string,
+): Promise<RelationshipDetailRows | undefined> {
+   const relationship = await getRelationship(tx, id);
+   if (!relationship || relationship.deletedAt) {
+      return undefined;
+   }
+
+   return relationship.role === 'list'
+      ? { relationship, members: await listMembers(tx, id) }
+      : { relationship };
 }
 
 async function requireLiveEnds(
@@ -154,6 +235,37 @@ async function requireActiveRelationshipType(
    }
 
    return relationshipType;
+}
+
+/**
+ * Checks the target of a member about to be created: the entity is live and
+ * the caller may link it, and a member of a reference list closes no loop.
+ * Returns the target's index row, which the member snapshots.
+ * Throws SynergyError `not_found`, `locked` or `cycle`.
+ */
+async function requireLinkableTarget(
+   tx: RlsTx,
+   ends: ReferenceEnds,
+   relationshipType: RelationshipTypeRow,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): Promise<EntityIndexRow> {
+   const target = await requireLiveEnd(
+      tx,
+      ends.toId,
+      linkableTypes,
+      enabledFeatures,
+   );
+
+   // Associations may cycle; only a reference can close a loop.
+   if (
+      relationshipType.kind === 'reference' &&
+      (await wouldCloseCycle(tx, ends))
+   ) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
+   }
+
+   return target;
 }
 
 /** What createRelationship needs to create a relationship */
@@ -254,6 +366,258 @@ export const createRelationship = withUserLock(
       return createdRow;
    },
 );
+
+/** One member of a new list: the member's id and the entity it points to */
+export interface NewRelationshipMember {
+   /** The member's id, generated by the client */
+   id: string;
+   /** The entity the member points to */
+   toId: string;
+}
+
+/** What createRelationshipList needs to create a list with its members */
+export interface CreateRelationshipListPayload {
+   /** The list's id, generated by the client */
+   id: string;
+   /** The entity every member starts at */
+   fromId: string;
+   /** A relationship type's source key; every member gets it too */
+   type: string;
+   /** Optional text that says what the list answers from the source's view */
+   label?: string;
+   /** The members, in the order the list keeps them */
+   members: ReadonlyArray<NewRelationshipMember>;
+   /** Who is creating the list */
+   actor: Actor;
+   /** The registry's map of linkable types */
+   linkableTypes: LinkableTypes;
+   /** The caller's enabled feature keys */
+   enabledFeatures: ReadonlyArray<string>;
+}
+
+/** A list row and its live members in position order */
+export interface RelationshipListRows {
+   list: RelationshipRow;
+   members: MemberRelationshipRow[];
+}
+
+/**
+ * Creates a list and its members in one transaction. Under the user lock it
+ * checks, in this order: the source is live and the caller may link it, the
+ * type exists and is active, and then each member's target in request order
+ * (requireLinkableTarget). The first failure throws and D268 rolls back
+ * every row. It then inserts:
+ *
+ * 1. The list row: `attached`, no target.
+ * 2. The members, each a complete edge with the list's `fromId` and `type`,
+ *    its own target and snapshot, and a key from createRelationshipPositions.
+ *
+ * and records one `relationship.created` per row, the list first.
+ * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary`, `cycle`
+ * or `id_in_use` (any id of the request is taken): the handler decides
+ * beforehand whether a repeated create is a replay.
+ */
+export const createRelationshipList = withUserLock(
+   async function createRelationshipList(
+      tx: RlsTx,
+      payload: CreateRelationshipListPayload,
+   ): Promise<RelationshipListRows> {
+      const {
+         id,
+         fromId,
+         type,
+         label,
+         members,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+      } = payload;
+
+      await requireLiveEnd(tx, fromId, linkableTypes, enabledFeatures);
+      const relationshipType = await requireActiveRelationshipType(tx, type);
+
+      // Each member with the target counters it snapshots
+      const checkedMembers: Pick<
+         typeof relationships.$inferInsert,
+         'id' | 'toId' | 'toVersion' | 'toRevision'
+      >[] = [];
+      for (const { id: memberId, toId } of members) {
+         const target = await requireLinkableTarget(
+            tx,
+            { fromId, toId },
+            relationshipType,
+            linkableTypes,
+            enabledFeatures,
+         );
+         checkedMembers.push({
+            id: memberId,
+            toId,
+            // What "the target changed since" compares against
+            toVersion: target.version,
+            toRevision: target.revision,
+         });
+      }
+
+      const [list] = await tx
+         .insert(relationships)
+         .values({
+            id,
+            role: 'list',
+            fromId,
+            type,
+            label,
+            userId: currentUserId,
+            attached: true,
+            ...toActorColumns(actor),
+         })
+         .onConflictDoNothing({ target: relationships.id })
+         .returning();
+
+      // TIL - `onConflictDoNothing` part in above query will fail silently on conflict of primary key/unique key.
+      // all other errors are thrown. this makes the assumption safe that !list is only possible
+      // if there was key conflict
+      if (!list) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+      }
+
+      const positions = createRelationshipPositions(members.length);
+      const insertedMembers = await tx
+         .insert(relationships)
+         .values(
+            checkedMembers.map((member, index) => ({
+               ...member,
+               role: 'member' as const,
+               fromId,
+               parentId: id,
+               // A missing key would fail relationships_member_check
+               position: positions[index],
+               type,
+               userId: currentUserId,
+               attached: true,
+               ...toActorColumns(actor),
+            })),
+         )
+         .onConflictDoNothing({ target: relationships.id })
+         .returning({ id: relationships.id });
+
+      if (insertedMembers.length !== members.length) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+      }
+
+      // NOTE: we could have the same data from `insertedMembers` but in principle,
+      // INSERT query will follow VALUES but SQL does not promise it. Additional,
+      // overhead of SELECT query will ensure that values were stored and we read
+      // stored values as opposed to supplied values.
+      const storedMembers = await listMembers(tx, id);
+      const events: OutboxEvent[] = [list, ...storedMembers].map((row) => ({
+         subjectId: row.id,
+         actor,
+         kind: 'relationship.created',
+         payload: { ...toRelationshipEnds(row), type: row.type },
+      }));
+      await recordEvents(tx, events);
+
+      return { list, members: storedMembers };
+   },
+);
+
+/** What addListMember needs to add one member to a list */
+export interface AddListMemberPayload {
+   /** The member's id, generated by the client */
+   id: string;
+   /** The list to add to */
+   parentId: string;
+   /** The entity the member points to */
+   toId: string;
+   /** Where to put it: left out, last; `null`, first; a member's id, right after it */
+   after?: string | null;
+   /** Who is adding the member */
+   actor: Actor;
+   /** The registry's map of linkable types */
+   linkableTypes: LinkableTypes;
+   /** The caller's enabled feature keys */
+   enabledFeatures: ReadonlyArray<string>;
+}
+
+/**
+ * Adds one member to a live list, as a complete edge with the list's `fromId`
+ * and `type`. Under the user lock it checks, in this order: the list is live,
+ * and a list; the source may be linked; the type is still active; the target
+ * (requireLinkableTarget); and `after` is one of the list's live members.
+ * It then writes one row, with a key between its two neighbours, and records
+ * `relationship.created`. No other member changes.
+ * Throws SynergyError `not_found` (also for a deleted list or someone else's),
+ * `not_a_list`, `locked`, `deprecated_vocabulary`, `cycle`, `not_a_member`
+ * or `id_in_use`: the handler decides beforehand whether a repeated create
+ * is a replay.
+ */
+export const addListMember = withUserLock(async function addListMember(
+   tx: RlsTx,
+   payload: AddListMemberPayload,
+): Promise<MemberRelationshipRow> {
+   const { id, parentId, toId, after, actor, linkableTypes, enabledFeatures } =
+      payload;
+
+   const list = await requireLiveRelationship(tx, parentId);
+   if (list.role !== 'list') {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_A_LIST);
+   }
+
+   const { fromId, type } = list;
+   await requireLiveEnd(tx, fromId, linkableTypes, enabledFeatures);
+   const relationshipType = await requireActiveRelationshipType(tx, type);
+   const target = await requireLinkableTarget(
+      tx,
+      { fromId, toId },
+      relationshipType,
+      linkableTypes,
+      enabledFeatures,
+   );
+
+   const neighbours = findRelationshipNeighbourPositions(
+      await listMembers(tx, parentId),
+      after,
+   );
+   if (!neighbours) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_A_MEMBER);
+   }
+
+   const [row] = await tx
+      .insert(relationships)
+      .values({
+         id,
+         role: 'member',
+         fromId,
+         toId,
+         parentId,
+         position: createRelationshipPositionBetween(
+            neighbours.before,
+            neighbours.after,
+         ),
+         type,
+         // What "the target changed since" compares against
+         toVersion: target.version,
+         toRevision: target.revision,
+         userId: currentUserId,
+         attached: true,
+         ...toActorColumns(actor),
+      })
+      .onConflictDoNothing({ target: relationships.id })
+      .returning();
+
+   if (!row) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+   }
+
+   await recordEvent(tx, {
+      subjectId: id,
+      actor,
+      kind: 'relationship.created',
+      payload: { ...toRelationshipEnds(row), type },
+   });
+
+   return requireMember(row);
+});
 
 /**
  * Reads one live relationship. Throws SynergyError `not_found` for a relationship that is

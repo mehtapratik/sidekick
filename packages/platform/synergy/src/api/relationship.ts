@@ -1,6 +1,7 @@
 import type {
    Relationship,
    RelationshipListItem,
+   RelationshipWithMembers,
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import type { EntityIndexRow } from '../repository/entities';
@@ -33,6 +34,14 @@ export function toRelationship(row: RelationshipRow): Relationship {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
    };
+}
+
+/** Maps a list row and its members, in the order given, to the relationship the API returns */
+export function toRelationshipWithMembers(
+   list: RelationshipRow,
+   members: RelationshipRow[],
+): RelationshipWithMembers {
+   return { ...toRelationship(list), members: members.map(toRelationship) };
 }
 
 /**
