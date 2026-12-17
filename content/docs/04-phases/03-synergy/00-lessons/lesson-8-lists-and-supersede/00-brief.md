@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-12-15
+updated: 2026-12-17
 kind: plan
 version: 1.2.0
 tags:
@@ -238,9 +238,42 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: passes; record counts.
 - The standard Verify above.
 
-**Handover:**
+**Handover (segment 3, 2026-12-17):**
 
-_(empty)_
+- **Built.**
+   - `repository/relationships.ts`: `listMembers` (live members, `ORDER BY position`), `MemberRelationshipRow` and the private `requireMember` (a row with `parentId` and `position` set), the private `requireLinkableTarget` (target live and unlocked, no loop for a reference type, returns the target's index row), `createRelationshipList` (returns `RelationshipListRows { list, members }`), `addListMember`, and `getLiveRelationshipDetail` with `RelationshipDetailRows { relationship, members? }` (live only; members only for a list).
+   - `repository/relationship-list-neighbours.ts`: `findRelationshipNeighbourPositions(members, insertAfterId)`, pure: `undefined` = last, `null` = first, an id = right after that member; answers `undefined` when the id is not a member. `insertAfterId` is a required parameter, so a caller cannot forget it and append by accident.
+   - `api/relationship-replay.ts`: the pure replay rules `matchesSoloCreate`, `matchesListCreate` (list row and members as ordered `(id, toId)` pairs), `matchesMemberCreate` (live member of the same list with the same target; the place is not compared).
+   - `api/create-relationship.ts`: parses the union schema and dispatches on `role` in `createOrReplayByRole` to `createSoloOrReplay`, `createListOrReplay` and `createMemberOrReplay`. `POST` with `role: 'list'` answers 201 with the list and its members; `role: 'member'` answers 201 with the member. The `Idempotency-Key` path is unchanged.
+   - `api/read-relationship.ts` and `GET /api/synergy/relationships/:id` (`readRelationshipHandler`, exported from `server.ts`, no `lockUser`): 404 `not_found` for a malformed, missing, deleted or foreign id; a list carries `members`, a solo and a member do not. `toRelationshipWithMembers` in `api/relationship.ts`.
+   - `contracts/errors.ts`: `not_a_list` and `not_a_member`, both 422.
+   - Tests: `tests/integration/relationship-lists.test.ts` (repository: list create, add member, the roll-up reader; 18 tests), `tests/integration/relationship-list-api.test.ts` (the routes; 18 tests), `src/repository/relationship-list-neighbours.test.ts` (6), `src/api/relationship-replay.test.ts` (21). Mutation-checked: without the cycle check only the loop test fails; ignoring `after` fails three tests; ignoring the members' targets in the replay rule fails one unit test; `ORDER BY created_at` instead of `position` fails three order tests.
+- **Departures from the plan.**
+   - **`not_a_list` and `not_a_member` (422), not `validation_failed`.** Core's `validation_failed` is a 400 with an `issues` array; the same code at 422 with no `issues` would give clients two bodies under one code. 400 is for input of the wrong shape, 422 for a valid request that the rules refuse, 409 for a conflict with a row's state (the error table in the overview). Segment 4's "type on a list or a member" and decision 5's "422 `validation_failed`" must also use a dedicated code.
+   - The HTTP tests are in `relationship-list-api.test.ts` and the repository tests in `relationship-lists.test.ts` (the brief had one file), because only the HTTP tests need the Supabase mock. The brief's "roll-up reads the members" is proved at its data source (`listOutgoingReferences`), and the entity's relationship list is proved over HTTP.
+   - The replay rules are a pure module (D276), not inline `matches` lambdas. The solo rule now also requires `role === 'solo'`: before, a member row with the same ends and type would replay as a solo create.
+   - `listMembers` and `RelationshipListRows.members` use `MemberRelationshipRow` (not `TargetedRelationshipRow`), so a position needs no cast.
+   - **Naming rule (Pratik, 2026-12-17):** a type tied to the database ends in `Row` or `Rows`; a contract type (`Relationship`, `RelationshipWithMembers`) has no suffix. The close-out adds it to the architecture invariants.
+   - The member's position is looked up from all live members of the list (`listMembers`), not from a SQL neighbour query: a list is small, and the rule is a pure function.
+- **Pratik's questions and the answers.**
+   - Router in the repository or in the handler? The handler: it already switches on `role` because find, match and body differ per role; the repository keeps three verbs with exact return types.
+   - Can members mix types? No: one list has one `type`, every member copies it (the composite FK enforces it), and the list's kind decides the cycle check for all members.
+   - A repeated list create that changed the members or their order? 409 `id_in_use`, one body for every conflict (D272). The server stores no previous request; it compares the request with the rows now.
+   - 400 or 422, and should core change? No, see the departure above.
+   - Why can `!list` and a short member count only mean "id taken"? `onConflictDoNothing({ target: relationships.id })` skips only a conflict on the primary key; CHECK, FK, the position index and RLS still throw. It holds while the target stays named and no `BEFORE INSERT` trigger returns NULL (there is none).
+   - Why read the members back after the insert? `RETURNING` does not promise the order of a multi-row insert; `listMembers` is the one definition of list order, shared with `GET`.
+   - Why `undefined`/`null` in `after`, and not the id of the first or last member? "First" has no id (an id means "after that member"); "last" as an id is wrong in a race (two tabs) and does not exist for an empty list; `null` against left out is already the `label` convention. A list can be empty (segment 4), so first and last are the same place there and the function returns two `undefined` keys.
+   - Optional `members` on a read: a client that checks `role === 'list'` must still check `members`. Same problem as the optional `toId`, `toVersion`, `toRevision`, `parentId`, `position` on `Relationship`. A partial fix would add a third pattern; backlog item below.
+   - Name of the read: `getRelationshipWithMembers` suggests members always come; `getRelationshipByRole` reads like a lookup by role. Chosen: `getLiveRelationshipDetail` and `RelationshipDetailRows`.
+- **Open for segment 4.**
+   - `requireAllowedChange` still calls `requireTarget`, so a `PATCH` on a **list** that is not a pure removal throws a plain `Error` (500) until segment 4 decides what a list update checks. A `PATCH` with `after` is not read yet.
+   - A move must remove the moved member from the list before it calls `findRelationshipNeighbourPositions`. The move's wire shape is `after: id | null` only (no "last"). It needs `not_a_member` for an `after` that is not in the list, and a dedicated 422 code for `type` on a list or a member.
+   - `deleteRelationship` tombstones only the row it is given; a list delete must take its live members in the same batch. `getLiveRelationshipDetail`, `listMembers` and the roll-up read live rows only.
+   - `listOutgoingReferences` sorts by `created_at, id`: the members of one create share `created_at`, so their roll-up order is by id, not by position. The roll-up lists ids only, so this is stable and harmless.
+   - The `z.uuid()` path-id check is now in eight handlers; the `parseRouteId` helper from the lesson 7 handover is due.
+   - `apps/app/AGENTS.md` is untracked in the checkout and is not part of this lesson.
+- **Backlog for the close-out** (with segment 6's list): `Relationship` as a discriminated union on `role` (a list has no target; a solo has one; a member has one, plus `parentId` and `position`; a list read has `members`), to be decided at Checkpoint 3a before any 3b screen reads it; the naming rule above; the overview's error table (`not_a_list`, `not_a_member`: 422) and API table (`POST /relationships` roles, `GET /relationships/:id`).
+- **Counts.** Unit: synergy 103 (76 + 27). Integration: core 41, synergy 159 (123 + 36), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean).
 
 ### Segment 4: Move and remove members, delete a list
 
