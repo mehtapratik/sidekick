@@ -1,41 +1,52 @@
 import type { UpdateRelationshipRequest } from '../contracts/relationship';
 import type { Actor } from './actor';
-import type { OutboxEvent, RelationshipEnds } from './outbox';
+import {
+   RELATIONSHIP_UPDATED_FIELDS,
+   type OutboxEvent,
+   type RelationshipEnds,
+   type RelationshipUpdatedField,
+} from './outbox';
 import type { RelationshipRow } from './relationships';
-
-const UPDATABLE_FIELDS = ['label', 'type'] as const;
-
-/** A field whose change records `relationship.updated` */
-type UpdatableField = (typeof UPDATABLE_FIELDS)[number];
 
 /** What a PATCH will do to one relationship, decided from the row and the request alone */
 export interface RelationshipUpdatePlan {
    /** The relationship's fields after the update */
-   next: Pick<RelationshipRow, 'label' | 'type' | 'attached'>;
+   next: Pick<RelationshipRow, 'label' | 'type' | 'attached' | 'position'>;
    /** Fields that truly changed from its original value in database
     * triggering `relationship.updated` outbox event */
-   changedFields: UpdatableField[];
+   changedFields: RelationshipUpdatedField[];
    /** `attached` really changes */
    attachedChanges: boolean;
    /** Nothing changes: write nothing, record nothing (D272) */
    changesNothing: boolean;
    /** The only change is a removal, which needs no entitlement */
    onlyRemoves: boolean;
+   /** The only change is a member's place in its list, which changes no end */
+   onlyMoves: boolean;
+   /** The request changes the type of a list or a member: once created, type of list and member relationships must not mutate */
+   retypesFixedType: boolean;
    /** Relationship is soft-deleted (tombstoned) if update succeeds */
    becomesTombstone: boolean;
 }
 
-/** Decides what a PATCH does, with no database access */
+/**
+ * Decides what a PATCH does, with no database access.
+ *
+ * @param movedPosition - The key the member has after the move, from
+ * `createMovedRelationshipPosition`; `undefined` when the request does not move it.
+ */
 export function createRelationshipUpdatePlan(
    current: RelationshipRow,
    changes: UpdateRelationshipRequest,
+   movedPosition?: string,
 ): RelationshipUpdatePlan {
    const next = {
       label: changes.label !== undefined ? changes.label : current.label,
       type: changes.type ?? current.type,
       attached: changes.attached ?? current.attached,
+      position: movedPosition ?? current.position,
    };
-   const changedFields = UPDATABLE_FIELDS.filter(
+   const changedFields = RELATIONSHIP_UPDATED_FIELDS.filter(
       (field) => next[field] !== current[field],
    );
    const attachedChanges = next.attached !== current.attached;
@@ -47,6 +58,12 @@ export function createRelationshipUpdatePlan(
       changesNothing: changedFields.length === 0 && !attachedChanges,
       onlyRemoves: changedFields.length === 0 && !next.attached,
       becomesTombstone: attachedChanges && !next.attached && !current.mentioned,
+      onlyMoves:
+         changedFields.length === 1 &&
+         changedFields[0] === 'position' &&
+         !attachedChanges,
+      retypesFixedType:
+         changedFields.includes('type') && current.role !== 'solo',
    };
 }
 

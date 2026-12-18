@@ -7,6 +7,17 @@ import { currentUserId, toActorColumns, type Actor } from './actor';
 /** One of the kinds in OUTBOX_EVENT_KINDS */
 type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];
 
+/** The fields of a relationship whose change records `relationship.updated` */
+export const RELATIONSHIP_UPDATED_FIELDS = [
+   'label',
+   'type',
+   'position',
+] as const;
+
+/** One of the fields in RELATIONSHIP_UPDATED_FIELDS */
+export type RelationshipUpdatedField =
+   (typeof RELATIONSHIP_UPDATED_FIELDS)[number];
+
 /** The two entities a relationship joins, so a reader needn't look the relationship up */
 export interface RelationshipEnds {
    fromId: string;
@@ -32,7 +43,7 @@ interface OutboxPayloads {
    // Which of the relationship's fields changed. The values stay in the row: a label
    // is user content.
    'relationship.updated': RelationshipEnds & {
-      fields: ('label' | 'type')[];
+      fields: RelationshipUpdatedField[];
    };
    'relationship.attached': RelationshipEnds;
    'relationship.detached': RelationshipEnds;

@@ -26,7 +26,10 @@ import {
    type OutboxEvent,
    type RelationshipEnds,
 } from './outbox';
-import { findRelationshipNeighbourPositions } from './relationship-list-neighbours';
+import {
+   createMovedRelationshipPosition,
+   findRelationshipNeighbourPositions,
+} from './relationship-list-neighbours';
 import {
    createRelationshipPositionBetween,
    createRelationshipPositions,
@@ -642,8 +645,8 @@ type SnapshotColumns = Pick<RelationshipRow, 'toVersion' | 'toRevision'>;
 
 /** What requireAllowedChange confirmed about a change */
 interface AllowedChange {
-   /** The relationship's target, live and unlocked */
-   target: EntityIndexRow;
+   /** The relationship's target, live and unlocked; a list has none */
+   target: EntityIndexRow | undefined;
    /** The new relationship type, when the type changes */
    newType: RelationshipTypeRow | undefined;
 }
@@ -663,8 +666,13 @@ async function requireAllowedChange(
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<AllowedChange> {
-   // Lists can't change until lesson 8's move and delete segment
-   const { fromId, toId } = requireTarget(current);
+   // A list has no target: only its source can be checked
+   if (!hasTarget(current)) {
+      await requireLiveEnd(tx, current.fromId, linkableTypes, enabledFeatures);
+      return { target: undefined, newType: undefined };
+   }
+
+   const { fromId, toId } = current;
    const typeChanges = plan.changedFields.includes('type');
    const newType = typeChanges
       ? await requireActiveRelationshipType(tx, plan.next.type)
@@ -691,6 +699,35 @@ async function requireAllowedChange(
 }
 
 /**
+ * Reads the key a member has after the move in `changes`, or `undefined` when
+ * the request moves nothing. Throws SynergyError `not_a_member` when the row is
+ * not a member of a list, or when `after` is not one of that list's live members.
+ */
+async function readMovedPosition(
+   tx: RlsTx,
+   current: RelationshipRow,
+   changes: UpdateRelationshipRequest,
+): Promise<string | undefined> {
+   if (changes.after === undefined) {
+      return undefined;
+   }
+
+   const moved =
+      current.parentId === null
+         ? undefined
+         : createMovedRelationshipPosition(
+              await listMembers(tx, current.parentId),
+              current.id,
+              changes.after,
+           );
+   if (moved === undefined) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_A_MEMBER);
+   }
+
+   return moved;
+}
+
+/**
  * Reads the snapshot a change moves the relationship to: the target's current
  * version and revision when the relationship turns from an association into a
  * reference, and `undefined` when the snapshot stays. An association never
@@ -702,7 +739,7 @@ async function readMovedSnapshot(
    current: RelationshipRow,
    allowedChange: AllowedChange | undefined,
 ): Promise<SnapshotColumns | undefined> {
-   if (allowedChange?.newType?.kind !== 'reference') {
+   if (allowedChange?.newType?.kind !== 'reference' || !allowedChange.target) {
       return undefined;
    }
 
@@ -727,6 +764,54 @@ function createTombstone() {
       deletionBatchId: randomUUID(),
    };
 }
+
+/** What deleteListMembers needs to delete the members of a deleted list */
+interface DeleteListMembersPayload {
+   /** The list, already a tombstone */
+   list: RelationshipRow;
+   /** Who deleted the list */
+   actor: Actor;
+}
+
+/**
+ * Tombstones the live members of a deleted list, under the list's own deletion
+ * batch (a restore brings back one whole batch), and records one
+ * `relationship.deleted` for each. A list with no live members writes nothing.
+ * It takes the user lock like every write; the caller holds it already, so
+ * taking it again waits for nothing.
+ */
+const deleteListMembers = withUserLock(async function deleteListMembers(
+   tx: RlsTx,
+   payload: DeleteListMembersPayload,
+): Promise<void> {
+   const { list, actor } = payload;
+   const deletedMembers = await tx
+      .update(relationships)
+      .set({
+         deletedAt: list.deletedAt,
+         deletionBatchId: list.deletionBatchId,
+         updatedAt: sql`now()`,
+         ...toActorColumns(actor),
+         reason: null,
+      })
+      .where(
+         and(
+            eq(relationships.parentId, list.id),
+            isNull(relationships.deletedAt),
+         ),
+      )
+      .returning();
+
+   await recordEvents(
+      tx,
+      deletedMembers.map((member) => ({
+         subjectId: member.id,
+         actor,
+         kind: 'relationship.deleted',
+         payload: toRelationshipEnds(member),
+      })),
+   );
+});
 
 /** The columns one update writes, from its plan */
 function createUpdateColumns(
@@ -759,17 +844,19 @@ export interface UpdateRelationshipPayload {
 }
 
 /**
- * Changes a relationship's label, type or `attached` flag to the end state in
- * `changes` (D272). The plan decides what happens; this function only reads,
- * checks, writes and records:
+ * Changes a relationship's label, type, `attached` flag or, for a member, its
+ * place in its list to the end state in `changes` (D272). The plan decides what
+ * happens; this function only reads, checks, writes and records:
  *
  * 1. A change that matches the row writes nothing.
- * 2. A change that only removes (`attached: false`) needs no entitlement.
+ * 2. A change that only removes (`attached: false`) or only moves a member needs
+ *    no entitlement: neither changes an end.
  * 3. Any other change is checked by requireAllowedChange, and a relationship that
  *    becomes a reference may move its snapshot (readMovedSnapshot).
  * 4. A relationship left with neither `attached` nor `mentioned` becomes a tombstone.
  *
- * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary` or `cycle`.
+ * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary`, `cycle`,
+ * `not_a_member` or `type_fixed`.
  */
 export const updateRelationship = withUserLock(
    async function updateRelationship(
@@ -780,21 +867,29 @@ export const updateRelationship = withUserLock(
          payload;
 
       const current = await requireLiveRelationship(tx, relationshipId);
-      const plan = createRelationshipUpdatePlan(current, changes);
+      const plan = createRelationshipUpdatePlan(
+         current,
+         changes,
+         await readMovedPosition(tx, current, changes),
+      );
 
+      if (plan.retypesFixedType) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.TYPE_FIXED);
+      }
       if (plan.changesNothing) {
          return current;
       }
 
-      const allowedChange = plan.onlyRemoves
-         ? undefined
-         : await requireAllowedChange(
-              tx,
-              current,
-              plan,
-              linkableTypes,
-              enabledFeatures,
-           );
+      const allowedChange =
+         plan.onlyRemoves || plan.onlyMoves
+            ? undefined
+            : await requireAllowedChange(
+                 tx,
+                 current,
+                 plan,
+                 linkableTypes,
+                 enabledFeatures,
+              );
       const snapshot = await readMovedSnapshot(tx, current, allowedChange);
 
       const updated = requireRow(
@@ -813,6 +908,10 @@ export const updateRelationship = withUserLock(
             ends: toRelationshipEnds(updated),
          }),
       );
+
+      if (plan.becomesTombstone && updated.role === 'list') {
+         await deleteListMembers(tx, { list: updated, actor });
+      }
 
       return updated;
    },
@@ -921,10 +1020,12 @@ export interface DeleteRelationshipPayload {
 }
 
 /**
- * Deletes a relationship: it becomes a tombstone, with `attached` and `mentioned` as
- * they were, so lesson 11 can restore it as it was. Removing needs no
- * entitlement, so neither end is checked. A relationship that is already a tombstone
- * stays as it is and records nothing (D272).
+ * Deletes a relationship: it becomes a tombstone, with attachedandmentioned as they were,
+ * so lesson 11 can restore it as it was. A list takes its live members with it, under
+ * the same deletion batch (deleteListMembers). Removing needs no entitlement, so neither
+ * end is checked. A relationship that is already a tombstone stays as it is and records
+ * nothing (D272).
+ *
  * Throws SynergyError `not_found` for a relationship that is missing or someone else's.
  */
 export const deleteRelationship = withUserLock(
@@ -963,6 +1064,10 @@ export const deleteRelationship = withUserLock(
          actor,
          payload: toRelationshipEnds(deleted),
       });
+
+      if (deleted.role === 'list') {
+         await deleteListMembers(tx, { list: deleted, actor });
+      }
 
       return deleted;
    },

@@ -12,6 +12,14 @@ const current = {
    type: 'violates',
    attached: true,
    mentioned: false,
+   role: 'solo',
+   position: null,
+} as RelationshipRow;
+
+const member = {
+   ...current,
+   role: 'member',
+   position: 'a1',
 } as RelationshipRow;
 
 const subject = {
@@ -37,6 +45,7 @@ describe('createRelationshipUpdatePlan', () => {
       expect(plan.next).toEqual({
          label: null,
          type: 'violates',
+         position: null,
          attached: true,
       });
       expect(plan.changedFields).toEqual(['label']);
@@ -82,5 +91,55 @@ describe('createRelationshipUpdatePlan', () => {
 
       expect(plan.onlyRemoves).toBe(false);
       expect(plan.changedFields).toEqual(['type']);
+   });
+});
+
+describe('createRelationshipUpdatePlan for a member', () => {
+   it('records a move as a change of `position` only', () => {
+      const plan = createRelationshipUpdatePlan(member, { after: null }, 'a0');
+
+      expect(plan.next.position).toBe('a0');
+      expect(plan.changedFields).toEqual(['position']);
+      expect(plan.onlyMoves).toBe(true);
+      expect(plan.onlyRemoves).toBe(false);
+      expect(createRelationshipUpdateEvents(plan, subject)).toEqual([
+         expect.objectContaining({
+            kind: 'relationship.updated',
+            payload: expect.objectContaining({ fields: ['position'] }),
+         }),
+      ]);
+   });
+
+   it('changes nothing when the move keeps the key', () => {
+      const plan = createRelationshipUpdatePlan(member, { after: null }, 'a1');
+
+      expect(plan.changesNothing).toBe(true);
+      expect(plan.onlyMoves).toBe(false);
+   });
+
+   it('is not a move when a label changes too', () => {
+      const plan = createRelationshipUpdatePlan(
+         member,
+         { after: null, label: 'new' },
+         'a0',
+      );
+
+      expect(plan.changedFields).toEqual(['label', 'position']);
+      expect(plan.onlyMoves).toBe(false);
+   });
+
+   it('refuses a new type for a member or a list, not for a solo', () => {
+      const retype = { type: 'cites' };
+      const list = { ...current, role: 'list' } as RelationshipRow;
+
+      expect(
+         createRelationshipUpdatePlan(member, retype).retypesFixedType,
+      ).toBe(true);
+      expect(createRelationshipUpdatePlan(list, retype).retypesFixedType).toBe(
+         true,
+      );
+      expect(
+         createRelationshipUpdatePlan(current, retype).retypesFixedType,
+      ).toBe(false);
    });
 });

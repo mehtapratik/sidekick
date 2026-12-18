@@ -6,6 +6,7 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { SYNERGY_ERROR_CODE } from '../../src/contracts/errors';
+import type { UpdateRelationshipRequest } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
@@ -15,9 +16,12 @@ import {
    addListMember,
    createRelationship,
    createRelationshipList,
+   deleteRelationship,
+   getLiveRelationshipDetail,
    getRelationship,
    listMembers,
    listOutgoingReferences,
+   updateRelationship,
 } from '../../src/repository/relationships';
 
 // Proves the repository's list functions as a provider's route calls them:
@@ -394,6 +398,297 @@ describe('addListMember', () => {
       ).rejects.toMatchObject({ code: SYNERGY_ERROR_CODE.ID_IN_USE });
    });
 });
+
+describe('updateRelationship on the members of a list', () => {
+   // A list from a note to three targets: members[0], members[1], members[2]
+   async function newList() {
+      const note = await newEntity();
+      const targets = [await newEntity(), await newEntity(), await newEntity()];
+      const created = await createList(note, targets);
+      return { note, targets, created, listId: created.list.id };
+   }
+
+   // Moves one relationship as the owner
+   function updateAsOwner(
+      relationshipId: string,
+      changes: UpdateRelationshipRequest,
+      enabledFeatures: string[] = [NOTES, TASKS],
+   ) {
+      return withRLS(owner, (tx) =>
+         updateRelationship(tx, {
+            relationshipId,
+            changes,
+            actor,
+            linkableTypes: LINKABLE_TYPES,
+            enabledFeatures,
+         }),
+      );
+   }
+
+   it('moves a member to the first place', async () => {
+      const { targets, created, listId } = await newList();
+      const [first, second, third] = targets;
+
+      await updateAsOwner(created.members[2]?.id ?? '', { after: null });
+
+      expect(await readTargets(listId)).toEqual([third, first, second]);
+   });
+
+   it('moves a member to the last place', async () => {
+      const { targets, created, listId } = await newList();
+      const [first, second, third] = targets;
+
+      await updateAsOwner(created.members[0]?.id ?? '', {
+         after: created.members[2]?.id,
+      });
+
+      expect(await readTargets(listId)).toEqual([second, third, first]);
+   });
+
+   it('moves a member between two others', async () => {
+      const { targets, created, listId } = await newList();
+      const [first, second, third] = targets;
+
+      await updateAsOwner(created.members[2]?.id ?? '', {
+         after: created.members[0]?.id,
+      });
+
+      expect(await readTargets(listId)).toEqual([first, third, second]);
+   });
+
+   it('writes one row and one relationship.updated with fields position', async () => {
+      const { created, listId } = await newList();
+      const moved = created.members[2]?.id ?? '';
+
+      await updateAsOwner(moved, { after: null });
+
+      const stored = await withRLS(owner, (tx) => listMembers(tx, listId));
+      // The others are the rows the list was created with, untouched
+      expect(stored.filter((member) => member.id !== moved)).toEqual(
+         created.members.filter((member) => member.id !== moved),
+      );
+      const events = await testAdminDb`
+         SELECT kind, payload FROM outbox
+         WHERE subject_id = ${moved} AND kind <> 'relationship.created'
+      `;
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+         kind: 'relationship.updated',
+         payload: { fields: ['position'] },
+      });
+   });
+
+   it('answers the same row and records nothing for a move that is already in place', async () => {
+      const { created } = await newList();
+      const [first, second] = created.members;
+
+      // The first member to the first place, the second right after the first
+      const sameFirst = await updateAsOwner(first?.id ?? '', { after: null });
+      const sameSecond = await updateAsOwner(second?.id ?? '', {
+         after: first?.id,
+      });
+
+      expect(sameFirst).toEqual(first);
+      expect(sameSecond).toEqual(second);
+      const events = await testAdminDb`
+         SELECT kind FROM outbox
+         WHERE subject_id IN ${testAdminDb([first?.id ?? '', second?.id ?? ''])}
+            AND kind = 'relationship.updated'
+      `;
+      expect(events).toHaveLength(0);
+   });
+
+   it('moves a member whose feature the caller lost: a move changes no end', async () => {
+      const { targets, created, listId } = await newList();
+      const [first, second, third] = targets;
+
+      await updateAsOwner(created.members[2]?.id ?? '', { after: null }, []);
+
+      expect(await readTargets(listId)).toEqual([third, first, second]);
+   });
+
+   it('answers not_a_member for an `after` outside the list, or on a row that is no member', async () => {
+      const { note, created, listId } = await newList();
+      const other = await newList();
+      const solo = await withRLS(owner, (tx) =>
+         createRelationship(tx, {
+            id: randomUUID(),
+            fromId: note,
+            toId: other.targets[0] ?? '',
+            type: 'cites',
+            actor,
+            linkableTypes: LINKABLE_TYPES,
+            enabledFeatures: [NOTES, TASKS],
+         }),
+      );
+      const member = created.members[0]?.id ?? '';
+
+      for (const [id, after] of [
+         [member, randomUUID()],
+         [member, other.created.members[0]?.id ?? ''],
+         [solo.id, null],
+         [listId, null],
+      ] as const) {
+         await expect(updateAsOwner(id, { after })).rejects.toMatchObject({
+            code: SYNERGY_ERROR_CODE.NOT_A_MEMBER,
+         });
+      }
+   });
+
+   it('answers type_fixed for a new type on a member or a list', async () => {
+      const { created, listId } = await newList();
+
+      for (const id of [created.members[0]?.id ?? '', listId]) {
+         await expect(
+            updateAsOwner(id, { type: 'violates' }),
+         ).rejects.toMatchObject({ code: SYNERGY_ERROR_CODE.TYPE_FIXED });
+      }
+   });
+
+   it('changes the label of a list after checking its source, and not its members', async () => {
+      const { created, listId } = await newList();
+
+      const changed = await updateAsOwner(listId, { label: 'Sources' });
+
+      expect(changed).toMatchObject({ id: listId, label: 'Sources' });
+      await expect(
+         updateAsOwner(listId, { label: 'Again' }, []),
+      ).rejects.toMatchObject({ code: SYNERGY_ERROR_CODE.LOCKED });
+      const stored = await withRLS(owner, (tx) => listMembers(tx, listId));
+      expect(stored).toEqual(created.members);
+   });
+});
+
+describe('deleting a list and its members', () => {
+   // A list from a note to three targets
+   async function newList() {
+      const note = await newEntity();
+      const targets = [await newEntity(), await newEntity(), await newEntity()];
+      const created = await createList(note, targets);
+      return { targets, created, listId: created.list.id };
+   }
+
+   // Deletes one relationship as the owner
+   function deleteAsOwner(relationshipId: string) {
+      return withRLS(owner, (tx) =>
+         deleteRelationship(tx, { relationshipId, actor }),
+      );
+   }
+
+   it('tombstones the list and every live member under one batch', async () => {
+      const { created, listId } = await newList();
+
+      const deleted = await deleteAsOwner(listId);
+
+      const rows = await Promise.all(
+         [listId, ...created.members.map((member) => member.id)].map((id) =>
+            withRLS(owner, (tx) => getRelationship(tx, id)),
+         ),
+      );
+      expect(deleted.deletionBatchId).not.toBeNull();
+      for (const row of rows) {
+         expect(row?.deletedAt).not.toBeNull();
+         expect(row?.deletionBatchId).toBe(deleted.deletionBatchId);
+      }
+      expect(await withRLS(owner, (tx) => listMembers(tx, listId))).toEqual([]);
+   });
+
+   it('records one relationship.deleted per row, the list first', async () => {
+      const { created, listId } = await newList();
+
+      await deleteAsOwner(listId);
+
+      const events = await testAdminDb`
+         SELECT subject_id FROM outbox
+         WHERE kind = 'relationship.deleted'
+            AND subject_id IN ${testAdminDb([listId, ...created.members.map((member) => member.id)])}
+         ORDER BY id
+      `;
+      expect(events.map((event) => event.subject_id)).toEqual([
+         listId,
+         ...created.members.map((member) => member.id),
+      ]);
+   });
+
+   it('leaves a member that was removed earlier in its own batch', async () => {
+      const { created, listId } = await newList();
+      const removed = created.members[0]?.id ?? '';
+      const earlier = await deleteAsOwner(removed);
+
+      const deleted = await deleteAsOwner(listId);
+
+      const row = await withRLS(owner, (tx) => getRelationship(tx, removed));
+      expect(row?.deletionBatchId).toBe(earlier.deletionBatchId);
+      expect(row?.deletionBatchId).not.toBe(deleted.deletionBatchId);
+   });
+
+   it('records nothing for a list that is already deleted', async () => {
+      const { created, listId } = await newList();
+      const ids = [listId, ...created.members.map((member) => member.id)];
+      await deleteAsOwner(listId);
+      const before = await testAdminDb`
+         SELECT count(*)::int AS count FROM outbox
+         WHERE subject_id IN ${testAdminDb(ids)}
+      `;
+
+      await deleteAsOwner(listId);
+
+      const after = await testAdminDb`
+         SELECT count(*)::int AS count FROM outbox
+         WHERE subject_id IN ${testAdminDb(ids)}
+      `;
+      expect(after[0]?.count).toBe(before[0]?.count);
+   });
+
+   it('deletes one member with one row and keeps the order of the rest', async () => {
+      const { targets, created, listId } = await newList();
+      const [first, , third] = targets;
+
+      const deleted = await deleteAsOwner(created.members[1]?.id ?? '');
+
+      expect(deleted.deletedAt).not.toBeNull();
+      expect(await readTargets(listId)).toEqual([first, third]);
+      const stored = await withRLS(owner, (tx) => listMembers(tx, listId));
+      expect(stored).toEqual([created.members[0], created.members[2]]);
+   });
+
+   it('keeps a list readable when its last member is removed', async () => {
+      const { created, listId } = await newList();
+      for (const member of created.members) {
+         await deleteAsOwner(member.id);
+      }
+
+      const detail = await withRLS(owner, (tx) =>
+         getLiveRelationshipDetail(tx, listId),
+      );
+
+      expect(detail?.relationship.deletedAt).toBeNull();
+      expect(detail?.members).toEqual([]);
+   });
+
+   it('takes the members too when a PATCH detaches the list', async () => {
+      const { created, listId } = await newList();
+
+      await withRLS(owner, (tx) =>
+         updateRelationship(tx, {
+            relationshipId: listId,
+            changes: { attached: false },
+            actor,
+            linkableTypes: LINKABLE_TYPES,
+            enabledFeatures: [NOTES, TASKS],
+         }),
+      );
+
+      const list = await withRLS(owner, (tx) => getRelationship(tx, listId));
+      const member = await withRLS(owner, (tx) =>
+         getRelationship(tx, created.members[0]?.id ?? ''),
+      );
+      expect(list?.deletedAt).not.toBeNull();
+      expect(member?.deletionBatchId).toBe(list?.deletionBatchId);
+      expect(await readTargets(listId)).toEqual([]);
+   });
+});
+
 describe('the readers of outgoing references', () => {
    it('read the members of a reference list, and not the list row', async () => {
       const note = await newEntity();
