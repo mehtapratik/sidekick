@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-12-17
+updated: 2026-12-18
 kind: plan
 version: 1.2.0
 tags:
@@ -301,9 +301,35 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only` and `pnpm test:integration --output-logs=errors-only`: pass; record counts.
 - The standard Verify above.
 
-**Handover:**
+**Handover (segment 4, 2026-12-18):**
 
-_(empty)_
+- **Built.**
+   - `repository/relationship-list-neighbours.ts`: `createMovedRelationshipPosition(members, memberId, insertAfterId)`, pure. It answers the member's new key, its own key when it already sits in the asked place (so a repeat is `changesNothing`), and `undefined` when the member or `after` is not in the list. `after` equal to the member's own id keeps its place. Seven new unit tests.
+   - `contracts/errors.ts`: `type_fixed` (422).
+   - `repository/outbox.ts`: `RELATIONSHIP_UPDATED_FIELDS` (`label`, `type`, `position`) and `RelationshipUpdatedField`, the one source for `relationship.updated`'s `fields`; the plan imports it (the plan's own `UPDATABLE_FIELDS` is gone).
+   - `repository/relationship-update-plan.ts`: `createRelationshipUpdatePlan(current, changes, movedPosition?)`; `next` carries `position`; new flags `onlyMoves` (the only change is `position`) and `retypesFixedType` (`type` changes on a row whose role is not `solo`). Four new unit tests.
+   - `repository/relationships.ts`: `readMovedPosition` (reads the list's live members, throws `not_a_member` for a row with no list or an `after` outside it); `updateRelationship` throws `type_fixed` from the plan, skips `requireAllowedChange` for `onlyRemoves` and `onlyMoves`; `requireAllowedChange` for a list (no target) checks only the source, so a list label change works; `deleteListMembers` (wrapped in `withUserLock`, which lint requires for every `.update()`), called by `deleteRelationship` and by `updateRelationship` when a list becomes a tombstone.
+   - Tests in `tests/integration/relationship-lists.test.ts`: `updateRelationship on the members of a list` (9) and `deleting a list and its members` (7, with one stable name per case; "records nothing for a list that is already deleted" counts only that list's outbox rows, because the whole table is shared with parallel test files). Mutation-checked: without `plan.onlyMoves` in the skip, "a move changes no end" fails; without the cascade call in `deleteRelationship`, three delete tests fail.
+- **Departures from the plan.**
+   - **The pure "already there?" decision is a position function, not a plan input about neighbours.** The plan receives the resulting key; D272 comes from "the key did not change".
+   - **`not_a_member` and `type_fixed` (422), not `validation_failed`** (segment 3's rule).
+   - **A list delete through `PATCH { attached: false }` also takes the members**, one shared helper for `DELETE` and `PATCH`. The brief named only `DELETE`.
+   - **A list label change** checks only the source entity; before this, a `PATCH` on a list threw a plain `Error` (500).
+   - **The members take the list's `deleted_at` and `deletion_batch_id`**; a member removed earlier keeps its own batch, so a restore of the list does not bring it back (lesson 11 decides what restore does).
+   - The move answers the member row (200), as every `PATCH`; no new route, since `PATCH /relationships/:id` already parsed `after`.
+- **Pratik's questions and the answers.**
+   - Is `<` on strings the Unicode order? Nearly: JS compares UTF-16 code units; Postgres `COLLATE "C"` compares bytes. They agree for ASCII, and the keys use only `0-9A-Za-z`.
+   - 400 or 422? 400: the request cannot be read, and the request alone proves it (a zod schema could refuse it). 422: the request is well formed, and a rule over stored data or the row's role refuses it (`idempotency_key_reused`, `not_a_member`, `type_fixed`). 409: a conflict with a row's state, where reading again can change the answer. The 409 versus 422 line is a judgement call; `idempotency_key_reused` is 422 already.
+   - Move the updated-fields type to `contracts/`? No: it is the shape of a stored event, owned by `outbox.ts`; contracts is what clients send and receive.
+   - What is `retypesFixedType`? A member's type is its list's type, and the composite FK (`NO ACTION`) refuses a retype of a member, or of a list that has members; the flag gives a clear 422 before the FK throws. Pratik's JSDoc on it says it stops an invalid action.
+   - Why does `onlyMoves` skip the update? It skips only the entitlement check; the write and the event happen. A user who lost a feature can still reorder members that point at that feature's entities.
+- **Open for the close-out and the brainstorm (Pratik, 2026-12-17).** Hold before lesson 9, with the coordinator: can a reference or a mention target a list only, or its members too; if members can be referenced alone, their `attached` and `mentioned` may differ from the list's, so detaching a list would not have to detach its members; downstream effects on lesson 9's mention reconciliation (D65: a mention points at the list). Long-term backlog: delete a list but keep its members, which turns a list into standalone solo links. Segment 4 keeps the brief's rule meanwhile (a list delete takes its live members). Other backlog: retyping a list moves its members with it (decision 5); `Relationship` as a discriminated union on `role` (segment 3).
+- **Open for segment 5.**
+   - `deleteRelationship` tombstones a solo, a list or a member; segment 5 adds the `markEntityActive` call for a `superseded-by` tombstone in the same function, and lists have no `superseded-by` (solo only).
+   - `updateRelationship` must refuse a retype to or from `superseded-by` with a 422; `retypesFixedType` is the model: add one more flag to the plan and one dedicated code (or reuse `type_fixed` only for lists and members; a solo retype to `superseded-by` needs its own code, to decide).
+   - `createUpdateColumns` writes `position` on every update now (the same value when nothing moves).
+   - The `z.uuid()` path-id check is in eight handlers; the `parseRouteId` helper is due (not touched here).
+- **Counts.** Unit: synergy 114 (103 + 11). Integration: core 41, synergy 175 (159 + 16), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean).
 
 ### Segment 5: Supersede with confirmation
 
