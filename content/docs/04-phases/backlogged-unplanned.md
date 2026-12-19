@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-19
 kind: plan
-version: 1.8.0
+version: 1.9.0
 status: deferred
 tags:
    - plan
@@ -264,3 +264,27 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** Storing it needs a column or a lookup in the outbox, and the rule in D206 is simple and predictable (Synergy lesson 8, 2026-12-19).
 
 **When to implement:** When a user reports a deprecated entity coming back as active, or when a status history is added.
+
+### B29 — `Relationship` as a discriminated union on `role`
+
+**What:** `Relationship` has optional `toId`, `toVersion`, `toRevision`, `parentId` and `position`, and `RelationshipWithMembers` an optional `members`. A client that checks `role` must still check each field. A union on `role` (a list has no target and has `members` on a read; a solo has a target; a member has a target, `parentId` and `position`) lets TypeScript narrow by role.
+
+**Why deferred:** A partial fix would add a third pattern beside the optional fields; the whole contract should change at once (Synergy lesson 8, 2026-12-17).
+
+**When to implement:** At Checkpoint 3a, before any 3b screen reads relationships.
+
+### B30 — A read that lists the referencers of an entity
+
+**What:** 409 `confirmation_required` on a supersede carries only `referencedBy`, a count. A paged read, for example `GET /api/synergy/entities/:id/referencers`, would list the entities with a live reference to it, with the entitlement check, reusing the count's query.
+
+**Why deferred:** The confirmation needs only the count, and a list in the 409 body would show names the screen does not need yet (Synergy lesson 8, 2026-12-18).
+
+**When to implement:** When the supersede confirmation screen (Phase 4) or a 3b screen shows who will see the change.
+
+### B31 — Delete a list but keep its members
+
+**What:** Deleting a list tombstones its live members in the same batch. An option would keep the members and turn them into solo relationships.
+
+**Why deferred:** It depends on the open design question of how users link lists (whether members can be referenced alone), which is brainstormed before Synergy lesson 9 (Pratik, 2026-12-17).
+
+**When to implement:** When that brainstorm decides that members can live without their list, or when a user asks to dissolve a list.

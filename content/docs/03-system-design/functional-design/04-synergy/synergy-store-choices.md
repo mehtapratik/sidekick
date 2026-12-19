@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.synergy-store-choices
 title: Synergy Store Choices
 created: 2026-10-30
-updated: 2026-11-24
+updated: 2026-12-19
 kind: spec
-version: 1.2.0
+version: 1.3.0
 tags:
    - system-design
    - synergy
@@ -19,7 +19,7 @@ Four smaller choices about Synergy's store (Pratik, 2026-10-30), tightened after
 
 ## List links stay in the one `relationships` table
 
-A list row has no `to`; each member has `parent_id`, its own `to`, a position and its own snapshot, and repeats the list row's `from` and `type`. A `role` column (`solo`, `list`, `member`; Pratik, 2026-10-31) joins them in the composite foreign key `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)`, with `parent_role` fixed to `list`, so a member can only hang off a list row, never another member. `type` is NOT NULL (a composite key with a null column is skipped under Postgres's default `MATCH SIMPLE`), with a seeded system type `untyped`, kind reference, for untyped links. CHECKs keep list rows without a `to` and solos and members with one. Positions are fractional text keys (lexorank) with a unique `(parent_id, position)`, so a reorder writes one row. Every member is therefore a complete source-to-target edge with its own type, so backlinks, staleness, the delete block and the cycle check are one query each with no list-specific branch or join to the header. A mention of a list points at its list row. **Revisit** if more than one or two queries need a list-specific branch.
+A list row has no `to`; each member has `parent_id`, its own `to`, a position and its own snapshot, and repeats the list row's `from` and `type`. A `role` column (`solo`, `list`, `member`; Pratik, 2026-10-31) joins them in the composite foreign key `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)`, with `parent_role` a stored generated column that is always `list` (Synergy lesson 8), so a member can only hang off a list row, never another member. `type` is NOT NULL (a composite key with a null column is skipped under Postgres's default `MATCH SIMPLE`), with a seeded system type `untyped`, kind reference, for untyped links. CHECKs keep list rows without a `to` and solos and members with one. Positions are fractional text keys made by the server (the `fractional-indexing` package) in a `COLLATE "C"` column, with a unique `(parent_id, position)` over live rows, so a reorder writes one row ([[D286]]). Every member is therefore a complete source-to-target edge with its own type, so backlinks, staleness, the delete block and the cycle check are one query each with no list-specific branch or join to the header. A mention of a list points at its list row. **Revisit** if more than one or two queries need a list-specific branch; the named alternative is a `relationship_groups` table (lesson 8 notes, [[D285]]).
 
 ## Cycle check: a recursive query under a per-user lock
 
