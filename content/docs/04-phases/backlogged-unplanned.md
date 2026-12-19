@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-19
 kind: plan
-version: 1.9.0
+version: 1.10.0
 status: deferred
 tags:
    - plan
@@ -281,10 +281,10 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When the supersede confirmation screen (Phase 4) or a 3b screen shows who will see the change.
 
-### B31 — Delete a list but keep its members
+### B31 — Dissolve a list
 
-**What:** Deleting a list tombstones its live members in the same batch. An option would keep the members and turn them into solo relationships.
+**What:** One action that turns each live member of a list into a solo relationship in place (same id, same snapshot: `role` becomes `solo`, `parent_id` and `position` become null) and tombstones the list row. Doing it by hand (`POST` solos, then `DELETE` the list) loses data: each new solo takes a fresh snapshot, so an unconfirmed "changed" mark disappears, and each gets a new id, so a target's mark on a member shows "No longer linked".
 
-**Why deferred:** It depends on the open design question of how users link lists (whether members can be referenced alone), which is brainstormed before Synergy lesson 9 (Pratik, 2026-12-17).
+**Why deferred:** A member has no lifetime of its own ([[D290]], design session 2026-12-19), so this is a convenience, not a gap. The CHECKs and the composite FK already accept the changed rows, so it needs no migration later.
 
-**When to implement:** When that brainstorm decides that members can live without their list, or when a user asks to dissolve a list.
+**When to implement:** When a user asks to split a list, or when the 3b links panel gets list editing.

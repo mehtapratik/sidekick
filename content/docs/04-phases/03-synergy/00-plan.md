@@ -5,7 +5,7 @@ title: Synergy
 created: 2026-09-19
 updated: 2026-12-19
 kind: plan
-version: 2.10.0
+version: 2.11.0
 tags:
    - plan
    - living-plan
@@ -137,6 +137,7 @@ Candidates from the planning handover, to be merged, split or reordered at the c
 - **Resolve and the React registry:** `resolve` on `LinkableTypeServer` (batched per provider), `LinkableTypeReact`, the registry assembling both maps, `POST /api/synergy/links/resolve`, the resolved-link zod schema frozen in `/contracts`.
 - **Sandbox renderers:** `resolve` and `render` for the sandbox notes and tasks.
 - **Sneak Peek Link:** the `/react` component with pure `render`, plain `link` and `words` props, `translateRefs`, the App's client wrapper for the editor, and words from the providers' catalogs and the `synergy` catalog through message references (D250, D251), tested in Vitest browser mode with Testing Library and MSW.
+- **List mentions:** a mention of a list shows the staleness dot when any member needs attention; a source's mark points only at the list row ([[D290]]).
 - **Render cache and backlinks:** cache keyed by (entity, `content_seq`, display type); backlinks list live links only.
 - **Links by type across the graph:** `GET /api/synergy/links?type=`, cursor-paged, with a `(user_id, type)` index, so one list shows every open violation from any module ([[03-system-design/functional-design/04-synergy/violations-and-exceptions|decision]]).
 - **Search:** `simple` full-text plus `pg_trgm` on display names, `btree_gin` indexes leading with `user_id`, `GET /api/synergy/search`, and the test pinning spec story 71 (trigram `word_similarity`).

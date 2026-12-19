@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-11-delete-and-restore
 title: "Synergy Lesson 11: Delete and Restore"
 created: 2026-11-01
-updated: 2026-11-14
+updated: 2026-12-19
 kind: plan
-version: 1.2.0
+version: 1.3.0
 tags:
    - plan
    - phase-3
@@ -29,6 +29,8 @@ status: planned
 
 - **Restores are strict** ([[D263]]): the trigger refuses a restore that changes anything but `deleted_at` and the provenance columns. Give `restoreEntity` the signature `restoreEntity(tx, id, actor)`, with no field for edits, so the rule also holds at design time; a restore that edits is a restore, then a save, in one transaction.
 - **Erasure and cascades:** deleting a profile cascades into `entity_index` and `version_log`, and the cascade fires `enforce_soft_delete`. Erasure must set `SET LOCAL app.allow_hard_delete = 'true'` first.
+
+- **Lists (design session, 2026-12-19, [[D290]]):** a member has no lifetime of its own. Restoring a list restores its whole batch; restoring one member while its list is a tombstone answers 409 with its own code (for example `list_deleted`).
 
 ## Steps
 
