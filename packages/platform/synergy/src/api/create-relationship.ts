@@ -4,31 +4,47 @@ import {
    parseRequestBody,
    type ApiHandler,
 } from '@sidekick/core/api';
+import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import { createRelationshipRequestSchema } from '../contracts/relationship';
+import {
+   createRelationshipRequestSchema,
+   type CreateRelationshipRequest,
+   type RelationshipWithMembers,
+} from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
+import type { Actor } from '../repository/actor';
 import { SynergyError } from '../repository/errors';
 import {
    findStoredResponse,
    saveStoredResponse,
 } from '../repository/idempotency';
 import {
+   addListMember,
    createRelationship,
+   createRelationshipList,
    getRelationship,
+   listMembers,
 } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
-import { toRelationship } from './relationship';
+import { toRelationship, toRelationshipWithMembers } from './relationship';
+import {
+   matchesListCreate,
+   matchesMemberCreate,
+   matchesSoloCreate,
+} from './relationship-replay';
 
 /** The type a relationship has when the client names none: the system's 'untyped' */
 const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
 
 /**
  * `POST /api/synergy/relationships`: creates a relationship held outside the text and answers
- * 201 with it. The route gives it the registry's map of linkable types.
+ * 201 with it. `role` picks what is created: a solo relationship (the default), a
+ * list with its first members (answered with its members), or one more member of
+ * a list. The route gives it the registry's map of linkable types.
  *
  * With an `Idempotency-Key` header, a retry of the same request replays the
  * stored 201, and the same key with another body answers 422. Only a 201 is
@@ -36,7 +52,8 @@ const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
  *
  * Repeat-safe by id too (D272): a repeated id whose relationship is still what
  * this request would create answers 201 with it and writes nothing; any other
- * repeated id answers 409 `id_in_use`.
+ * repeated id answers 409 `id_in_use`. For a list, "still what the request would
+ * create" includes its members, in the request's order.
  */
 export function createCreateRelationshipHandler(
    linkableTypes: LinkableTypes,
@@ -93,33 +110,16 @@ export function createCreateRelationshipHandler(
       // OR
       // there was no cached response for given idempotence key.
       // Either way, process the request and save response for future roundtrips
-      const { id, fromId, toId, label } = parsedReq.data;
-      const type = parsedReq.data.type ?? DEFAULT_RELATIONSHIP_TYPE;
-
       try {
-         const result = await createOrReplay({
-            find: () => getRelationship(tx, id),
-            // A create makes a live, attached relationship, so the stored one
-            // must still be exactly that to count as this request's result
-            matches: (existing) =>
-               existing.deletedAt === null &&
-               existing.attached &&
-               existing.fromId === fromId &&
-               existing.toId === toId &&
-               existing.type === type &&
-               existing.label === (label ?? null),
-            create: async () =>
-               createRelationship(tx, {
-                  id,
-                  fromId,
-                  toId,
-                  type,
-                  label,
-                  actor: identifyActor(caller),
-                  linkableTypes,
-                  enabledFeatures: await readEnabledFeatures(),
-               }),
-         });
+         const result = await createOrReplayByRole(
+            {
+               tx,
+               actor: identifyActor(caller),
+               linkableTypes,
+               readEnabledFeatures,
+            },
+            parsedReq.data,
+         );
 
          if (!result.ok) {
             return createSynergyErrorResponse(
@@ -127,19 +127,124 @@ export function createCreateRelationshipHandler(
             );
          }
 
-         const relationship = toRelationship(result.row);
-
          if (idempotencyKey) {
             await saveStoredResponse(tx, idempotencyKey, {
                requestHash,
                status: HTTP_STATUS.CREATED,
-               body: relationship,
+               body: result.body,
             });
          }
 
-         return Response.json(relationship, { status: HTTP_STATUS.CREATED });
+         return Response.json(result.body, { status: HTTP_STATUS.CREATED });
       } catch (error) {
          return createSynergyErrorResponse(error);
       }
    };
+}
+
+/** What the creates of every role need */
+interface CreateContext {
+   tx: RlsTx;
+   actor: Actor;
+   linkableTypes: LinkableTypes;
+   readEnabledFeatures: () => Promise<string[]>;
+}
+
+/** What a create answers: the relationship (a list with its members), or a conflict */
+type CreateResult = { ok: true; body: RelationshipWithMembers } | { ok: false };
+
+/** Creates what the request's `role` names, or replays it when it was already created */
+function createOrReplayByRole(
+   context: CreateContext,
+   request: CreateRelationshipRequest,
+): Promise<CreateResult> {
+   switch (request.role) {
+      case 'solo':
+         return createSoloOrReplay(context, request);
+      case 'list':
+         return createListOrReplay(context, request);
+      case 'member':
+         return createMemberOrReplay(context, request);
+   }
+}
+
+async function createSoloOrReplay(
+   { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
+   request: Extract<CreateRelationshipRequest, { role: 'solo' }>,
+): Promise<CreateResult> {
+   const { id, fromId, toId, label, confirm } = request;
+   const type = request.type ?? DEFAULT_RELATIONSHIP_TYPE;
+
+   const result = await createOrReplay({
+      find: () => getRelationship(tx, id),
+      matches: (existing) =>
+         matchesSoloCreate(existing, { fromId, toId, type, label }),
+      create: async () =>
+         createRelationship(tx, {
+            id,
+            fromId,
+            toId,
+            type,
+            label,
+            confirm,
+            actor,
+            linkableTypes,
+            enabledFeatures: await readEnabledFeatures(),
+         }),
+   });
+
+   return result.ok ? { ok: true, body: toRelationship(result.row) } : result;
+}
+
+async function createListOrReplay(
+   { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
+   request: Extract<CreateRelationshipRequest, { role: 'list' }>,
+): Promise<CreateResult> {
+   const result = await createOrReplay({
+      find: async () => {
+         const list = await getRelationship(tx, request.id);
+         return list && { list, members: await listMembers(tx, request.id) };
+      },
+      matches: (existing) => matchesListCreate(existing, request),
+      create: async () =>
+         createRelationshipList(tx, {
+            id: request.id,
+            fromId: request.fromId,
+            type: request.type,
+            label: request.label,
+            members: request.members,
+            actor,
+            linkableTypes,
+            enabledFeatures: await readEnabledFeatures(),
+         }),
+   });
+
+   return result.ok
+      ? {
+           ok: true,
+           body: toRelationshipWithMembers(result.row.list, result.row.members),
+        }
+      : result;
+}
+
+async function createMemberOrReplay(
+   { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
+   request: Extract<CreateRelationshipRequest, { role: 'member' }>,
+): Promise<CreateResult> {
+   const result = await createOrReplay({
+      find: () => getRelationship(tx, request.id),
+      matches: (existing) => matchesMemberCreate(existing, request),
+      create: async () =>
+         addListMember(tx, {
+            id: request.id,
+            parentId: request.parentId,
+            toId: request.toId,
+            after: request.after,
+            actor,
+            linkableTypes,
+            enabledFeatures: await readEnabledFeatures(),
+         }),
+   });
+
+   return result.ok ? { ok: true, body: toRelationship(result.row) } : result;
 }

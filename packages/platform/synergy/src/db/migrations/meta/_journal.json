@@ -134,6 +134,13 @@
       "when": 1797040651487,
       "tag": "0018_vengeful_moonstone",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797143155796,
+      "tag": "0019_nice_shadowcat",
+      "breakpoints": true
     }
   ]
 }

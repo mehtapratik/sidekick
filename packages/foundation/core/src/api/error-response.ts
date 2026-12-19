@@ -6,11 +6,23 @@ export interface ApiErrorBody<Code extends string = string> {
    code: Code;
 }
 
-/** Builds an error response whose whole body is the error's code */
+/**
+ * Facts a client needs to act on an error, such as a count to show. Values
+ * only, never locale-specific copies (D201).
+ */
+export type ApiErrorDetails = Readonly<
+   Record<string, string | number | boolean>
+>;
+
+/**
+ * Builds an error response: the error's code, with any details beside it. The
+ * code is written last, so a detail can never replace it.
+ */
 export function createErrorResponse(
    code: string,
    status: HttpStatus,
+   details?: ApiErrorDetails,
 ): Response {
-   const body: ApiErrorBody = { code };
+   const body: ApiErrorBody = { ...details, code };
    return Response.json(body, { status });
 }

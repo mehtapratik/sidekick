@@ -2,7 +2,7 @@ import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import type { ExplicitEntityStatus } from '../contracts/entity';
+import type { EntityStatus, ExplicitEntityStatus } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import { entityIndex } from '../db/schema/entity-index';
 import { versionLog } from '../db/schema/version-log';
@@ -196,6 +196,52 @@ export const saveEntityContent = withUserLock(
    },
 );
 
+/** What writeEntityStatus needs to move an entity to a status */
+interface EntityStatusWrite {
+   /** The entity's index row, read under the user lock */
+   current: EntityIndexRow;
+   /** The status it moves to */
+   status: EntityStatus;
+   /** Who is changing it */
+   actor: Actor;
+}
+
+/**
+ * Moves an entity to a status and records `entity.status_changed`. A metadata
+ * write: no counter moves. The status it already has changes nothing and
+ * records nothing.
+ */
+const writeEntityStatus = withUserLock(async function writeEntityStatus(
+   tx: RlsTx,
+   { current, status, actor }: EntityStatusWrite,
+): Promise<EntityIndexRow> {
+   if (current.status === status) {
+      return current;
+   }
+
+   const updated = requireRow(
+      await tx
+         .update(entityIndex)
+         .set({
+            status,
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: null,
+         })
+         .where(eq(entityIndex.id, current.id))
+         .returning(),
+   );
+
+   await recordEvent(tx, {
+      kind: 'entity.status_changed',
+      subjectId: current.id,
+      actor,
+      payload: { from: current.status, to: status },
+   });
+
+   return updated;
+});
+
 /** What setEntityStatus needs to change an entity's status */
 export interface SetEntityStatusPayload {
    /** The id of the entity */
@@ -208,9 +254,10 @@ export interface SetEntityStatusPayload {
 
 /**
  * Sets an entity's status to active or deprecated, and records the change.
- * A metadata write: no counter moves. Setting the status it already has
- * changes nothing and records nothing. Throws SynergyError `not_found` if the
- * entity is deleted or never existed.
+ * Setting the status it already has changes nothing and records nothing.
+ * Throws SynergyError `not_found` if the entity is deleted or never existed,
+ * and `entity_superseded` while it is superseded: only its `superseded-by`
+ * links decide its status then.
  */
 export const setEntityStatus = withUserLock(
    async function setEntityStatusMutation(
@@ -223,33 +270,62 @@ export const setEntityStatus = withUserLock(
          throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
       }
 
-      if (current.status === status) {
-         return current;
+      if (current.status === 'superseded') {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ENTITY_SUPERSEDED);
       }
 
-      const updated = requireRow(
-         await tx
-            .update(entityIndex)
-            .set({
-               status,
-               updatedAt: sql`now()`,
-               ...toActorColumns(actor),
-               reason: null,
-            })
-            .where(eq(entityIndex.id, id))
-            .returning(),
-      );
-
-      await recordEvent(tx, {
-         kind: 'entity.status_changed',
-         subjectId: id,
-         actor,
-         payload: { from: current.status, to: status },
-      });
-
-      return updated;
+      return writeEntityStatus(tx, { current, status, actor });
    },
 );
+
+/** What markEntitySuperseded and markEntityActive need */
+export interface MarkEntityStatusPayload {
+   /** The id of the entity */
+   id: string;
+   /** Who made the change that moves the status */
+   actor: Actor;
+}
+
+/**
+ * Moves an entity to a status that its `superseded-by` links decide. A
+ * tombstone is moved too, so a restore (lesson 11) brings back a status that
+ * matches its links. Throws SynergyError `not_found` for an id the user has no
+ * entity with.
+ */
+async function markEntityStatus(
+   tx: RlsTx,
+   { id, actor }: MarkEntityStatusPayload,
+   status: EntityStatus,
+): Promise<EntityIndexRow> {
+   const current = await getEntity(tx, id, { includeDeleted: true });
+   if (!current) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
+   return writeEntityStatus(tx, { current, status, actor });
+}
+
+/**
+ * Marks an entity superseded. Only the first live `superseded-by` link from
+ * it calls this, in the link's own transaction.
+ */
+export function markEntitySuperseded(
+   tx: RlsTx,
+   payload: MarkEntityStatusPayload,
+): Promise<EntityIndexRow> {
+   return markEntityStatus(tx, payload, 'superseded');
+}
+
+/**
+ * Marks an entity active again. Only the removal of its last live
+ * `superseded-by` link calls this, in the removal's own transaction.
+ */
+export function markEntityActive(
+   tx: RlsTx,
+   payload: MarkEntityStatusPayload,
+): Promise<EntityIndexRow> {
+   return markEntityStatus(tx, payload, 'active');
+}
 
 /** How getEntity looks up an entity */
 export interface GetEntityOptions {

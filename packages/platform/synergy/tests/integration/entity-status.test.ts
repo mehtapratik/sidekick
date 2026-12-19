@@ -9,7 +9,11 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
 import { createReadEntityHandler } from '../../src/api/read-entity';
 import { entityReadSchema } from '../../src/contracts/entity';
-import { registerEntity } from '../../src/repository/entities';
+import {
+   markEntityActive,
+   markEntitySuperseded,
+   registerEntity,
+} from '../../src/repository/entities';
 import { signInAs } from '../helpers';
 
 // Proves PATCH /api/synergy/entities/:id/status end to end: the real guard,
@@ -48,6 +52,27 @@ function read(id: string, ifNoneMatch?: string) {
       }),
       { params: Promise.resolve({ id }) },
    );
+}
+
+// Move the status the way a superseded-by link will, without a link
+async function markSuperseded(id: string) {
+   await withRLS(owner, (tx) =>
+      markEntitySuperseded(tx, { id, actor: { kind: 'human', id: owner } }),
+   );
+}
+
+async function markActive(id: string) {
+   await withRLS(owner, (tx) =>
+      markEntityActive(tx, { id, actor: { kind: 'human', id: owner } }),
+   );
+}
+
+async function statusEvents(id: string) {
+   return testAdminDb`
+      SELECT payload FROM outbox
+      WHERE subject_id = ${id} AND kind = 'entity.status_changed'
+      ORDER BY xact_id, id
+   `;
 }
 
 async function newEntity(): Promise<string> {
@@ -147,6 +172,44 @@ describe('PATCH /api/synergy/entities/:id/status', () => {
       // The stranger's request changed nothing
       expect(await (await read(owned)).json()).toMatchObject({
          status: 'active',
+      });
+   });
+});
+
+describe('markEntitySuperseded and markEntityActive', () => {
+   it('marks an entity superseded and active again, recording each change once', async () => {
+      signInAs(owner);
+      const id = await newEntity();
+
+      await markSuperseded(id);
+      await markSuperseded(id);
+      const superseded = await (await read(id)).json();
+      await markActive(id);
+      const active = await (await read(id)).json();
+
+      expect([superseded.status, active.status]).toEqual([
+         'superseded',
+         'active',
+      ]);
+      // The repeated mark changed nothing and recorded nothing
+      expect((await statusEvents(id)).map((event) => event.payload)).toEqual([
+         { from: 'active', to: 'superseded' },
+         { from: 'superseded', to: 'active' },
+      ]);
+   });
+
+   it('refuses a status PATCH on a superseded entity with entity_superseded', async () => {
+      signInAs(owner);
+      const id = await newEntity();
+      await markSuperseded(id);
+
+      const deprecate = await setStatus(id, 'deprecated');
+      const activate = await setStatus(id, 'active');
+
+      expect([deprecate.status, activate.status]).toEqual([409, 409]);
+      expect(await deprecate.json()).toEqual({ code: 'entity_superseded' });
+      expect(await (await read(id)).json()).toMatchObject({
+         status: 'superseded',
       });
    });
 });

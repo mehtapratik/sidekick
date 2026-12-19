@@ -2,25 +2,34 @@ import { sql } from 'drizzle-orm';
 import {
    boolean,
    check,
+   foreignKey,
    index,
    integer,
    pgTable,
    text,
+   unique,
+   uniqueIndex,
    uuid,
 } from 'drizzle-orm/pg-core';
 
 import { timestamps, tombstone } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
-import { createProvenanceChecks, provenance } from './columns';
+import { RELATIONSHIP_ROLES } from '../../contracts/relationship';
+import {
+   bytewiseText,
+   createInListCheck,
+   createProvenanceChecks,
+   provenance,
+} from './columns';
 import { entityIndex } from './entity-index';
 import { createOwnRowsPolicy } from './policies';
 import { relationshipTypes } from './relationship-types';
 
 /**
  * One row per relationship between two entities. A relationship is polymorphic: both ends are
- * entity_index ids, whichever provider owns the entity. Only solo relationships
- * exist so far; lesson 8 adds lists and their members.
+ * entity_index ids, whichever provider owns the entity. A row is a solo, a list
+ * (no target; it groups its members) or a member (one target of a list).
  *
  * Delete model: soft delete, tombstones visible (D66). The mentions panel must
  * explain why a relationship is gone, and a restore brings back one delete's batch.
@@ -35,15 +44,26 @@ export const relationships = pgTable(
       userId: uuid('user_id')
          .notNull()
          .references(() => profiles.id, { onDelete: 'cascade' }),
-      // Widened to list and member in lesson 8.
-      role: text('role').notNull().default('solo'),
+      role: text('role', { enum: RELATIONSHIP_ROLES })
+         .notNull()
+         .default('solo'),
       // Never changes after creation.
       fromId: uuid('from_id')
          .notNull()
          .references(() => entityIndex.id, { onDelete: 'cascade' }),
-      toId: uuid('to_id')
-         .notNull()
-         .references(() => entityIndex.id, { onDelete: 'cascade' }),
+      toId: uuid('to_id').references(() => entityIndex.id, {
+         onDelete: 'cascade',
+      }),
+      // The list a member belongs to. Null for a list and for a solo.
+      parentId: uuid('parent_id'),
+      // Always 'list' for a member: the database fills it in, so the foreign key
+      // below can only point at a list row.
+      parentRole: text('parent_role').generatedAlwaysAs(
+         sql`CASE WHEN parent_id IS NULL THEN NULL ELSE 'list' END`,
+      ),
+      // The member's place in its list: a fractional text key
+      // that sorts between its neighbours' keys.
+      position: bytewiseText('position'),
       // Optional, user content, stored as written.
       label: text('label'),
       // Never empty (so the foreign key can't be skipped): an untyped relationship
@@ -54,8 +74,8 @@ export const relationships = pgTable(
          .references(() => relationshipTypes.sourceKey),
       // The target's version and revision when the relationship was made or last
       // confirmed: what "the target changed since" compares against.
-      toVersion: integer('to_version').notNull(),
-      toRevision: integer('to_revision').notNull(),
+      toVersion: integer('to_version'),
+      toRevision: integer('to_revision'),
       // Held by a field, the relationships panel or the API.
       attached: boolean('attached').notNull().default(false),
       // Held by a direct or alias mention in the source's content.
@@ -71,7 +91,53 @@ export const relationships = pgTable(
       index('relationships_to_id_idx').on(self.toId),
       index('relationships_from_id_idx').on(self.fromId),
       index('relationships_user_id_type_idx').on(self.userId, self.type),
-      check('relationships_role_check', sql`${self.role} = 'solo'`),
+      unique('relationships_list_key').on(
+         self.id,
+         self.fromId,
+         self.type,
+         self.role,
+      ),
+      // A member's list: same source, same type, and a row whose role is
+      // 'list' (parent_role is always 'list'). NO ACTION on purpose, so a
+      // member's type can't change, and a list row can't be hard-deleted
+      // while members point at it.
+      foreignKey({
+         name: 'relationships_parent_fk',
+         columns: [self.parentId, self.fromId, self.type, self.parentRole],
+         foreignColumns: [self.id, self.fromId, self.type, self.role],
+      }),
+      check(
+         'relationships_role_check',
+         createInListCheck(self.role, RELATIONSHIP_ROLES),
+      ),
+      check(
+         'relationships_target_check',
+         sql`(
+            (
+               ${self.role} = 'list' AND 
+               num_nulls(${self.toId}, ${self.toVersion}, ${self.toRevision}) = 3
+            )
+            OR 
+            (
+               ${self.role} != 'list' AND
+               num_nulls(${self.toId}, ${self.toVersion}, ${self.toRevision}) = 0
+            )
+         )`,
+      ),
+      check(
+         'relationships_member_check',
+         sql`(
+            (
+               ${self.role} != 'member' AND
+               num_nulls(${self.position}, ${self.parentId}, ${self.parentRole}) = 3
+            )
+            OR
+            (
+               ${self.role} = 'member' AND
+               num_nulls(${self.position}, ${self.parentId}, ${self.parentRole}) = 0
+            )
+         )`,
+      ),
       check(
          'relationships_snapshot_check',
          sql`${self.toVersion} > 0 AND ${self.toRevision} >= 0`,
@@ -81,6 +147,9 @@ export const relationships = pgTable(
          'relationships_live_check',
          sql`${self.deletedAt} IS NOT NULL OR ${self.attached} OR ${self.mentioned}`,
       ),
+      uniqueIndex('relationships_parent_position_idx')
+         .on(self.parentId, self.position)
+         .where(sql`${self.deletedAt} IS NULL`),
       ...createProvenanceChecks('relationships', self),
       createOwnRowsPolicy('relationships', self),
    ],

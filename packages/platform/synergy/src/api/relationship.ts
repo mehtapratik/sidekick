@@ -1,6 +1,7 @@
 import type {
    Relationship,
    RelationshipListItem,
+   RelationshipWithMembers,
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import type { EntityIndexRow } from '../repository/entities';
@@ -19,17 +20,28 @@ import { decideRelationshipState } from './relationship-state';
 export function toRelationship(row: RelationshipRow): Relationship {
    return {
       id: row.id,
+      role: row.role,
       fromId: row.fromId,
-      toId: row.toId,
+      toId: row.toId ?? undefined,
+      parentId: row.parentId ?? undefined,
+      position: row.position ?? undefined,
       type: row.type,
       label: row.label ?? undefined,
-      toVersion: row.toVersion,
-      toRevision: row.toRevision,
+      toVersion: row.toVersion ?? undefined,
+      toRevision: row.toRevision ?? undefined,
       attached: row.attached,
       mentioned: row.mentioned,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
    };
+}
+
+/** Maps a list row and its members, in the order given, to the relationship the API returns */
+export function toRelationshipWithMembers(
+   list: RelationshipRow,
+   members: RelationshipRow[],
+): RelationshipWithMembers {
+   return { ...toRelationship(list), members: members.map(toRelationship) };
 }
 
 /**

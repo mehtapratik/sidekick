@@ -6,6 +6,8 @@ export {
    SYNERGY_ERROR_CODE,
    SYNERGY_ERROR_STATUS,
    type SynergyErrorCode,
+   supersedeConfirmationBodySchema,
+   type SupersedeConfirmationBody,
 } from './errors';
 export {
    ENTITY_STATUSES,
@@ -39,10 +41,15 @@ export {
 } from './relationship-state';
 export {
    RELATIONSHIP_LABEL_MAX_LENGTH,
+   createSoloRelationshipRequestSchema,
+   createListRelationshipRequestSchema,
+   createMemberRelationshipRequestSchema,
    createRelationshipRequestSchema,
    type CreateRelationshipRequest,
    relationshipSchema,
    type Relationship,
+   relationshipWithMembersSchema,
+   type RelationshipWithMembers,
    updateRelationshipRequestSchema,
    type UpdateRelationshipRequest,
    relatedEntitySchema,

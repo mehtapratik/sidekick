@@ -3,7 +3,11 @@ import { LINKABLE_TYPES } from '@sidekick/features-registry/server';
 import {
    createUpdateRelationshipHandler,
    deleteRelationshipHandler,
+   readRelationshipHandler,
 } from '@sidekick/synergy/server';
+
+/** Reads one relationship; a list comes with its members in order (see readRelationshipHandler) */
+export const GET = withApiGuard(readRelationshipHandler);
 
 /** Changes a relationship's label, type or `attached` flag (see createUpdateRelationshipHandler) */
 export const PATCH = withApiGuard(
