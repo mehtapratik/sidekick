@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2026-12-19
 kind: log
-version: 1.13.0
+version: 1.14.0
 tags:
    - decision
 ---
@@ -16,6 +16,9 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-19 | [[D292]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A link from the source's text is created in that save (mentioned, not attached); from the target's text it is `POST`, then save (D292). |
+| 2026-12-19 | [[D291]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | `attached` and `mentioned` describe the source; only Synergy writes `mentioned`, from the full set each save reports (D291). |
+| 2026-12-19 | [[D290]] | [[03-system-design/functional-design/04-synergy/synergy-store-choices\|Synergy Store Choices]] | accepted | Sources attach and mention only lists and solos; a member lives and dies with its list (D290). |
 | 2026-12-19 | [[D289]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | An entity is `superseded` exactly while a live `superseded-by` leaves it; only that link moves the status (`entity_superseded`, `type_fixed`) (D289). |
 | 2026-12-19 | [[D288]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A write that needs confirmation answers 409 `confirmation_required` with details, writes nothing, and runs with `confirm: true` (D288). |
 | 2026-12-19 | [[D287]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | 400 for a wrong shape, 422 for a rule, 409 for a row's state; each 422 refusal has its own code (D287). |

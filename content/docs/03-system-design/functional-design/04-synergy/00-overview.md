@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-19
 kind: spec
-version: 1.13.0
+version: 1.14.0
 tags:
    - system-design
    - synergy
@@ -195,7 +195,8 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 - **Lists:** `POST /relationships` with `role: 'list'` creates the list row and its members in one transaction (source, type, then each member's target and cycle check, in request order); `role: 'member'` adds one member after `after`. `PATCH /relationships/:id { after }` moves a member with one write; a member already in place writes nothing. Deleting or detaching a list tombstones its live members under its `deletion_batch_id`. A type change on a list or a member answers `type_fixed`.
 - **Status, tags, cite and uncite:** metadata writes that bump no counter.
 - **Delete:** refused with `delete_blocked` while a live reference points at the entity; otherwise soft-delete, which tombstones its outgoing links under one `deletion_batch_id`. Erasure overrides.
-- **Restore and undo** (restore an entity, undo an unlink, relink): bring back the same rows, but only after re-running the delete block and the cycle check under the lock, because the graph may have changed since. A restored reference into a tombstone, or one that would close a cycle, is refused with `restore_conflict`, naming each edge.
+- **Restore and undo** (restore an entity, undo an unlink): bring back the same rows, but only after re-running the delete block and the cycle check under the lock, because the graph may have changed since. A restored reference into a tombstone, or one that would close a cycle, is refused with `restore_conflict`, naming each edge.
+- **Relink** ([[D98]]): not a restore. When a source makes a new link to the same target after the old one became a tombstone, the target's marks still carry the old id and show "No longer linked". The target's author is offered the live links between the same two entities; picking one rewrites the mark to the new id in the target's own save, under the save's rules (lesson 9: a mark must name a link with one end at this entity). Synergy never rewrites the mark itself and never guesses: the same pair can have more than one link. The old link stays a tombstone; to bring it back with its id and snapshot, use undo or restore.
 
 **D203** `decision` #synergy #save: A save reports the current sets of block, anchor and mentioned relationship ids, and Synergy works out what changed, so the call heals itself after a missed save and is safe to retry. derived-from [[D61]] derived-from [[D67]]
 
@@ -320,6 +321,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 
 ## Decision History
 
+- 2026-12-19 · accepted · Relink is a target save that points old marks at a live link, not a restore (clarifies [[D98]]); sources mention only lists and solos ([[D290]]) (design session before Synergy lesson 9)
 - 2026-12-19 · accepted · Lists and supersede built: the composite FK and generated `parent_role` ([[D285]]), server-made fractional positions ([[D286]]), status codes ([[D287]]), confirm-then-act ([[D288]]), superseded status owned by its links ([[D289]]); `GET /relationships/:id` (Synergy lesson 8)
 - 2026-11-24 · accepted · The outbox built: event kinds with typed payloads, insert-only for `app_runtime`, read by `outbox_reader`, processed below the snapshot's xmin; version 1 logged at creation; the ETag is a hash of the response ([[D271]]) (Synergy lesson 5)
 - 2026-11-14 · accepted · `version_log` is append-only (Synergy lesson 3 follow-up)

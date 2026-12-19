@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-11-delete-and-restore
 title: "Synergy Lesson 11: Delete and Restore"
 created: 2026-11-01
-updated: 2026-11-14
+updated: 2026-12-19
 kind: plan
-version: 1.2.0
+version: 1.3.0
 tags:
    - plan
    - phase-3
@@ -17,7 +17,7 @@ status: planned
 
 > **Lesson 11 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]]. Next: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
-**What gets built:** deleting an entity, with the rule that keeps links true: a delete is refused while a live reference points at the entity. A delete that goes through tombstones the entity and its outgoing links as one batch. Restore, undo of an unlink, and relink bring back exactly what was removed, but only after re-running the delete block and the cycle check, because the graph may have changed since.
+**What gets built:** deleting an entity, with the rule that keeps links true: a delete is refused while a live reference points at the entity. A delete that goes through tombstones the entity and its outgoing links as one batch. Restore and undo of an unlink bring back exactly what was removed, but only after re-running the delete block and the cycle check, because the graph may have changed since.
 
 **Implements:** the overview's Write path ("Delete", "Restore and undo") and Tombstones ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]), [[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]], [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]] (only references block a delete).
 
@@ -30,15 +30,18 @@ status: planned
 - **Restores are strict** ([[D263]]): the trigger refuses a restore that changes anything but `deleted_at` and the provenance columns. Give `restoreEntity` the signature `restoreEntity(tx, id, actor)`, with no field for edits, so the rule also holds at design time; a restore that edits is a restore, then a save, in one transaction.
 - **Erasure and cascades:** deleting a profile cascades into `entity_index` and `version_log`, and the cascade fires `enforce_soft_delete`. Erasure must set `SET LOCAL app.allow_hard_delete = 'true'` first.
 
+- **Lists (design session, 2026-12-19, [[D290]]):** a member has no lifetime of its own. Restoring a list restores its whole batch; restoring one member while its list is a tombstone answers 409 with its own code (for example `list_deleted`).
+
 ## Steps
 
 **Good to write yourself:** the restore re-check (step 3).
 
 1. **Delete.** The provider's delete route (sandbox notes and tasks) soft-deletes its row and calls Synergy in the same transaction. Synergy refuses with `delete_blocked` (naming the referencing links) while a live reference points at the entity; otherwise it sets `deleted_at` on the index row and tombstones the outgoing links under one `deletion_batch_id`. Associations never block.
 2. **Restore an entity.** The provider's restore route and Synergy bring back the index row and exactly that batch of links.
-3. **Re-check.** Before any restore, undo (`POST /links/:id/restore`) or relink, under the user lock: a restored reference into a deleted entity, or one that would close a cycle, is refused with `restore_conflict`, naming each edge.
+3. **Re-check.** Before any restore or undo (`POST /links/:id/restore`), under the user lock: a restored reference into a deleted entity, or one that would close a cycle, is refused with `restore_conflict`, naming each edge.
+   Relink is not a restore ([[D98]], overview "Relink"): it is a target save whose mark swaps a tombstone's id for a live link's id, so it needs nothing new on the server after lesson 9. Prove it in step 5.
 4. **Erasure.** Permanent erasure overrides the delete block and leaves referencers a "permanently removed" placeholder (spec story 48). Emits entity erased.
-5. **Prove it.** Integration tests: deleting a referenced task is refused, and deleting the note that references it is allowed; the deleted target still shows its name and the `deleted` state on the note's links read; restoring the note brings back its links; a restore that would close a cycle (because a new reference was added meanwhile) is refused and names the edge; undoing an unlink brings back the same relationship id, and undoing one into a now-deleted target is refused; erasing a referenced task leaves the note's link a placeholder; a task that only a `violates` link points at can be deleted, and one with an `exception-to` link pointing at it can't ([[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]]); outbox events for each step.
+5. **Prove it.** Integration tests: deleting a referenced task is refused, and deleting the note that references it is allowed; the deleted target still shows its name and the `deleted` state on the note's links read; restoring the note brings back its links; a restore that would close a cycle (because a new reference was added meanwhile) is refused and names the edge; undoing an unlink brings back the same relationship id, and undoing one into a now-deleted target is refused; erasing a referenced task leaves the note's link a placeholder; a task that only a `violates` link points at can be deleted, and one with an `exception-to` link pointing at it can't ([[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]]); outbox events for each step; relink: after a list is deleted and the source makes a new solo to the same target, a target save that swaps the old member's id in its mark for the solo's id is accepted, and the member stays a tombstone.
 
 **Exit check:** step 5 green in CI. Proves the exit criterion "deleting a referenced target is blocked", and with lesson 6, "reference cycles are rejected".
 
