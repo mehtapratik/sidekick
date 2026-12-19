@@ -418,6 +418,9 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: passes; record each package's count in the Handover.
 - The standard Verify above, then the PR's `checks` job green in CI (the exit check).
 
-**Handover:**
+**Handover (segment 6, 2026-12-19):**
 
-_(empty)_
+- **Built.** `tests/integration/lists-and-supersede.test.ts` (3 tests, scenario style, all through the real guard and handlers): a note's list keeps its order through an insert and two moves (read with `GET /relationships/:id`); a task is superseded after `confirmation_required` (`referencedBy` 1), a second successor needs no confirmation, the note that cites the task sees `urgent` on the link and in its roll-up, removing one successor keeps `superseded`, removing the last gives `active` and the note's link has no dot; a supersede loop is `cycle`. The database refusals (member of a member, another `from` or `type`) stay in `relationship-lists-schema.test.ts` and are named in a comment, not repeated. No production code changed. The earlier files keep the edge cases; nothing deleted.
+- **Backlog.** B27 (retype a list) and B28 (the status a removed supersede returns to) in `backlogged-unplanned.md`; the close-out writes them up in full.
+- **Counts.** Integration: core 41, synergy 189 (186 + 3), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean). The code PR is `feat(synergy): list relationships and supersede`; its `checks` job is the exit check.
+- **Open for the close-out.** Everything in segment 5's "Open" list, plus the workflow-only relationship types question for the coordinator.

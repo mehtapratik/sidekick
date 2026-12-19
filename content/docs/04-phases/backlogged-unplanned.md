@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-13
+updated: 2026-12-19
 kind: plan
-version: 1.7.0
+version: 1.8.0
 status: deferred
 tags:
    - plan
@@ -248,3 +248,19 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** The rule has one home in TypeScript, and one entity has few outgoing references. A second copy of the rule in SQL could drift from the first. The roll-up also runs on every entity read and every status change, so it is the first place to look if reads get slow (Synergy lesson 7, 2026-12-13).
 
 **When to implement:** When profiling shows the roll-up query, or the TypeScript loop over its rows, among the slow parts of an entity read. Then pin the SQL copy to the TypeScript rule with a test that runs both on the same rows.
+
+### B27 — Retype a list
+
+**What:** A type change on a list answers 422 `type_fixed`, because every member copies its list's `type` and the composite foreign key refuses a member that differs. A retype would change the list row and all live members in one transaction, and re-run the cycle check for each member.
+
+**Why deferred:** Nothing in Phase 3 needs it; a client can delete the list and create a new one (Synergy lesson 8, 2026-12-19).
+
+**When to implement:** When a screen lets the user change the type of a whole list.
+
+### B28 — The status a removed supersede returns to
+
+**What:** Removing the last `superseded-by` link sets the old entity to `active`, also when it was `deprecated` before the supersede ([[D206]] as written). The previous status is not stored, so it is lost.
+
+**Why deferred:** Storing it needs a column or a lookup in the outbox, and the rule in D206 is simple and predictable (Synergy lesson 8, 2026-12-19).
+
+**When to implement:** When a user reports a deprecated entity coming back as active, or when a status history is added.
