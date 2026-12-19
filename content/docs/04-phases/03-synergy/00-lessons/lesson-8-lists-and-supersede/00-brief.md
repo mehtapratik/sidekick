@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-12-18
+updated: 2026-12-19
 kind: plan
 version: 1.2.0
 tags:
@@ -358,9 +358,42 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only` and `pnpm test:integration --output-logs=errors-only`: pass; record counts.
 - The standard Verify above.
 
-**Handover:**
+**Handover (segment 5, 2026-12-19):**
 
-_(empty)_
+- **Built.**
+   - Core `api/error-response.ts`: `createErrorResponse(code, status, details?)` spreads `ApiErrorDetails` (exported from `@sidekick/core/api`) into the body and writes `code` last, so a detail can never replace it. New test `error-response.test.ts` (2).
+   - `repository/errors.ts`: `SynergyError(code, details?)`; `createSynergyErrorResponse` passes `error.details` on. `contracts/errors.ts`: `confirmation_required` and `entity_superseded` (both 409), and `supersedeConfirmationBodySchema` / `SupersedeConfirmationBody` (`{ code: 'confirmation_required', referencedBy }`, `referencedBy` an int ≥ 0). One new unit test in `api/error-response.test.ts`.
+   - `repository/entities.ts`: the private `writeEntityStatus` (`withUserLock`) is the only writer of `entity_index.status`; it skips a status the entity already has, so a repeat records nothing. `setEntityStatus` refuses a superseded entity with `entity_superseded`. `markEntitySuperseded` and `markEntityActive` take `{ id, actor }` and move a tombstone too, so a restore in lesson 11 brings back a status that matches the links.
+   - `contracts/relationship-type.ts`: `SUPERSEDED_BY_RELATIONSHIP_TYPE` (not exported from `contracts/index.ts` until a client needs it). `createListRelationshipRequestSchema` refuses `type: 'superseded-by'` (400 `validation_failed`).
+   - `repository/relationships.ts`: the private `countReferencers` (`count(DISTINCT from_id)` over live relationships of kind reference into the entity); `createRelationship` takes `confirm?` and, for a `superseded-by` from an entity that is not superseded yet (`startsSupersede`), throws `confirmation_required` with `referencedBy` without `confirm`, or inserts the link and calls `markEntitySuperseded`. The private `markSourceActiveIfLastSupersedeRemoved` runs after `deleteRelationship` and after an `updateRelationship` that tombstones (`PATCH { attached: false }`), and marks the source active when no live `superseded-by` leaves it.
+   - `repository/relationship-update-plan.ts`: `retypesFixedType` is now also true for a retype to or from `superseded-by` (`touchesSupersede`); the handler answers 422 `type_fixed`. Two new unit tests.
+   - `api/create-relationship.ts`: passes `confirm` to `createRelationship`. The replay rule ignores `confirm`.
+   - Tests: `tests/integration/supersede.test.ts` (9: the 409 with `referencedBy` 2 from two referencers, one with two references, an association and a deleted reference not counted; `referencedBy` 0; confirm marks `superseded` with `relationship.created` and `entity.status_changed` in one transaction; a second successor needs no confirm and records no second status change; a `superseded-by` list is 400; removing one of two keeps `superseded`, removing the last gives `active`; `PATCH { attached: false }` on the last gives `active` in one transaction; retype to or from `superseded-by` is `type_fixed`, a label change is 200; a loop is `cycle` with or without `confirm`). `tests/integration/entity-status.test.ts` (+2: the marks and their events; a status `PATCH` on a superseded entity is `entity_superseded`). Mutation-checked: without the `markEntitySuperseded` call two supersede tests fail; without the call in `updateRelationship` the `PATCH` test fails.
+- **Departures from the plan.**
+   - **The `PATCH { attached: false }` path also marks the source active.** The brief named only `deleteRelationship`; without it, a client could remove the last link by `PATCH` and leave the entity superseded with no link.
+   - **A retype to or from `superseded-by` reuses `type_fixed`** (decision 4 of this segment), not `validation_failed` (decision 8) and not a new code.
+   - **A `superseded-by` list is refused by zod (400)**, not by a repository rule. A member copies its list's type, so it can never be `superseded-by`; a list retype is already `type_fixed`.
+   - `countReferencers` is in `relationships.ts` (it reads `relationships`), not in `entities.ts`, and is private.
+   - Core changed: `createErrorResponse` has a third, optional argument. Every existing caller is unchanged.
+   - The body schema is `supersedeConfirmationBodySchema` (Pratik), not `confirmationRequiredBodySchema`: the `referencedBy` body belongs to supersede; a later confirmation may reuse the code with its own body.
+   - The checks run before the confirmation: a supersede that would close a loop answers `cycle`, never `confirmation_required`.
+- **Pratik's questions and the answers.**
+   - Supersede from the target side with `supersedes`? No: `supersedes` is the inverse label only; `getRelationshipType` looks up `source_key`, so `type: 'supersedes'` is 404. From B's page, "B supersedes A" sends `{ fromId: A, toId: B, type: 'superseded-by' }`; the old entity is always `from`.
+   - A second successor (A superseded by B, then by C): no confirmation, because A is already superseded. Removing B keeps A superseded; removing both sets A active, also when A was deprecated before (decision 8).
+   - Is an error the right way to ask for confirmation? Yes: "refused, nothing written" is a 4xx. A `200 { requiresConfirmation }` lies to `res.ok`, retries and logs; a separate preview endpoint can't replace `confirm` because the server must not trust that the client showed the warning; `428 Precondition Required` is meant for conditional headers. D268 rolls the refused request back.
+   - A list of impacted entities instead of a count: later, as its own paged read (for example `GET /entities/:id/referencers`) with the entitlement check, reusing the count's query. Not in the 409 body.
+   - `readonly code` in a constructor: a parameter property declares and assigns the field; `readonly` is a compile-time check. Only a modifier (`public`, `private`, `protected`, `readonly`) makes a field; a bare parameter is not one. `SynergyError` gets no `status` field: `SYNERGY_ERROR_STATUS` is the one source.
+   - A user's note on a status change: not in `reason`, which is provenance of the last write and is replaced by the next one; it would need a log like `version_log`'s `changeNote`. Pratik: not important, no backlog item.
+   - Why is `status` a separate parameter of `markEntityStatus`? The public `markEntitySuperseded` and `markEntityActive` fix the status by their names; a `status` in their payload would let a caller pass the wrong one.
+   - A refine on the member schema too? No: the member body has no `type`.
+   - `touchesSupersede && current.type !== next.type`? No: `typeChanges` already says the type changes.
+   - Count the successors instead of a `limit(1)` lookup? No: the question is "is any left", and the count was named `referencers` (it counts successors) with a `.limit(1)` that does nothing on an aggregate.
+- **Open for segment 6 and the close-out.**
+   - **For the coordinator, after lesson 8 (Pratik, 2026-12-19):** workflow-only relationship types. `superseded-by` comes from a supersede button, never from the link picker, and more such types may come. Facts: `relationship_types.is_system` is true for `untyped` and `superseded-by` only, and `GET /relationship-types` returns `isSystem`, so a picker can hide them; but today any client can `POST` `superseded-by` (only `confirm` guards it). Decide before the 3b picker whether the plain create path refuses workflow types.
+   - Backlog: a read that lists the entities `referencedBy` counts (3b or Phase 4); the status a removed supersede returns to (decision 8, already listed).
+   - Overview: error table (`confirmation_required`, `entity_superseded`: 409; `type_fixed` also for `superseded-by`) and the `PATCH /entities/:id/status` row (`entity_superseded`).
+   - The `z.uuid()` path-id check is still in eight handlers (`parseRouteId`).
+- **Counts.** Unit: core 43 (41 + 2), synergy 117 (114 + 3). Integration: core 41, synergy 186 (175 + 11), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean).
 
 ### Segment 6: The scenario tests and the exit check
 
