@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-9-save-mentions
 title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
-updated: 2026-12-09
+updated: 2026-12-19
 kind: plan
-version: 1.1.0
+version: 1.2.0
 tags:
    - plan
    - phase-3
@@ -24,6 +24,21 @@ status: planned
 **Learning payoff:** sending the current set instead of the changes, and why that makes a write self-healing and safe to retry; computing a set difference in SQL; Tiptap's JSON document shape (nodes, marks, attributes) without an editor; one helper (`extractRefs`) shared by every provider; a rule enforced on the server that the client can't skip ("a save may only mention links with one end at this entity").
 
 **Coach reads first:** the two decisions above, the overview's save steps, lesson 4's note save route, lesson 6's relationships code, [Tiptap's JSON format](https://tiptap.dev/docs/editor/core-concepts/schema).
+
+## Handover from lesson 8
+
+Lesson 8 ([[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/01-walkthrough|walkthrough]], [sidekick#90](https://github.com/mehtapratik/sidekick/pull/90)) left the repo like this:
+
+- **Two design sessions come first (Pratik, 2026-12-17 and 2026-12-19).** Hold both with the coordinator before this lesson starts, because their answers can change step 3 and step 4:
+   1. **How users link lists.** Can a reference or a mention target only the list, or also its members? If members can be referenced alone, their `attached` and `mentioned` may differ from the list's, so detaching a list need not cascade (today it does). Downstream: this lesson's mention reconciliation ([[D65]]: a mention points at the list row), the delete block and restore. Option to weigh: delete a list but keep its members as solo links (B31). The named alternative from lesson 8, a `relationship_groups` table, is in the lesson 8 notes.
+   2. **Workflow-only relationship types.** `superseded-by` comes from a supersede action, never from the link picker, and more such types may come. `relationship_types.is_system` is true for `untyped` and `superseded-by`, and `GET /relationship-types` returns `isSystem`, so a picker can hide them. But today any client can `POST` a `superseded-by` (only `confirm` guards it), and a save in this lesson could declare one. Decide before the 3b link picker whether the plain create path (and a save's declared links) refuses workflow types.
+- **Rows have a role.** `relationships.role` is `solo`, `list` or `member`. A list row has no `to_id`, `to_version` or `to_revision`; a member has `parent_id`, `parent_role` (generated, always `list`) and `position`, and copies its list's `from_id` and `type` (composite FK, [[D285]]). `TargetedRelationshipRow`, `MemberRelationshipRow`, `hasTarget`, `requireTarget` and `requireMember` in `repository/relationships.ts` narrow the types. Queries that join on `to_id` leave list rows out.
+- **A mention of a list points at the list row** ([[D65]]). A list row is created `attached: true` (`relationships_live_check` needs `attached` or `mentioned`). If a save tombstones a list (neither attached nor mentioned), `deleteListMembers` must run as it does for `DELETE` and `PATCH { attached: false }`. The replay rules in `api/relationship-replay.ts` assume a create makes an attached row; a create from content (`mentioned`, not `attached`) needs its own rule.
+- **Two removal paths, one aftermath.** `deleteRelationship` and an `updateRelationship` that tombstones both call `deleteListMembers` for a list and `markSourceActiveIfLastSupersedeRemoved`. A save that tombstones links is a third path and needs both.
+- **Status codes** ([[D287]]): 400 for shape, 422 for a rule with its own code, 409 for a row's state. `createErrorResponse(code, status, details?)` and `SynergyError(code, details?)` put details beside the code.
+- **Supersede** ([[D288]], [[D289]]): `markEntitySuperseded` and `markEntityActive` in `repository/entities.ts` are the only status writers besides the status `PATCH`; a superseded entity's status `PATCH` answers `entity_superseded`.
+- **Dev:** migrated through Synergy `0019`. Tests: integration core 41, synergy 189, sandbox-notes 11, sandbox-tasks 11; unit core 43, synergy 117. Every segment's Verify ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`. drizzle-kit may write an FK before the UNIQUE it needs: read the generated SQL.
+- **Open:** B27 to B31 in [[backlogged-unplanned]]; `parseRouteId` (the `z.uuid()` check is in eight handlers); `LINKABLE_TYPES` is copied into eleven integration test files; `RelationshipState` may become `RelationshipAvailability`.
 
 ## Steps
 

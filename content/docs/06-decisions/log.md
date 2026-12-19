@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-13
+updated: 2026-12-19
 kind: log
-version: 1.12.0
+version: 1.13.0
 tags:
    - decision
 ---
@@ -16,6 +16,12 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-19 | [[D289]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | An entity is `superseded` exactly while a live `superseded-by` leaves it; only that link moves the status (`entity_superseded`, `type_fixed`) (D289). |
+| 2026-12-19 | [[D288]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A write that needs confirmation answers 409 `confirmation_required` with details, writes nothing, and runs with `confirm: true` (D288). |
+| 2026-12-19 | [[D287]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | 400 for a wrong shape, 422 for a rule, 409 for a row's state; each 422 refusal has its own code (D287). |
+| 2026-12-19 | [[D286]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | List positions are server-made fractional text keys in a `COLLATE "C"` column (D286). |
+| 2026-12-19 | [[D285]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A list member is a complete edge, kept equal to its list by a composite FK with a generated `parent_role` (D285). |
+| 2026-12-19 | [[D284]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | A database-tied type ends in `Row` or `Rows`; a contract type has no suffix (D284). |
 | 2026-12-13 | [[D283]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | Synergy's API returns an attention level (`urgent`, `standard`) and a mark (`changed`, `edited`), never a colour (D283). |
 | 2026-12-13 | [[D282]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A malformed path id answers `not_found` (404), the same as a missing or foreign id, in every handler (D282). |
 | 2026-12-09 | [[D281]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A write that adds or changes a relationship needs both ends unlocked; a write that only removes needs no entitlement (D281). |
