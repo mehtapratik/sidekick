@@ -1,4 +1,5 @@
 import type { UpdateRelationshipRequest } from '../contracts/relationship';
+import { SUPERSEDED_BY_RELATIONSHIP_TYPE } from '../contracts/relationship-type';
 import type { Actor } from './actor';
 import {
    RELATIONSHIP_UPDATED_FIELDS,
@@ -23,7 +24,11 @@ export interface RelationshipUpdatePlan {
    onlyRemoves: boolean;
    /** The only change is a member's place in its list, which changes no end */
    onlyMoves: boolean;
-   /** The request changes the type of a list or a member: once created, type of list and member relationships must not mutate */
+   /**
+    * The request changes a type that must not change: a list's or a member's
+    * (the members copy the list's type), or to or from `superseded-by` (only
+    * creating and removing that link moves the source's status)
+    */
    retypesFixedType: boolean;
    /** Relationship is soft-deleted (tombstoned) if update succeeds */
    becomesTombstone: boolean;
@@ -50,6 +55,10 @@ export function createRelationshipUpdatePlan(
       (field) => next[field] !== current[field],
    );
    const attachedChanges = next.attached !== current.attached;
+   const typeChanges = changedFields.includes('type');
+   const touchesSupersede = [current.type, next.type].includes(
+      SUPERSEDED_BY_RELATIONSHIP_TYPE,
+   );
 
    return {
       next,
@@ -63,7 +72,7 @@ export function createRelationshipUpdatePlan(
          changedFields[0] === 'position' &&
          !attachedChanges,
       retypesFixedType:
-         changedFields.includes('type') && current.role !== 'solo',
+         typeChanges && (current.role !== 'solo' || touchesSupersede),
    };
 }
 

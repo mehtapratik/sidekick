@@ -6,6 +6,12 @@ export const RELATIONSHIP_KINDS = ['reference', 'association'] as const;
 /** Whether a relationship is a reference or an association */
 export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
 
+/**
+ * The system relationship type from an old entity to each replacement. The
+ * first live one marks its source superseded; it is never part of a list.
+ */
+export const SUPERSEDED_BY_RELATIONSHIP_TYPE = 'superseded-by';
+
 /** A deprecated type stays on existing relationships but is refused on new ones. */
 export const RELATIONSHIP_TYPE_STATUSES = ['active', 'deprecated'] as const;
 

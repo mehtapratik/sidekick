@@ -6,6 +6,8 @@ export {
    SYNERGY_ERROR_CODE,
    SYNERGY_ERROR_STATUS,
    type SynergyErrorCode,
+   supersedeConfirmationBodySchema,
+   type SupersedeConfirmationBody,
 } from './errors';
 export {
    ENTITY_STATUSES,

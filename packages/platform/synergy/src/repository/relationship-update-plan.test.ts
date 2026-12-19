@@ -143,3 +143,25 @@ describe('createRelationshipUpdatePlan for a member', () => {
       ).toBe(false);
    });
 });
+
+describe('createRelationshipUpdatePlan for superseded-by', () => {
+   const supersede = { ...current, type: 'superseded-by' } as RelationshipRow;
+
+   it('refuses a retype to or from superseded-by', () => {
+      expect(
+         createRelationshipUpdatePlan(current, { type: 'superseded-by' })
+            .retypesFixedType,
+      ).toBe(true);
+      expect(
+         createRelationshipUpdatePlan(supersede, { type: 'cites' })
+            .retypesFixedType,
+      ).toBe(true);
+   });
+
+   it('lets a superseded-by change its label', () => {
+      const plan = createRelationshipUpdatePlan(supersede, { label: 'see v2' });
+
+      expect(plan.retypesFixedType).toBe(false);
+      expect(plan.changedFields).toEqual(['label']);
+   });
+});

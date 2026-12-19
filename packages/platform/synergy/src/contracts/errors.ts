@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { HTTP_STATUS, type HttpStatus } from '@sidekick/core/http';
 
 /**
@@ -19,6 +21,8 @@ export const SYNERGY_ERROR_CODE = Object.freeze({
    NOT_A_LIST: 'not_a_list',
    NOT_A_MEMBER: 'not_a_member',
    TYPE_FIXED: 'type_fixed',
+   CONFIRMATION_REQUIRED: 'confirmation_required',
+   ENTITY_SUPERSEDED: 'entity_superseded',
 });
 
 /** One of Synergy's error codes */
@@ -48,4 +52,21 @@ export const SYNERGY_ERROR_STATUS: Readonly<
    [SYNERGY_ERROR_CODE.NOT_A_LIST]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.NOT_A_MEMBER]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.TYPE_FIXED]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
+   [SYNERGY_ERROR_CODE.CONFIRMATION_REQUIRED]: HTTP_STATUS.CONFLICT,
+   [SYNERGY_ERROR_CODE.ENTITY_SUPERSEDED]: HTTP_STATUS.CONFLICT,
 };
+
+/**
+ * The body of 409 `confirmation_required`: the first `superseded-by` link
+ * waits for the user's confirmation. `referencedBy` is how many entities hold
+ * a live reference to the entity about to be superseded.
+ */
+export const supersedeConfirmationBodySchema = z.object({
+   code: z.literal(SYNERGY_ERROR_CODE.CONFIRMATION_REQUIRED),
+   referencedBy: z.int().nonnegative(),
+});
+
+/** The body of 409 `confirmation_required` */
+export interface SupersedeConfirmationBody extends z.infer<
+   typeof supersedeConfirmationBodySchema
+> {}

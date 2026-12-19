@@ -11,7 +11,11 @@ export {
    withApiGuard,
 } from './guard';
 export type { ApiCaller } from './auth';
-export { createErrorResponse, type ApiErrorBody } from './error-response';
+export {
+   createErrorResponse,
+   type ApiErrorBody,
+   type ApiErrorDetails,
+} from './error-response';
 export {
    parseRequestBody,
    parseQueryParams,

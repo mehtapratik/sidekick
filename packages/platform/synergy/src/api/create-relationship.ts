@@ -172,7 +172,7 @@ async function createSoloOrReplay(
    { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'solo' }>,
 ): Promise<CreateResult> {
-   const { id, fromId, toId, label } = request;
+   const { id, fromId, toId, label, confirm } = request;
    const type = request.type ?? DEFAULT_RELATIONSHIP_TYPE;
 
    const result = await createOrReplay({
@@ -186,6 +186,7 @@ async function createSoloOrReplay(
             toId,
             type,
             label,
+            confirm,
             actor,
             linkableTypes,
             enabledFeatures: await readEnabledFeatures(),

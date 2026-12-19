@@ -6,6 +6,7 @@ import {
    RELATIONSHIP_MARKS,
 } from './relationship-marks';
 import { RELATIONSHIP_STATES } from './relationship-state';
+import { SUPERSEDED_BY_RELATIONSHIP_TYPE } from './relationship-type';
 
 /** What role the relationship entry represents: solo relationship, list,
  * or a member of a list */
@@ -51,7 +52,11 @@ export const createListRelationshipRequestSchema = z.object({
    role: z.literal('list'),
    id: z.uuid(),
    fromId: z.uuid(),
-   type: z.string().min(1),
+   // A supersede is solo only: each replacement is its own link
+   type: z
+      .string()
+      .min(1)
+      .refine((type) => type !== SUPERSEDED_BY_RELATIONSHIP_TYPE),
    label: relationshipLabelSchema.optional(),
    members: z.array(z.object({ id: z.uuid(), toId: z.uuid() })).min(1),
 });

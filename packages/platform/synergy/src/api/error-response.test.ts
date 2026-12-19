@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { SYNERGY_ERROR_CODE, type SynergyErrorCode } from '../contracts/errors';
+import {
+   supersedeConfirmationBodySchema,
+   SYNERGY_ERROR_CODE,
+   type SynergyErrorCode,
+} from '../contracts/errors';
 import { SynergyError } from '../repository/errors';
 import { createSynergyErrorResponse } from './error-response';
 
@@ -19,6 +23,19 @@ describe('createSynergyErrorResponse', () => {
          expect(await response.json()).toEqual({ code });
       },
    );
+
+   it('puts the details in the body, beside the code', async () => {
+      const response = createSynergyErrorResponse(
+         new SynergyError(SYNERGY_ERROR_CODE.CONFIRMATION_REQUIRED, {
+            referencedBy: 3,
+         }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(
+         supersedeConfirmationBodySchema.parse(await response.json()),
+      ).toEqual({ code: 'confirmation_required', referencedBy: 3 });
+   });
 
    it('rethrows anything that is not a SynergyError', () => {
       const error = new Error('database is down');
