@@ -2,7 +2,7 @@
    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
    "extends": ["config:recommended"],
    "timezone": "America/New_York",
-   "schedule": ["before 6am on monday"],
+   "schedule": ["on monday"],
    "labels": ["dependencies"],
    "rangeStrategy": "bump",
    "minimumReleaseAge": "3 days",
@@ -12,7 +12,7 @@
    "lockFileMaintenance": {
       "enabled": true,
       "automerge": true,
-      "schedule": ["before 6am on monday"]
+      "schedule": ["on monday"]
    },
    "packageRules": [
       {
