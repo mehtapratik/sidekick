@@ -58,19 +58,19 @@ Lesson 8 ([[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/01-walk
 
 **Out of scope:** anchors and block ids (lesson 10), the editor and its marks UI (Phase 4 or 5, decided at Checkpoint 3a).
 
-## Decisions to settle before the segments
+## Decisions settled before the segments
 
-Proposed in the planning session (2026-12-20). Pratik confirms or changes each one before segment 1 starts. Where they differ from the Steps above, they win.
+Pratik agreed to all ten as recommended in the planning session (2026-12-20). Where they differ from the Steps above, they win.
 
 1. **One Synergy function for the content's refs: `saveEntityRefs`.** The provider calls it after `registerEntity` (create) or `saveEntityContent` (save), in the same transaction: `saveEntityRefs(tx, { entityId, refs, newRelationships, actor, linkableTypes, enabledFeatures })`, where `refs` is what `extractRefs` returns. Lesson 10 adds block and anchor ids to the same `refs`, so the name already fits. `saveEntityContent` and `registerEntity` do not change. Rejected: new required fields on `saveEntityContent` (about 15 test call sites change, the tasks sandbox must send an empty set, and a note's create path still has no call). The cost: a provider can forget the call; the provider's own integration tests catch that.
 2. **The note routes send the mark set; the client does not.** The route runs `extractRefs` on the body it stores, so the set can never differ from the content. The client sends only the new links: `newRelationships` on `POST` and `PUT /api/sandbox/notes`, default `[]`.
 3. **A new link from content has no `fromId`.** Its shape is `{ id, toId, type?, label? }`, a strict object: the source is always the saved entity, so the server writes `fromId` itself. A body that sends `fromId` is refused by the schema (400 `validation_failed`), not by a rule (422). This makes the "source is another entity" case impossible to express; the close-out corrects the "422" in [[D292]]'s text to say how it is refused. `type` defaults to `untyped`; `superseded-by` is refused by the schema (400, [[D293]]). Every new link's id must also be in the body's marks, or the save answers 422 `relationship_not_mentioned` (a mention-only link with no mark is a wrong state).
 4. **Error codes** (all 422, [[D287]]): `mention_not_allowed`, a mark names a relationship that has neither end at this entity, or that the caller cannot see (no difference, as with `not_found`); `member_not_mentionable`, a source mark names a member ([[D290]]); `relationship_not_mentioned` (decision 3). A target mark on a list needs no code: a list has no `to_id`, so "neither end" already refuses it.
-5. **Repeat-safe new links ([[D272]]).** A new link whose id already exists is a replay, and writes nothing, when the stored row is a live solo from this entity with the same `toId`, `type` and `label`, attached or not; anything else is 409 `id_in_use`. A tombstone is `id_in_use` too (bringing one back is lesson 11). Step 7's "re-sending the same save twice" means: the second save uses the `contentSeq` the first one returned and the same body; it bumps `content_seq` as every save does, and writes no relationship, no `entity_mentions` row and no relationship event. The same body with the old baseline answers 409 `stale_content`, as today.
+5. **Repeat-safe new links ([[D272]]).** A new link whose id already exists is a replay, and writes nothing, when the stored row is a live solo from this entity with the same `toId`, `type` and `label`, attached or not; anything else is 409 `id_in_use`. A tombstone is `id_in_use` too (bringing one back is lesson 11). This rule covers only new links, which are always solo. A mark that names an existing link made in the links panel (a solo, a list or a member) is not a new link: the comparison handles it, and a source mark on a member answers `member_not_mentionable` ([[D290]]), while a target mark on a member is accepted for display. Step 7's "re-sending the same save twice" means: the second save uses the `contentSeq` the first one returned and the same body; it bumps `content_seq` as every save does, and writes no relationship, no `entity_mentions` row and no relationship event. The same body with the old baseline answers 409 `stale_content`, as today.
 6. **A mark that names a tombstone** stays in `entity_mentions` and changes nothing on the row: no revive, no `mentioned`. The target's "No longer linked" mark needs it, and a source's undo in the editor must not bring a link back by accident (restore is lesson 11, with its checks).
 7. **No new outbox kinds.** A new link records `relationship.created`; a tombstone records `relationship.deleted` (and one per list member). A change of `mentioned` on a link that stays live records nothing: `mentioned` is derived from the source's content, and `entity.content_saved` already records that fact. Alternative: `relationship.mentioned` and `relationship.unmentioned` (a migration that widens `outbox_kind_check`); choose it only when an outbox reader must rebuild the two flags. No reader in Phase 3a does.
 8. **One `deletion_batch_id` per save.** Every link that one save tombstones, with the members of a tombstoned list, gets the same batch id, so undoing that save in lesson 11 brings back exactly what it removed. The actor is the user who saved; `reason` stays null, as for `DELETE`.
-9. **`entity_mentions` is hard delete and not syncable** ([[D264]]). It is derived from the content, and the next save rebuilds it, so no device needs to learn that a row went. Columns: `user_id`, `entity_id` (FK `entity_index`, cascade), `relationship_id` (FK `relationships`, cascade), `created_at`; primary key `(entity_id, relationship_id)`; index on `relationship_id` (the overview's index list). The own-rows policy, FORCE RLS, an entry in core's catalog test and a line in [[03-system-design/non-functional/database/delete-models|Delete models]].
+9. **`entity_mentions` is hard delete and not syncable** ([[D264]]). It is a server-side index derived from the content, like `relationships.mentioned`: the marks themselves live in the content, which syncs, and the server rebuilds the index from each save. No device needs to learn that a row went, and a device never writes the index. It joins the outbox and idempotency keys in the overview's list of non-syncable tables, and like them it has no `updated_at` or provenance (rows are only inserted and deleted). Columns: `user_id`, `entity_id` (FK `entity_index`, cascade), `relationship_id` (FK `relationships`, cascade), `created_at`; primary key `(entity_id, relationship_id)`; index on `relationship_id` (the overview's index list). The own-rows policy, FORCE RLS, an entry in core's catalog test and a line in [[03-system-design/non-functional/database/delete-models|Delete models]].
 10. **One helper for the removal aftermath** (rule of three, [[D276]]). `DELETE` and the `PATCH` that tombstones both run `deleteListMembers` for a list and `markSourceActiveIfLastSupersedeRemoved`; the save is the third path. Segment 3 moves both calls into one private helper in `repository/relationships.ts`, and all three paths call it.
 
 ## Segments
@@ -79,14 +79,14 @@ This lesson runs in six segments, each a fresh session (the lessons-mode skill's
 
 **How to run a segment:**
 
-1. Start a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`) with the segment's model, and this prompt: "Run Synergy lesson 9, segment N. Follow lessons mode. Read the lesson 9 brief (Handover from lesson 8, Decisions to settle before the segments, segment N, and the Handover of every earlier segment) and only the files segment N lists."
+1. Start a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`) with the segment's model, and this prompt: "Run Synergy lesson 9, segment N. Follow lessons mode. Read the lesson 9 brief (Handover from lesson 8, Decisions settled before the segments, segment N, and the Handover of every earlier segment) and only the files segment N lists."
 2. Open with the segment briefing, then settle the segment's **Decide first** items with Pratik before the first step. Each one has a recommendation.
 3. Coach one functional unit at a time, each checked first in a scratch worktree. Run tests with `--output-logs=errors-only` and show only failures; show diffs, not whole files.
 4. When **Verify** passes, Pratik commits and pushes to `feat/synergy/save-mentions`. The coach then fills in the segment's **Handover** in this file and ends the session.
 
 All commands run from the repo root, `~/Projects/sidekick`. One branch for the lesson, `feat/synergy/save-mentions`, created from `main` in segment 1; one code PR, opened in segment 6. The close-out (walkthrough, notes, plan ✅, Handover in lesson 10's brief, live docs, datums from D296) is its own session after the PR merges.
 
-**Models:** Sonnet 5.5. Medium effort for segments 1, 3 and 6; high effort for segments 2, 4 and 5 (the two-graph walk, the set comparison in SQL, the new-link path with replay). Move one segment to Opus only when a design question stalls it.
+**Models** (Pratik, 2026-12-20): Opus 5.5, medium effort, for every segment except segment 4, which runs on Opus 5.5 with high effort (the set comparison in SQL).
 
 **Every Verify** ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, because `next build` catches route typing that typecheck misses.
 
@@ -96,7 +96,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 1: The mark, `extractRefs` and the save contracts
 
-**Model:** Sonnet 5.5, medium. **Brief steps:** 1, 2, and the contracts for 3 and 4. No database change.
+**Model:** Opus 5.5, medium. **Brief steps:** 1, 2, and the contracts for 3 and 4. No database change.
 
 **Goal:** a pure, unit-tested way to read the marks out of a note body, and the zod shapes the save path needs.
 
@@ -127,7 +127,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 2: Two cycle graphs
 
-**Model:** Sonnet 5.5, high. **Brief step:** 5. **Pratik writes the walk** (the brief's "good to write yourself").
+**Model:** Opus 5.5, medium. **Brief step:** 5. **Pratik writes the walk** (the brief's "good to write yourself").
 
 **Goal:** a `superseded-by` link is checked only against `superseded-by` links, and any other reference only against other references ([[D295]]). Independent of the save, so it goes first.
 
@@ -155,7 +155,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 3: `entity_mentions` and one tombstone rule
 
-**Model:** Sonnet 5.5, medium. **Brief step:** 3 (the table and the pure rule). No behaviour change for existing routes.
+**Model:** Opus 5.5, medium. **Brief step:** 3 (the table and the pure rule). No behaviour change for existing routes.
 
 **Goal:** the table exists with its RLS, and one pure rule and one helper decide and finish every tombstone, so the save in segment 4 reuses them.
 
@@ -170,7 +170,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 1. Schema `packages/platform/synergy/src/db/schema/entity-mentions.ts` (decision 9), export from `db/schema/index.ts`. Doc comment: delete model hard delete; what a row means; that a row may name a tombstone (decision 6).
 2. `pnpm db:generate` and read the `.sql`: the policy is in it, but drizzle-kit does not write `FORCE ROW LEVEL SECURITY`. Add that line by hand to the new, unapplied migration, as `0014` and `0016` do. Then `pnpm db:migrate`. The migration is `0020_*`.
-3. Core's catalog test: `entity_mentions: 'hard delete'`. `delete-models.md`: the table in the list and a Decision History line.
+3. Core's catalog test: `entity_mentions: 'hard delete'`. `delete-models.md`: the table in the list and a Decision History line. `content/docs/03-system-design/functional-design/04-synergy/00-overview.md`: add `entity_mentions` where it names the non-syncable, hard-delete tables (the outbox and idempotency keys).
 4. `relationship-update-plan.ts`: `isRelationshipUnheld`, `next.mentioned`, the new `becomesTombstone`. Unit tests: the existing ones stay green; add `isRelationshipUnheld` for the four flag pairs, and a `PATCH { attached: false }` on a mentioned row that does not become a tombstone.
 5. `relationships.ts`: `completeRelationshipRemoval`, called by `updateRelationship` and `deleteRelationship` in place of the two calls each makes now.
 
@@ -184,7 +184,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 4: The comparison, and the note routes report their marks
 
-**Model:** Sonnet 5.5, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
+**Model:** Opus 5.5, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
 
 **Goal:** a note save sends its current marks; Synergy refuses marks it must refuse, keeps `entity_mentions` equal to the set, keeps `mentioned` true or false on the note's own links, and tombstones the ones nothing holds.
 
@@ -213,7 +213,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 5: Links from content
 
-**Model:** Sonnet 5.5, high. **Brief step:** 4.
+**Model:** Opus 5.5, medium. **Brief step:** 4.
 
 **Goal:** a save that carries a new mark also declares the link, and Synergy creates it, mentioned and not attached, before the comparison runs. A repeated declaration is a replay.
 
@@ -242,7 +242,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 6: The scenario tests and the exit check
 
-**Model:** Sonnet 5.5, medium. **Brief step:** 7.
+**Model:** Opus 5.5, medium. **Brief step:** 7.
 
 **Goal:** every case in step 7 has a test, CI is green, and the code PR is open.
 
