@@ -30,7 +30,9 @@ export const relationshipTypes = pgTable(
       status: text('status', { enum: RELATIONSHIP_TYPE_STATUSES })
          .notNull()
          .default('active'),
-      // System rows (untyped, superseded-by) are Synergy's own, not vocabulary.
+      // System rows (untyped, superseded-by) are Synergy's own, not vocabulary:
+      // the link picker hides them. It says nothing about which writes accept
+      // the type; those rules are checked by key in code (D294).
       isSystem: boolean('is_system').notNull().default(false),
       ...timestamps,
    },

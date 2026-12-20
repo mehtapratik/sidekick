@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.mentions-and-link-lifetime
 title: Mentions and Link Lifetime
 created: 2026-10-30
-updated: 2026-12-19
+updated: 2026-12-20
 kind: spec
-version: 1.5.0
+version: 1.6.0
 tags:
    - system-design
    - synergy
@@ -26,7 +26,7 @@ status: accepted
 - **Linking from the target's text is two requests.** A save declares new links only where its entity is the source. From the target's page the client sends `POST /relationships` with the source in `fromId` (an attached link), then saves the target with its mark, which only shows the link.
 - **Relink is the target's choice, never automatic** ([[D98]]). A mark whose link became a tombstone shows "No longer linked" with **Dismiss** (the plain text stays) and **Relink** (offered when the source has a live link to this entity; picking one rewrites the mark in the target's next save). This holds for a solo and for a member deleted with its list. Undo or restore brings back the old link itself, with its id and snapshot.
 - **Only references carry the rules about change.** Staleness dots, the delete block, passage protection and the cycle check apply to references. Associations never show a dot, never block, may cycle, and are removed with a passage they point into. Lifetime, anchors, locked and deleted states and backlinks work the same for both kinds.
-- **Supersede is a reference, stored from the old entity to each replacement** (Pratik, 2026-10-31): `superseded-by`, inverse `supersedes`. The old entry relies on its replacements, so the dot lands on the old entry when a replacement changes, and a replacement can't be deleted while an old entry sends readers to it. An entity may have any number of successors (one retired guide can point to two recommended ones); "point to the new entry" lists them. The cycle check rules out loops. Creating the first one marks the source superseded after the confirmation; removing the last one sets it back to active. This overrides the PRD, which stored the link from new to old and marked its target.
+- **Supersede is a reference, stored from the old entity to each replacement** (Pratik, 2026-10-31): `superseded-by`, inverse `supersedes`. The old entry relies on its replacements, so the dot lands on the old entry when a replacement changes, and a replacement can't be deleted while an old entry sends readers to it. An entity may have any number of successors (one retired guide can point to two recommended ones); "point to the new entry" lists them. `superseded-by` links never form a loop among themselves, but one may close a loop with other references, such as a replacement `derived-from` the entry it replaces ([[D295]]). Any client may supersede through `POST /relationships`; a save's declared links may not ([[D293]]). Creating the first one marks the source superseded after the confirmation; removing the last one sets it back to active. This overrides the PRD, which stored the link from new to old and marked its target.
 - **Roll-up on the source.** An entity's title shows a dot when any of its outgoing references needs attention (attention `urgent` for changed, deprecated, superseded or deleted; `standard` for edited), with the references at the strongest level as the reason. It is computed on read, one indexed query, and ships in the Phase 3 API as `rollUp` on `GET /entities/:id` (built in lesson 7).
 
 **D283** `rule` #synergy #api #staleness: Synergy's API returns how much attention a reference needs as a level, `urgent` or `standard`, and what moved as a mark, `changed` or `edited`; it never returns a colour (Pratik, 2026-12-11, Synergy lesson 7). The user interface picks the colour and the shape, so a dark theme, a screen reader and an AI agent each present the level their own way. A reference with no reason for attention carries neither field. An association, a `locked` target and an `unknown` target never carry them. derived-from [[D110]]
@@ -39,6 +39,10 @@ status: accepted
 
 **D292** `decision` #synergy #api: A link made from the source's text is created inside that save, in one transaction, as `mentioned: true, attached: false`; a link made from the target's text is a `POST` (attached), then the target's save (Pratik, 2026-12-19, design session before Synergy lesson 9). The rule behind the split: one transaction where two requests can leave a wrong state, the simpler path where they cannot. On the source side no order of two requests gives a correct row (a mention-only row cannot exist before its mark, and an attached one outlives its text); on the target side every failure leaves a valid attached link. A save that declares a link whose source is another entity is refused with a 422. derived-from [[D67]]
 
+**D293** `decision` #synergy #supersede: Supersede has no endpoint of its own: it is `POST /relationships` with `type: 'superseded-by'` and the confirmation of [[D288]], and every client (the supersede button, a bot, an agent) uses that one call (Pratik, 2026-12-20, design session before Synergy lesson 9). Every other write path refuses the type: a list (400), a retype to or from it (422 `type_fixed`), and a link declared in a save (400), because an entity's status must never depend on a line of text that a later save can delete. A dedicated `POST /entities/:id/supersede` was rejected: it would copy the create path's idempotency, replay, lock, cycle and confirm logic for no new behaviour. derived-from [[D80]] derived-from [[D289]]
+
+**D295** `decision` #synergy #supersede #links: The cycle check walks two graphs. A new `superseded-by` link is checked only against live `superseded-by` links, so the chain of replacements never loops; every other reference is checked only against live references of other types. A loop that mixes the two is allowed (Pratik, 2026-12-20, design session before Synergy lesson 9). The common case needs it: "Pricing v2" `derived-from` "Pricing v1", then v1 `superseded-by` v2, which a single check refused with `cycle`. In such a loop each entry relies on the other correctly: the delete block protects both, and a change to either gives the other a dot. Its cost: neither entry can be deleted while the other points into it, so deleting both needs one unlink first; removing a link is always allowed ([[D93]]), so the tie never becomes permanent. The link picker ([[D94]]) and restore ([[D207]]) use the same check. exception-to [[D95]] derived-from [[D206]]
+
 ## Why
 
 - Without the attached kind, a link held only by a field would be deleted when the last content mention went, or would linger as an orphan when every mention was gone. One rule over three kinds of mention covers both.
@@ -47,6 +51,7 @@ status: accepted
 
 ## Decision History
 
+- 2026-12-20 · accepted · Supersede stays one `POST /relationships` call and a save may not declare it ([[D293]]); the cycle check walks `superseded-by` links and other references as two graphs ([[D295]])
 - 2026-12-19 · accepted · Both flags describe the source and only saves write `mentioned` ([[D291]]); source text creates in the save, target text is POST then save ([[D292]])
 - 2026-12-19 · accepted · Confirm-then-act ([[D288]]) and the superseded status owned by its links ([[D289]]) (Synergy lesson 8)
 - 2026-10-30 · accepted · Mentions and Link Lifetime
