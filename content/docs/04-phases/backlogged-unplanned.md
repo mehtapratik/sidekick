@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-19
+updated: 2026-12-20
 kind: plan
-version: 1.10.0
+version: 1.11.0
 status: deferred
 tags:
    - plan
@@ -288,3 +288,11 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** A member has no lifetime of its own ([[D290]], design session 2026-12-19), so this is a convenience, not a gap. The CHECKs and the composite FK already accept the changed rows, so it needs no migration later.
 
 **When to implement:** When a user asks to split a list, or when the 3b links panel gets list editing.
+
+### B32 — Explain a blocked delete
+
+**What:** `delete_blocked` carries only the referencer count. The screen that deletes an entity lists the direct referencers (reusing B30's read), each with an "Unlink" action. A referencer that the entity also relies on, directly or through other references, gets a note that the two entries rely on each other, so one link must go before either can be deleted: the mixed loop that [[D295]] allows (B `derived-from` A, A `superseded-by` B).
+
+**Why deferred:** No screen deletes an entity yet, and the count is enough for the API (design session before Synergy lesson 9, 2026-12-20). A full chain with an order of deletes was rejected: only direct referencers block a delete, because deleting an entity tombstones its own outgoing links; the usual fix is an unlink, not more deletes; and a multi-hop plan is a graph search on every refused delete that is stale after the next change.
+
+**When to implement:** With B30, when the 3b or Phase 4 screen that deletes an entity is built.

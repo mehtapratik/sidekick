@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-19
+updated: 2026-12-20
 kind: log
-version: 1.14.0
+version: 1.15.0
 tags:
    - decision
 ---
@@ -16,6 +16,9 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | [[D295]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | The cycle check walks `superseded-by` links and other references as two graphs; a mixed loop is allowed (D295). |
+| 2026-12-20 | [[D294]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | `is_system` only keeps a type out of the link picker; write rules stay in code by type key, with a revisit trigger (D294). |
+| 2026-12-20 | [[D293]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | Supersede is one `POST /relationships` call for every client; a list, a retype and a save's declared links refuse `superseded-by` (D293). |
 | 2026-12-19 | [[D292]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A link from the source's text is created in that save (mentioned, not attached); from the target's text it is `POST`, then save (D292). |
 | 2026-12-19 | [[D291]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | `attached` and `mentioned` describe the source; only Synergy writes `mentioned`, from the full set each save reports (D291). |
 | 2026-12-19 | [[D290]] | [[03-system-design/functional-design/04-synergy/synergy-store-choices\|Synergy Store Choices]] | accepted | Sources attach and mention only lists and solos; a member lives and dies with its list (D290). |
