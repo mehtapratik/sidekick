@@ -291,7 +291,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B32 — Explain a blocked delete
 
-**What:** `delete_blocked` carries only the referencer count. The screen that deletes an entity lists the direct referencers (reusing B30's read), each with an "Unlink" action. A referencer that the entity also relies on, directly or through other references, gets a note that the two entries rely on each other, so one link must go before either can be deleted: the mixed loop that [[D295]] allows (B `derived-from` A, A `superseded-by` B).
+**What:** `delete_blocked` carries only the referencer count. The screen that deletes an entity lists the direct referencers (reusing B30's read), each with an "Unlink" action, and offers the two alternatives that [[D117]] names: **Deprecate** the entity (it stays readable; each referencer gets a dot) or **Supersede** it with another entry (each referencer gets a dot and can point at the replacement, [[D115]]). A referencer that the entity also relies on, directly or through other references, gets a note that the two entries rely on each other, so one link must go before either can be deleted: the mixed loop that [[D295]] allows (B `derived-from` A, A `superseded-by` B).
 
 **Why deferred:** No screen deletes an entity yet, and the count is enough for the API (design session before Synergy lesson 9, 2026-12-20). A full chain with an order of deletes was rejected: only direct referencers block a delete, because deleting an entity tombstones its own outgoing links; the usual fix is an unlink, not more deletes; and a multi-hop plan is a graph search on every refused delete that is stale after the next change.
 
