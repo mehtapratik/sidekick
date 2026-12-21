@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-9-save-mentions
 title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
-updated: 2026-12-20
+updated: 2026-12-21
 kind: plan
 version: 1.5.0
 tags:
@@ -157,7 +157,14 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: synergy grows by the new tests; the rest unchanged.
 - The standard Verify above.
 
-**Handover (segment 2):** _empty_
+**Handover (segment 2):** done 2026-12-21 on `feat/synergy/save-mentions`.
+
+- **Counts:** integration core 41, synergy 195 (189 + 6), sandbox-notes 11, sandbox-tasks 11; unit unchanged (synergy 128).
+- **Built:** `wouldCloseCycle(tx, ends, type: string)` in `src/repository/cycle-check.ts` walks one of two graphs ([[D295]]): for `superseded-by`, only live `superseded-by` links; for any other reference, only live references that are not `superseded-by`. One drizzle `sql` fragment, `isInSameGraph`, is the condition in both halves of the recursive query; the recursive half dropped its `r2`/`t`/`r1` aliases so the fragment's table names work there. The callers keep their `kind === 'reference'` guard and pass the type: `createRelationship` (solo) passes `type`, `requireLinkableTarget` (list members, member add) passes `relationshipType.sourceKey`, `requireAllowedChange` (retype) passes `newType.sourceKey`. Segment 5's declared links pass their `type`.
+- **Tests:** `tests/integration/cycle-graphs.test.ts` (6): B `derived-from` A then A `superseded-by` B is 201 and A is superseded; a loop of three supersedes is `cycle`; A `superseded-by` B then B `derived-from` A is 201; A `cites` B, B `superseded-by` C, then C `cites` A is 201 (the walk does not pass through a supersede); a `cites` list and a member add back along supersedes are 201; a retype from `related-to` to `derived-from` back along a supersede is 200. Against the old walk, 5 of the 6 fail (the three-supersede loop passed before too).
+- **Departures:** the brief's two-node supersede loop, reference loop and association-to-reference retype loop already had tests (`supersede.test.ts`, `lists-and-supersede.test.ts`, `create-relationship.test.ts`, `update-relationship.test.ts`); they still pass, so the new file tests only what changed. No existing test expected `cycle` for a mixed loop, so none changed. Pratik asked the coach to write the integration tests (standing choice from now on); Pratik typed the walk.
+- **Q&A / learnings:** the first version filtered only the anchor; the recursive half still walked every reference, and the "path through a supersede" test caught it (a wrong 409 on the second hop). That is why one fragment serves both halves.
+- **Open:** none for segment 3. The close-out records the two graphs in the cycle-check docs that say "every reference".
 
 ### Segment 3: `entity_mentions` and one tombstone rule
 
