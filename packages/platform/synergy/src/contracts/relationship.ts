@@ -87,6 +87,29 @@ export type CreateRelationshipRequest = z.infer<
 >;
 
 /**
+ * A new link a save declares from its content (D292): always solo, and its
+ * source is always the saved entity, so it has no `fromId`. Strict, so a body
+ * that sends `fromId` is refused (400), never quietly ignored.
+ */
+export const createRelationshipFromContentSchema = z.strictObject({
+   // Client-generated, and also the `relationshipId` of the body's mark
+   id: z.uuid(),
+   toId: z.uuid(),
+   // A supersede is a workflow, never a mark in content (D293)
+   type: z
+      .string()
+      .min(1)
+      .refine((type) => type !== SUPERSEDED_BY_RELATIONSHIP_TYPE)
+      .default('untyped'),
+   label: relationshipLabelSchema.optional(),
+});
+
+/** A new link a save declares from its content */
+export interface CreateRelationshipFromContent extends z.infer<
+   typeof createRelationshipFromContentSchema
+> {}
+
+/**
  * The body of `PATCH /api/synergy/relationships/:id`: the end state of the fields the
  * client wants to change (D272), never a step. A field left out stays as it
  * is. `label: null` clears the label. `fromId` and `toId` can't change.
