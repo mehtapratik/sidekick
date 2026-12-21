@@ -279,7 +279,7 @@ async function requireLinkableTarget(
    // Associations may cycle; only a reference can close a loop.
    if (
       relationshipType.kind === 'reference' &&
-      (await wouldCloseCycle(tx, ends))
+      (await wouldCloseCycle(tx, ends, relationshipType.sourceKey))
    ) {
       throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
    }
@@ -379,7 +379,7 @@ export const createRelationship = withUserLock(
       // Associations may cycle; only a reference can close a loop.
       if (
          relationshipType.kind === 'reference' &&
-         (await wouldCloseCycle(tx, { fromId, toId }))
+         (await wouldCloseCycle(tx, { fromId, toId }, type))
       ) {
          throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
       }
@@ -750,10 +750,14 @@ async function requireAllowedChange(
 
    const closesCycle =
       newType?.kind === 'reference' &&
-      (await wouldCloseCycle(tx, {
-         fromId,
-         toId,
-      }));
+      (await wouldCloseCycle(
+         tx,
+         {
+            fromId,
+            toId,
+         },
+         newType.sourceKey,
+      ));
    if (closesCycle) {
       throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
    }
