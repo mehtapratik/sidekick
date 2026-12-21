@@ -123,7 +123,13 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`: the new unit tests pass.
 - The standard Verify above.
 
-**Handover (segment 1):** _empty_
+**Handover (segment 1):** done 2026-12-21, commit `647968d` on `feat/synergy/save-mentions`.
+
+- **Baseline** (on `f4cb208`): integration core 41, synergy 189, sandbox-notes 11, sandbox-tasks 11. After the segment: synergy unit tests 128 (117 + 8 `extractRefs` + 3 schema); integration unchanged.
+- **Built:** `src/contracts/entity-refs.ts`: `TIPTAP_MARK_TYPE_FOR_RELATIONSHIP` (`'relationship'`, attribute `relationshipId`), `entityRefsSchema`, `EntityRefs`, `extractRefs` (each id once, in first-seen order; never throws; ids unchecked). The node and mark schemas stay private: the node schema reads malformed `marks` and `content` as `[]` (`.catch`), so it must not be reused as a validator. Tests in `entity-refs.test.ts`. `createRelationshipFromContentSchema` and `CreateRelationshipFromContent` in `src/contracts/relationship.ts` (strict object, `type` defaults to `untyped`, `superseded-by` refused), below `CreateRelationshipRequest`, with 3 tests. The three 422 codes in `errors.ts`. `newRelationships: z.array(createRelationshipFromContentSchema).default([])` on both note request schemas. All exported from `src/contracts/index.ts`.
+- **Departures:** the file is `entity-refs.ts`, not `refs.ts` (named after `EntityRefs`; `relationship-refs.ts` refused, because lesson 10 adds block and anchor ids). The mark constant is `TIPTAP_MARK_TYPE_FOR_RELATIONSHIP`, not `RELATIONSHIP_MARK_TYPE` (Pratik's name: the shorter one reads as part of the staleness list `RELATIONSHIP_MARKS`). The Tiptap mark stays out of `relationship-marks.ts`, where "mark" means the staleness mark. The new-link schema is `createRelationshipFromContentSchema`, not `newRelationshipFromContentSchema` (Pratik, 2026-12-21: the brief's name was vague); later segments use this name.
+- **Q&A:** (1) Set or Map for `relationshipIds`? No for the contract: zod and JSON need an array, and segment 4's SQL takes one (`unnest`, `ANY`); build a local `Set` where TypeScript looks ids up (segment 5). (2) Names refused for the new-link schema: `createMentionRelationshipRequestSchema` (reads as a fourth `role` of `POST /relationships`, and it is not a request body), `newMentionsFromTiptapSchema` ("mention" is an `entity_mentions` row; plural; nothing in the shape is Tiptap), `createRelationshipFromMentionSchema` (a mark can mention a link that already exists, such as a target's mark, and creates nothing).
+- **Open:** none for segment 2. The close-out corrects [[D292]]'s "422" (decision 3) and uses the names above.
 
 ### Segment 2: Two cycle graphs
 
