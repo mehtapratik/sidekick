@@ -141,6 +141,13 @@
       "when": 1797143155796,
       "tag": "0019_nice_shadowcat",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797825246356,
+      "tag": "0020_entity_mentions",
+      "breakpoints": true
     }
   ]
 }

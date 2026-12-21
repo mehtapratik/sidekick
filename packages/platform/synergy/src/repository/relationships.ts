@@ -911,6 +911,38 @@ async function markSourceActiveIfLastSupersedeRemoved(
    }
 }
 
+/** What completeRelationshipRemoval needs to finish one removal */
+interface CompleteRelationshipRemovalPayload {
+   /** The relationship, already a tombstone */
+   removed: RelationshipRow;
+   /** Who removed it */
+   actor: Actor;
+}
+
+/**
+ * Finishes every removal the same way, whichever write made the tombstone
+ * (a DELETE, a PATCH that detaches, a save that drops the last mark):
+ *
+ * 1. A list takes its live members with it, in its deletion batch.
+ * 2. The source's last live `superseded-by` gone marks the source active again.
+ *
+ * It takes the user lock like every write; the caller holds it already.
+ */
+const completeRelationshipRemoval = withUserLock(
+   async function completeRelationshipRemoval(
+      tx: RlsTx,
+      payload: CompleteRelationshipRemovalPayload,
+   ): Promise<void> {
+      const { removed, actor } = payload;
+
+      if (removed.role === 'list') {
+         await deleteListMembers(tx, { list: removed, actor });
+      }
+
+      await markSourceActiveIfLastSupersedeRemoved(tx, removed, actor);
+   },
+);
+
 /** The columns one update writes, from its plan */
 function createUpdateColumns(
    plan: RelationshipUpdatePlan,
@@ -1008,12 +1040,8 @@ export const updateRelationship = withUserLock(
          }),
       );
 
-      if (plan.becomesTombstone && updated.role === 'list') {
-         await deleteListMembers(tx, { list: updated, actor });
-      }
-
       if (plan.becomesTombstone) {
-         await markSourceActiveIfLastSupersedeRemoved(tx, updated, actor);
+         await completeRelationshipRemoval(tx, { removed: updated, actor });
       }
 
       return updated;
@@ -1169,11 +1197,7 @@ export const deleteRelationship = withUserLock(
          payload: toRelationshipEnds(deleted),
       });
 
-      if (deleted.role === 'list') {
-         await deleteListMembers(tx, { list: deleted, actor });
-      }
-
-      await markSourceActiveIfLastSupersedeRemoved(tx, deleted, actor);
+      await completeRelationshipRemoval(tx, { removed: deleted, actor });
 
       return deleted;
    },

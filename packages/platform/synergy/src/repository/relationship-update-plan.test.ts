@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
    createRelationshipUpdateEvents,
    createRelationshipUpdatePlan,
+   isRelationshipUnheld,
 } from './relationship-update-plan';
 import type { RelationshipRow } from './relationships';
 
@@ -28,6 +29,20 @@ const subject = {
    ends: { fromId: 'a', toId: 'b' },
 };
 
+describe('isRelationshipUnheld', () => {
+   it.each([
+      { attached: true, mentioned: true, unheld: false },
+      { attached: true, mentioned: false, unheld: false },
+      { attached: false, mentioned: true, unheld: false },
+      { attached: false, mentioned: false, unheld: true },
+   ])(
+      'is $unheld when attached is $attached and mentioned is $mentioned',
+      ({ attached, mentioned, unheld }) => {
+         expect(isRelationshipUnheld({ attached, mentioned })).toBe(unheld);
+      },
+   );
+});
+
 describe('createRelationshipUpdatePlan', () => {
    it('changes nothing when the request matches the row', () => {
       const plan = createRelationshipUpdatePlan(current, {
@@ -47,6 +62,7 @@ describe('createRelationshipUpdatePlan', () => {
          type: 'violates',
          position: null,
          attached: true,
+         mentioned: false,
       });
       expect(plan.changedFields).toEqual(['label']);
       expect(plan.onlyRemoves).toBe(false);
@@ -68,7 +84,11 @@ describe('createRelationshipUpdatePlan', () => {
          { attached: false },
       );
 
+      expect(plan.next.mentioned).toBe(true);
       expect(plan.becomesTombstone).toBe(false);
+      expect(
+         createRelationshipUpdateEvents(plan, subject).map((e) => e.kind),
+      ).toEqual(['relationship.detached']);
    });
 
    it('records only attached for a reattach', () => {

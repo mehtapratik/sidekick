@@ -12,7 +12,10 @@ import type { RelationshipRow } from './relationships';
 /** What a PATCH will do to one relationship, decided from the row and the request alone */
 export interface RelationshipUpdatePlan {
    /** The relationship's fields after the update */
-   next: Pick<RelationshipRow, 'label' | 'type' | 'attached' | 'position'>;
+   next: Pick<
+      RelationshipRow,
+      'label' | 'type' | 'attached' | 'mentioned' | 'position'
+   >;
    /** Fields that truly changed from its original value in database
     * triggering `relationship.updated` outbox event */
    changedFields: RelationshipUpdatedField[];
@@ -35,6 +38,18 @@ export interface RelationshipUpdatePlan {
 }
 
 /**
+ * True when nothing holds the relationship any more: no field or panel attaches
+ * it, and its source's content does not mention it. Such a row must become a
+ * tombstone (`relationships_live_check`). Every write that can drop a holder
+ * (a PATCH, a save) checks the row's state after the write with this one rule.
+ */
+export function isRelationshipUnheld(
+   next: Pick<RelationshipRow, 'attached' | 'mentioned'>,
+): boolean {
+   return !next.attached && !next.mentioned;
+}
+
+/**
  * Decides what a PATCH does, with no database access.
  *
  * @param movedPosition - The key the member has after the move, from
@@ -49,6 +64,8 @@ export function createRelationshipUpdatePlan(
       label: changes.label !== undefined ? changes.label : current.label,
       type: changes.type ?? current.type,
       attached: changes.attached ?? current.attached,
+      // Only a save of the source's content writes `mentioned` (D291)
+      mentioned: current.mentioned,
       position: movedPosition ?? current.position,
    };
    const changedFields = RELATIONSHIP_UPDATED_FIELDS.filter(
@@ -59,14 +76,15 @@ export function createRelationshipUpdatePlan(
    const touchesSupersede = [current.type, next.type].includes(
       SUPERSEDED_BY_RELATIONSHIP_TYPE,
    );
+   const changesNothing = changedFields.length === 0 && !attachedChanges;
 
    return {
       next,
       changedFields,
       attachedChanges,
-      changesNothing: changedFields.length === 0 && !attachedChanges,
+      changesNothing,
       onlyRemoves: changedFields.length === 0 && !next.attached,
-      becomesTombstone: attachedChanges && !next.attached && !current.mentioned,
+      becomesTombstone: attachedChanges && isRelationshipUnheld(next),
       onlyMoves:
          changedFields.length === 1 &&
          changedFields[0] === 'position' &&

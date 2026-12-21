@@ -120,6 +120,7 @@ export const updateRelationshipRequestSchema = z
       // A relationship type's source key
       type: z.string().min(1),
       attached: z.boolean(),
+      // No `mentioned`: only a save of the source's content writes it (D291)
       // Move a member of a list: right after this member, or `null` for first
       after: z.uuid().nullable(),
    })
