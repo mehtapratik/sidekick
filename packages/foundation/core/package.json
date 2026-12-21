@@ -29,7 +29,7 @@
    },
    "dependencies": {
       "@supabase/ssr": "^0.12.7",
-      "@supabase/supabase-js": "^2.120.0",
+      "@supabase/supabase-js": "^2.120.1",
       "drizzle-orm": "^0.45.4",
       "postgres": "^4.3.0",
       "server-only": "^0.0.1",
@@ -39,10 +39,10 @@
       "@sidekick/test-utils": "workspace:*",
       "@types/node": "^24.19.5",
       "drizzle-kit": "^0.31.11",
-      "next": "^16.5.1",
+      "next": "^16.5.3",
       "vitest": "^5.1.2"
    },
    "peerDependencies": {
-      "next": ">=16.5.1"
+      "next": ">=16.5.3"
    }
 }
