@@ -21,7 +21,7 @@
       "@sidekick/sandbox-notes": "workspace:*",
       "@sidekick/sandbox-tasks": "workspace:*",
       "@sidekick/synergy": "workspace:*",
-      "next": "16.5.1",
+      "next": "16.5.3",
       "postcss": "^8.5.35",
       "postcss-preset-mantine": "^1.18.0",
       "postcss-simple-vars": "^7.0.1",
@@ -31,7 +31,7 @@
    "devDependencies": {
       "@sidekick/eslint-plugin-sidekick": "workspace:*",
       "@types/node": "^24.19.5",
-      "@types/react": "^19.3.3",
+      "@types/react": "^19.3.4",
       "@types/react-dom": "^19.3.0",
       "eslint": "^10.17.0",
       "typescript": "^6.0.3"
