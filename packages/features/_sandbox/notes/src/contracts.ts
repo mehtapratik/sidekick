@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import { createRelationshipFromContentSchema } from '@sidekick/synergy/contracts';
+import {
+   createRelationshipFromContentSchema,
+   entityRefsSchema,
+   extractRefs,
+} from '@sidekick/synergy/contracts';
 
 // What the notes sandbox's API accepts and returns. Shared by its routes and,
 // later, its UI; no database code.
@@ -9,10 +13,14 @@ import { createRelationshipFromContentSchema } from '@sidekick/synergy/contracts
  * A note's body: a Tiptap document as JSON. Only the outer shape is checked,
  * a `doc` node holding a list of nodes; the editor owns everything inside.
  */
-export const noteBodySchema = z.looseObject({
-   type: z.literal('doc'),
-   content: z.array(z.looseObject({ type: z.string() })).optional(),
-});
+export const noteBodySchema = z
+   .looseObject({
+      type: z.literal('doc'),
+      content: z.array(z.looseObject({ type: z.string() })).optional(),
+   })
+   // Every relationship mark names a relationship by its uuid, so a bad mark
+   // answers 400 before Synergy reads anything
+   .refine((body) => entityRefsSchema.safeParse(extractRefs(body)).success);
 
 /** A note's body: a Tiptap document as JSON */
 export interface NoteBody extends z.infer<typeof noteBodySchema> {}

@@ -5,6 +5,7 @@ import {
    countDistinct,
    desc,
    eq,
+   inArray,
    isNull,
    sql,
    type InferSelectModel,
@@ -940,6 +941,59 @@ const completeRelationshipRemoval = withUserLock(
       }
 
       await markSourceActiveIfLastSupersedeRemoved(tx, removed, actor);
+   },
+);
+
+/** What removeUnheldRelationships needs */
+export interface RemoveUnheldRelationshipsPayload {
+   /** The live relationships a save left with neither `attached` nor `mentioned` */
+   relationshipIds: ReadonlyArray<string>;
+   /** Who saved */
+   actor: Actor;
+}
+
+/**
+ * Tombstones the relationships a save of their source left unheld: the content
+ * no longer mentions them and nothing attaches them. One statement writes the
+ * flag and the tombstone together, because `relationships_live_check` refuses a
+ * live row with neither holder. They share one deletion batch (decision 8),
+ * a list's members join it, and each removal finishes like a DELETE's.
+ */
+export const removeUnheldRelationships = withUserLock(
+   async function removeUnheldRelationships(
+      tx: RlsTx,
+      payload: RemoveUnheldRelationshipsPayload,
+   ): Promise<void> {
+      const { relationshipIds, actor } = payload;
+
+      const removed = await tx
+         .update(relationships)
+         .set({
+            mentioned: false,
+            ...createTombstone(),
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: null,
+         })
+         .where(inArray(relationships.id, relationshipIds))
+         .returning();
+
+      await recordEvents(
+         tx,
+         removed.map((relationship) => ({
+            subjectId: relationship.id,
+            actor,
+            kind: 'relationship.deleted',
+            payload: toRelationshipEnds(relationship),
+         })),
+      );
+
+      for (const relationship of removed) {
+         await completeRelationshipRemoval(tx, {
+            removed: relationship,
+            actor,
+         });
+      }
    },
 );
 

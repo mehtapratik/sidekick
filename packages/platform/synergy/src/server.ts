@@ -38,3 +38,7 @@ export { deleteRelationshipHandler } from './api/delete-relationship';
 export { createListRelationshipsHandler } from './api/list-relationships';
 export { createMoveRelationshipSnapshotHandler } from './api/move-relationship-snapshot';
 export { readRelationshipHandler } from './api/read-relationship';
+export {
+   saveEntityRefs,
+   type SaveEntityRefsPayload,
+} from './repository/entity-refs';

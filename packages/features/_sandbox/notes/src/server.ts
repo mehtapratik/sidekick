@@ -14,13 +14,14 @@ import {
 } from '@sidekick/core/api';
 import { requireRow, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
-import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
+import { extractRefs, SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
    createSynergyErrorResponse,
    getEntity,
    identifyActor,
    registerEntity,
    saveEntityContent,
+   saveEntityRefs,
    SynergyError,
    type LinkableTypeServer,
 } from '@sidekick/synergy/server';
@@ -68,13 +69,14 @@ async function findNote(tx: RlsTx, id: string): Promise<Note | undefined> {
    return toNote(row, entity.contentSeq);
 }
 
-/** Registers the note's entity with Synergy and inserts the note */
+/** Registers the note's entity with Synergy, inserts the note and reports its marks */
 async function insertNote(
    tx: RlsTx,
    caller: ApiCaller,
    request: CreateNoteRequest,
 ): Promise<Note> {
    const { id, title, body } = request;
+   const actor = identifyActor(caller);
 
    // Order of operations, synergy's registerEntity or entity's own mutation,
    // doesn't matter for correctness: any error response or throw rolls
@@ -85,7 +87,7 @@ async function insertNote(
       type: ENTITY_TYPE.NOTE,
       displayName: title,
       title,
-      actor: identifyActor(caller),
+      actor,
    });
 
    const insertedNote = requireRow(
@@ -99,6 +101,12 @@ async function insertNote(
          })
          .returning(),
    );
+
+   await saveEntityRefs(tx, {
+      entityId: id,
+      refs: extractRefs(body),
+      actor,
+   });
 
    return toNote(insertedNote, registeredEntity.contentSeq);
 }
@@ -149,9 +157,10 @@ export interface NoteRouteParams {
 
 /**
  * `PUT /api/sandbox/notes/:id`: saves a note's title and body and bumps its
- * entity in Synergy. Answers 200 with the note, 404 when there's no such note
- * for the caller, or 409 `stale_content` when someone saved since the
- * editor's baseline.
+ * entity in Synergy, then reports the body's marks (saveEntityRefs). Answers
+ * 200 with the note, 404 when there's no such note for the caller, 409
+ * `stale_content` when someone saved since the editor's baseline, or 422 for a
+ * mark the note may not have.
  */
 export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
    tx,
@@ -176,6 +185,7 @@ export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
 
    const { title, body, baselineContentSeq, bump, changeNote } = parsed.data;
 
+   const actor = identifyActor(caller);
    let updatedContentSeq: number;
    try {
       const entity = await saveEntityContent(tx, {
@@ -185,7 +195,13 @@ export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
          changeNote,
          displayName: title,
          title,
-         actor: identifyActor(caller),
+         actor,
+      });
+
+      await saveEntityRefs(tx, {
+         entityId: id,
+         refs: extractRefs(body),
+         actor,
       });
 
       updatedContentSeq = entity.contentSeq;
