@@ -78,7 +78,8 @@ export const relationships = pgTable(
       toRevision: integer('to_revision'),
       // Held by a field, the relationships panel or the API.
       attached: boolean('attached').notNull().default(false),
-      // Held by a direct or alias mention in the source's content.
+      // Held by a mark in the source's content. Only a save of that content
+      // writes it (D291).
       mentioned: boolean('mentioned').notNull().default(false),
       ...timestamps,
       ...provenance,
@@ -142,7 +143,8 @@ export const relationships = pgTable(
          'relationships_snapshot_check',
          sql`${self.toVersion} > 0 AND ${self.toRevision} >= 0`,
       ),
-      // A live relationship needs a reason to live: a mention of one of the two kinds.
+      // A live relationship needs a holder: the source attaches it, or the
+      // source's content mentions it.
       check(
          'relationships_live_check',
          sql`${self.deletedAt} IS NOT NULL OR ${self.attached} OR ${self.mentioned}`,

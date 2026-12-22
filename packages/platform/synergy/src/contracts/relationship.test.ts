@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+   createRelationshipFromContentSchema,
    createRelationshipRequestSchema,
    relationshipWithMembersSchema,
    updateRelationshipRequestSchema,
@@ -76,6 +77,27 @@ describe('createRelationshipRequestSchema', () => {
 
    it('refuses an unknown role', () => {
       expect(parse({ role: 'group', id, fromId, toId }).success).toBe(false);
+   });
+});
+
+describe('createRelationshipFromContentSchema', () => {
+   const parseNew = (body: unknown) =>
+      createRelationshipFromContentSchema.safeParse(body);
+
+   it('gives a link without a type the type `untyped`', () => {
+      expect(parseNew({ id, toId }).data).toEqual({
+         id,
+         toId,
+         type: 'untyped',
+      });
+   });
+
+   it('refuses a `fromId`: the source is always the saved entity', () => {
+      expect(parseNew({ id, fromId, toId }).success).toBe(false);
+   });
+
+   it('refuses `superseded-by`: a supersede is never a mark', () => {
+      expect(parseNew({ id, toId, type: 'superseded-by' }).success).toBe(false);
    });
 });
 

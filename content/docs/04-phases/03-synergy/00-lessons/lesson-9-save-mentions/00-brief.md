@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-9-save-mentions
 title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
-updated: 2026-12-20
+updated: 2026-12-22
 kind: plan
-version: 1.5.0
+version: 1.9.0
 tags:
    - plan
    - phase-3
@@ -86,7 +86,7 @@ This lesson runs in six segments, each a fresh session (the lessons-mode skill's
 
 All commands run from the repo root, `~/Projects/sidekick`. One branch for the lesson, `feat/synergy/save-mentions`, created from `main` in segment 1; one code PR, opened in segment 6. The close-out (walkthrough, notes, plan ✅, Handover in lesson 10's brief, live docs, datums from D296) is its own session after the PR merges.
 
-**Models** (Pratik, 2026-12-20): Opus 5.5, medium effort, for every segment except segment 4, which runs on Opus 5.5 with high effort (the set comparison in SQL).
+**Models** (Pratik, 2026-12-20; Opus 5.6 in place of Opus 5.5 from 2026-12-21): Opus 5.6, medium effort, for every segment except segment 4, which runs on Opus 5.6 with high effort (the set comparison in SQL). Segments 1 to 3 and step 1 of segment 4 ran before the change, on Opus 5.5.
 
 **Every Verify** ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, because `next build` catches route typing that typecheck misses.
 
@@ -123,7 +123,13 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`: the new unit tests pass.
 - The standard Verify above.
 
-**Handover (segment 1):** _empty_
+**Handover (segment 1):** done 2026-12-21, commit `647968d` on `feat/synergy/save-mentions`.
+
+- **Baseline** (on `f4cb208`): integration core 41, synergy 189, sandbox-notes 11, sandbox-tasks 11. After the segment: synergy unit tests 128 (117 + 8 `extractRefs` + 3 schema); integration unchanged.
+- **Built:** `src/contracts/entity-refs.ts`: `TIPTAP_MARK_TYPE_FOR_RELATIONSHIP` (`'relationship'`, attribute `relationshipId`), `entityRefsSchema`, `EntityRefs`, `extractRefs` (each id once, in first-seen order; never throws; ids unchecked). The node and mark schemas stay private: the node schema reads malformed `marks` and `content` as `[]` (`.catch`), so it must not be reused as a validator. Tests in `entity-refs.test.ts`. `createRelationshipFromContentSchema` and `CreateRelationshipFromContent` in `src/contracts/relationship.ts` (strict object, `type` defaults to `untyped`, `superseded-by` refused), below `CreateRelationshipRequest`, with 3 tests. The three 422 codes in `errors.ts`. `newRelationships: z.array(createRelationshipFromContentSchema).default([])` on both note request schemas. All exported from `src/contracts/index.ts`.
+- **Departures:** the file is `entity-refs.ts`, not `refs.ts` (named after `EntityRefs`; `relationship-refs.ts` refused, because lesson 10 adds block and anchor ids). The mark constant is `TIPTAP_MARK_TYPE_FOR_RELATIONSHIP`, not `RELATIONSHIP_MARK_TYPE` (Pratik's name: the shorter one reads as part of the staleness list `RELATIONSHIP_MARKS`). The Tiptap mark stays out of `relationship-marks.ts`, where "mark" means the staleness mark. The new-link schema is `createRelationshipFromContentSchema`, not `newRelationshipFromContentSchema` (Pratik, 2026-12-21: the brief's name was vague); later segments use this name.
+- **Q&A:** (1) Set or Map for `relationshipIds`? No for the contract: zod and JSON need an array, and segment 4's SQL takes one (`unnest`, `ANY`); build a local `Set` where TypeScript looks ids up (segment 5). (2) Names refused for the new-link schema: `createMentionRelationshipRequestSchema` (reads as a fourth `role` of `POST /relationships`, and it is not a request body), `newMentionsFromTiptapSchema` ("mention" is an `entity_mentions` row; plural; nothing in the shape is Tiptap), `createRelationshipFromMentionSchema` (a mark can mention a link that already exists, such as a target's mark, and creates nothing).
+- **Open:** none for segment 2. The close-out corrects [[D292]]'s "422" (decision 3) and uses the names above.
 
 ### Segment 2: Two cycle graphs
 
@@ -151,7 +157,14 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: synergy grows by the new tests; the rest unchanged.
 - The standard Verify above.
 
-**Handover (segment 2):** _empty_
+**Handover (segment 2):** done 2026-12-21 on `feat/synergy/save-mentions`.
+
+- **Counts:** integration core 41, synergy 195 (189 + 6), sandbox-notes 11, sandbox-tasks 11; unit unchanged (synergy 128).
+- **Built:** `wouldCloseCycle(tx, ends, type: string)` in `src/repository/cycle-check.ts` walks one of two graphs ([[D295]]): for `superseded-by`, only live `superseded-by` links; for any other reference, only live references that are not `superseded-by`. One drizzle `sql` fragment, `isInSameGraph`, is the condition in both halves of the recursive query; the recursive half dropped its `r2`/`t`/`r1` aliases so the fragment's table names work there. The callers keep their `kind === 'reference'` guard and pass the type: `createRelationship` (solo) passes `type`, `requireLinkableTarget` (list members, member add) passes `relationshipType.sourceKey`, `requireAllowedChange` (retype) passes `newType.sourceKey`. Segment 5's declared links pass their `type`.
+- **Tests:** `tests/integration/cycle-graphs.test.ts` (6): B `derived-from` A then A `superseded-by` B is 201 and A is superseded; a loop of three supersedes is `cycle`; A `superseded-by` B then B `derived-from` A is 201; A `cites` B, B `superseded-by` C, then C `cites` A is 201 (the walk does not pass through a supersede); a `cites` list and a member add back along supersedes are 201; a retype from `related-to` to `derived-from` back along a supersede is 200. Against the old walk, 5 of the 6 fail (the three-supersede loop passed before too).
+- **Departures:** the brief's two-node supersede loop, reference loop and association-to-reference retype loop already had tests (`supersede.test.ts`, `lists-and-supersede.test.ts`, `create-relationship.test.ts`, `update-relationship.test.ts`); they still pass, so the new file tests only what changed. No existing test expected `cycle` for a mixed loop, so none changed. Pratik asked the coach to write the integration tests (standing choice from now on); Pratik typed the walk.
+- **Q&A / learnings:** the first version filtered only the anchor; the recursive half still walked every reference, and the "path through a supersede" test caught it (a wrong 409 on the second hop). That is why one fragment serves both halves.
+- **Open:** none for segment 3. The close-out records the two graphs in the cycle-check docs that say "every reference".
 
 ### Segment 3: `entity_mentions` and one tombstone rule
 
@@ -180,11 +193,18 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`: unit tests grow by the new plan tests.
 - The standard Verify above.
 
-**Handover (segment 3):** _empty_
+**Handover (segment 3):** done 2026-12-21 on `feat/synergy/save-mentions`, as one code commit and one docs commit, pushed.
+
+- **Counts:** integration core 43 (41 + 2: the catalog test runs two checks per table), synergy 195, sandbox-notes 11, sandbox-tasks 11; unit synergy 132 (128 + 4). Dev migrated through Synergy `0020`.
+- **Built:** `src/db/schema/entity-mentions.ts`, `entityMentions` (decision 9: `user_id`, `entity_id` FK `entity_index` cascade, `relationship_id` FK `relationships` cascade, `created_at`; primary key `(entity_id, relationship_id)`; index `entity_mentions_relationship_id_idx`; own-rows policy). Migration `0020_entity_mentions.sql` from `pnpm db:generate --filter=@sidekick/synergy -- --name=entity_mentions`, with `ALTER TABLE entity_mentions FORCE ROW LEVEL SECURITY;` added by hand (without it, core's catalog test fails "has row-level security enabled and forced"; checked). Core's catalog test lists `entity_mentions: 'hard delete'`. `isRelationshipUnheld(next: Pick<RelationshipRow, 'attached' | 'mentioned'>)` in `relationship-update-plan.ts`; the plan's `next` has `mentioned` (always the current value) and `becomesTombstone` is `attachedChanges && isRelationshipUnheld(next)`. Unit tests: the four flag pairs, `next.mentioned` in the label case, a detach of a mentioned row records only `relationship.detached`. Private `completeRelationshipRemoval(tx, { removed, actor })` under `withUserLock` in `relationships.ts` runs `deleteListMembers` for a list and `markSourceActiveIfLastSupersedeRemoved`; `updateRelationship` and `deleteRelationship` call it. `updateRelationshipRequestSchema` carries a comment that `mentioned` is not a PATCH field (D291).
+- **Departures:** `becomesTombstone` is `attachedChanges && isRelationshipUnheld(next)`, not the brief's `!changesNothing && …` (Pratik, 2026-12-21): a tombstone rule has two parts, (1) this write changed a holder and (2) the row ends unheld; `changedFields` says nothing about holders, and on a tombstone with `{ label }` the brief's rule would tombstone it again. Part 2 is shared; part 1 belongs to each write. The helper takes a payload object, not `(removed, actor)`, the shape `withUserLock` wraps (as `deleteListMembers`). Docs: `delete-models.md` (1.4.0) also gained the missing `idempotency_keys` row and dropped its "will be hard delete" sentence; the overview (1.16.0) names `entity_mentions` in its three non-syncable lists. Pratik's standing rule (2026-12-21): the coach writes and updates docs itself, and tests when Pratik asks; this segment's unit tests were written by the coach.
+- **Q&A:** (1) No `entity_marks` table: marks live in the content; `entity_mentions` is one row per (entity, relationship), however many marks, and a dropped mention's row is hard-deleted, not soft-deleted. (2) `created_at` only: rows are inserted and deleted, never updated, so `updated_at` and provenance would repeat the insert; hard delete needs no `deleted_at`. (3) No `changesMentioned` in the PATCH plan: a PATCH never writes `mentioned`, so it would always be false; the save compares the flags. (4) A tombstone can come with other changes (`{ type, attached: false }` retypes and tombstones in one write). On a live row `!changesNothing && unheld` and `attachedChanges && unheld` always agree, because `relationships_live_check` gives every live row a holder; they differ only on a tombstone sent `{ label }`, where only the second is right, so the plan uses it (Departures). The plan does not read `deleted_at`: `requireLiveRelationship` refuses a tombstone before the plan is built (404), and the update trigger refuses any non-restore update to one, so a PATCH can't tombstone a row twice. (5) `relationships_live_check` is `deleted_at IS NOT NULL OR attached OR mentioned`: it forces a tombstone on a live row with no holder and never blocks a delete, so `DELETE` of a mentioned link is allowed and keeps both flags for restore; its mark then shows "No longer linked" (decision 6). (6) The dev `db:migrate` failed with drizzle-kit's bare "exit code 1"; the real error was Supabase's pooler "tenant/user … not found" (the dev project was paused). Pratik restored it.
+- **Close-out items (Pratik, 2026-12-21):** glossary `mention`: drop the attached kind (in code `mentioned` and `entity_mentions` mean content mentions only; the attached holder is the `attached` flag) and change its last line to "a link lives while it is attached or its source mentions it"; new glossary page `mark`: the Tiptap mark (`TIPTAP_MARK_TYPE_FOR_RELATIONSHIP`, attribute `relationshipId`), kept apart from the staleness mark (`RELATIONSHIP_MARKS`); new glossary page `holder`: one of the two reasons a relationship stays live, each its own column (`attached`: the source attaches it; `mentioned`: the source's content mentions it); a relationship with neither is unheld and becomes a tombstone (`isRelationshipUnheld`, `relationships_live_check`). "Link" is the user-facing word for a relationship (D277), not the way it is shown.
+- **Open for segment 4:** `completeRelationshipRemoval` is private to `relationships.ts`; if the save lives in another file, export it (or put the save beside it). The save builds each row's `next` from the marks and tombstones with `mentionedChanges && isRelationshipUnheld(next)` (the two-part rule in Departures), then calls `completeRelationshipRemoval`; rows that change only `mentioned` record no event (decision 7).
 
 ### Segment 4: The comparison, and the note routes report their marks
 
-**Model:** Opus 5.5, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
+**Model:** Opus 5.6, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
 
 **Goal:** a note save sends its current marks; Synergy refuses marks it must refuse, keeps `entity_mentions` equal to the set, keeps `mentioned` true or false on the note's own links, and tombstones the ones nothing holds.
 
@@ -209,11 +229,36 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: sandbox-notes grows by the new tests; synergy and the rest unchanged.
 - The standard Verify above.
 
-**Handover (segment 4):** _empty_
+**Handover (segment 4):** done 2026-12-21 on `feat/synergy/save-mentions`, as one code commit and one docs commit, pushed.
+
+- **Counts:** integration core 43, synergy 195, sandbox-notes 23 (11 + 12), sandbox-tasks 11; unit synergy 137 (132 + 5). No migration.
+- **Built:**
+   - `src/repository/entity-mention-plan.ts`, pure: `decideEntityMentionRefusal(entityId, reportedRelationshipIds, found)` answers `mention_not_allowed`, `member_not_mentionable` or `undefined`; `decideEntityMentionFlags(sourceRelationships, reportedRelationshipIds)` answers `{ flipIds, tombstoneIds }`, with the two-part tombstone rule (the mark changed, and `isRelationshipUnheld(next)`).
+   - `removeUnheldRelationships(tx, { relationshipIds, actor })`, exported from `src/repository/relationships.ts` (not from `server.ts`): one `UPDATE` writes `mentioned = false` and the tombstone under one batch id, then one `relationship.deleted` and `completeRelationshipRemoval` for each.
+   - `src/repository/entity-refs.ts`: `saveEntityRefs(tx, { entityId, refs, actor })`, exported from `src/server.ts`. In order: read the rows the marks name, refuse, `INSERT … SELECT … ON CONFLICT DO NOTHING`, `DELETE … NOT IN`, read the source's live rows whose flag disagrees with the marks, decide, flip, tombstone. No marks needs no special case: Drizzle writes `IN` an empty list as `false` and `NOT IN` as `true`.
+   - Notes: `noteBodySchema` has a `.refine` that every relationship mark's id is a uuid (400 `validation_failed`); `insertNote` and `saveNote` call `saveEntityRefs` with `extractRefs(body)`.
+- **Tests:** `note-mentions.test.ts` (12, by the coach), through the guarded routes: the cases of this segment's step 3, one batch for everything one save lets go, and a last `superseded-by` that goes with its mark makes the source active again. Ten planted mistakes each fail at least one test. An eleventh, dropping the SQL filter on the flags that disagree, passes on purpose: `decideEntityMentionFlags` leaves unchanged rows out too, so the filter only saves reads.
+- **Departures:**
+   - The brief's single `UPDATE … SET mentioned … RETURNING`, with the tombstones after it, can't work: `relationships_live_check` is checked on each row inside the statement and a CHECK can't be deferred, so a mention-only row fails (planted: 3 tests fail with "violates check constraint"). The query reads the rows that disagree instead, and flips and tombstones are two `UPDATE`s.
+   - The payload has no `newRelationships`, `linkableTypes` or `enabledFeatures` yet; segment 5 adds them with the handler factories.
+   - The uuid check is in the body's schema, not a second parse in the route, so the 400 carries `issues` (D287).
+   - The file is `entity-mention-plan.ts` and its names say `EntityMention` (Pratik).
+- **Q&A:**
+   1. Two Tiptap marks: the `relationship` mark is in the text where a link is written (an alias mention); the `anchor` mark (lesson 10) is in the target's text, where a link lands. A mark covers a range by sitting on each text node, with no start or end tags. The mark names R, and R's row names the anchor.
+   2. A target may carry a mark for the same relationship, for display only (D291).
+   3. A repeated note save has no `Idempotency-Key` replay. With the new baseline it bumps `content_seq` and records `entity.content_saved`, and the comparison writes nothing; with the old baseline it answers 409 `stale_content`.
+   4. A change of `mentioned` records no `relationship.updated` (decision 7).
+   5. `require*` throws and `decide*` returns a verdict: why the refusal function is not `requireValidEntityMention`.
+   6. No `[...ids]` for Drizzle's `inArray`: it takes a `ReadonlyArray` for a column. A copy is only needed where a parameter is a mutable array.
+- **For segment 5:** create the declared links before `saveEntityRefs` reads the rows the marks name, or their marks answer `mention_not_allowed`. A replayed `POST` doesn't reach `insertNote`, and its `matches` compares only the title and body, not `newRelationships`: decide whether that is enough.
+- **Open:**
+   1. Direct mentions (a Sneak Peek Link in the content) will be Tiptap nodes, not marks. The editor lesson defines the node, and `extractRefs` then reads its `relationshipId` too.
+   2. The editor creates a note on New (empty body, a default title from `packages/copy`), so its marks always arrive in a `PUT`; it must also handle notes that were never edited. The API keeps the 422 for a create with an unknown mark, and segment 5's `newRelationships` covers API clients.
+   3. Close-out (Pratik, 2026-12-21): "attached" is not a kind of mention. Remove the three-kind wording from `07-glossary/mention.md`, the Synergy relationships PRD (lines 81, 84, 113), `mentions-and-link-lifetime.md` (D67's text through a dated amendment, lines 24 and 48) and `anchors-survey.md` (lines 119, 128). Segment 6 fixes the comment on `relationships_live_check`.
 
 ### Segment 5: Links from content
 
-**Model:** Opus 5.5, medium. **Brief step:** 4.
+**Model:** Opus 5.6, medium. **Brief step:** 4.
 
 **Goal:** a save that carries a new mark also declares the link, and Synergy creates it, mentioned and not attached, before the comparison runs. A repeated declaration is a replay.
 
@@ -238,11 +283,33 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only` and `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`.
 - The standard Verify above.
 
-**Handover (segment 5):** _empty_
+**Handover (segment 5):** done 2026-12-22 on `feat/synergy/save-mentions`.
+
+- **Counts:** integration core 43, synergy 195, sandbox-notes 34 (23 + 11), sandbox-tasks 11; unit synergy 146 (137 + 9). No migration.
+- **Built:**
+   - `matchesSoloCreateFromContent(existing, request: SoloCreate)` in `src/api/relationship-replay.ts`: a live solo with the same ends, type and label, attached or not. `matchesSoloCreate` is now `existing.attached && matchesSoloCreateFromContent(…)`.
+   - `createRelationship` takes a required `holder: 'attached' | 'mentioned'` and writes both flags from it. The handler for `POST /relationships` passes `attached`.
+   - `saveEntityRefs` takes `newRelationships`, `linkableTypes` and `enabledFeatures`, all required. The private `createRelationshipsFromContent` runs first: 422 `relationship_not_mentioned` for a link with no mark, then `createOrReplay` for each link, 409 `id_in_use` for anything else under the id. The marks check and the comparison follow, unchanged.
+   - Notes: `createCreateNoteHandler(linkableTypes)` and `createSaveNoteHandler(linkableTypes)` replace `createNote` and `saveNote`; the app's routes pass `LINKABLE_TYPES` from the registry. `updateNote` now sits beside `insertNote`, and both handlers run in the same order: entity, note, refs.
+- **Tests (by the coach):** 9 unit tests for the replay rule; 11 integration tests in `note-mentions.test.ts`, through the guarded routes: this segment's step 5, one declaration sent twice in one save, a link attached since, a refused save that keeps nothing, and a `POST` with a new link, repeated and with another target. Seven planted mistakes each fail at least one test.
+- **Decisions and departures:**
+   - A repeated note `POST` compares its new links too. A mark holds only the link's id, so two bodies can be equal while the links differ. `createNote`'s `matches` stays title and body; the handler calls `saveEntityRefs` after `createOrReplay`, for a new note and for a replay, and the rule for new links refuses the difference (409 `id_in_use`). Cost: a late retry answers 409 if the link changed or was deleted since, as it does when the body changed.
+   - The brief's order "refusals first, writes after" no longer holds for the marks: the new links are written before the marks are checked, and the rollback (D268) undoes them.
+   - `holder`, not `held` (the glossary word from segment 3), and required, with no default (Pratik: nothing defaulted silently).
+   - No throw for `holder: 'mentioned'` with `superseded-by`: the schema refuses the type, and a first supersede without `confirm` is refused in `createRelationship`, so no route reaches the branch.
+   - `matchesSoloCreateFromContent`, not `matchesContentCreate`: the old name read as if it compared the note's content.
+   - The split of `updateNote` was Pratik's request.
+- **Q&A:**
+   1. Can a sentence in the text carry a `superseded-by` link? Yes, but the save doesn't create it (D293 stands): the editor sends `POST /relationships` with `confirm`, then saves the note with the mark. The link is attached and mentioned, so deleting the sentence never reactivates the note, and the confirmation never blocks an autosave.
+   2. Is every mentioned link also attached? No. Every other type is created by the save, with `attached: false`, so it goes when its mark goes.
+   3. Does a second mention of R get compared? No. A mark is only an id; the server compares only when `newRelationships` names an id that exists.
+   4. How does a user repoint a link? Not by changing R (`toId` can't change): the client declares R2 to the new target and marks it, and R loses its mark.
+- **For segment 6:** `save` and `putNote` in `note-mentions.test.ts` take `newRelationships` as their last argument.
+- **Open:** split `saveTask` into `updateTask` and its handler, as `updateNote`. Not in the backlog: a small refactor PR does it after the code PR merges and before the close-out (Pratik, 2026-12-22). The close-out adds B32 to the agent guide's list.
 
 ### Segment 6: The scenario tests and the exit check
 
-**Model:** Opus 5.5, medium. **Brief step:** 7.
+**Model:** Opus 5.6, medium. **Brief step:** 7.
 
 **Goal:** every case in step 7 has a test, CI is green, and the code PR is open.
 
@@ -260,4 +327,28 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: record the final counts per package in the Handover.
 - The standard Verify above, and CI green on the PR.
 
-**Handover (segment 6):** _empty_
+**Handover (segment 6):** done 2026-12-22 on `feat/synergy/save-mentions`. The code PR is open.
+
+- **Counts (final):** integration core 43, synergy 195, sandbox-notes 36 (34 + 2), sandbox-tasks 11; unit synergy 146. No migration.
+- **Step 7, case by case.** `note-mentions.test.ts` unless another file is named:
+
+   | Case                                                             | Test                                                                                                                              |
+   | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+   | A mark with a declared link creates it; losing the mark tombstones it | "creates a link held only by its mark, and tombstones it when the mark goes"                                                 |
+   | An attached link survives losing its mention                     | "marks an attached link mentioned, and unmarks it when the mark goes"                                                             |
+   | Someone else's link is refused                                   | "refuses a mark on a link it cannot see, an unknown id, or a link with no end at the note"                                         |
+   | The same save twice changes nothing                              | "writes no relationship and no event when the same save comes twice", and the same for a declared link                            |
+   | Mentioned from both ends: one relationship, no cycle             | **New:** "keeps one reference when both ends mention it, and closes no cycle"                                                     |
+   | The target still shows the tombstone                             | "keeps the target's mark on a link its source no longer holds"                                                                    |
+   | A source mark on a member is refused                             | "refuses a source mark on its own list's member (D290)"                                                                           |
+   | A target mark on a member changes no flag                        | "accepts a target mark on a member and leaves the member's flags alone"                                                           |
+   | An unattached list that loses its mark takes its members         | "tombstones everything one save lets go in one batch, a list with its members"                                                    |
+   | A declared link with another source, or `superseded-by`          | "answers 400 for a new link with a `fromId` or the type `superseded-by`" (decision 3: a 400, not a 422)                           |
+   | Mixed loop succeeds                                              | `cycle-graphs.test.ts`, "supersedes an entity that its replacement derives from"                                                  |
+   | A two-way supersede answers `cycle`                              | `supersede.test.ts`, "is refused with cycle, before any confirmation is asked"                                                    |
+   | A loop of other references answers `cycle`                       | `create-relationship.test.ts`, "refuses a reference that would close a loop, whatever the two types"; from a save, "refuses a new reference that closes a loop" |
+   | The outbox events                                                | **New:** "records the save, the new link, then the removed link, when one save swaps them"                                        |
+
+- **Built:** the two new tests (by the coach). Three planted mistakes (a target's save writes `mentioned`; the refs are saved before the entity; a removal records no event) each fail at least one of them.
+- **Comments corrected:** `mentioned` and `relationships_live_check` in `db/schema/relationships.ts` name the two holders, not "kinds of mention"; a typo in `deleteRelationship`'s doc comment. The routes' doc comments were already right.
+- **For the close-out:** the close-out lists in the Handovers of segments 1, 2, 3, 4 and 5 all stand; nothing new here.

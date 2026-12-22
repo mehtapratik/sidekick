@@ -14,14 +14,16 @@ import {
 } from '@sidekick/core/api';
 import { requireRow, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
-import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
+import { extractRefs, SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
    createSynergyErrorResponse,
    getEntity,
    identifyActor,
    registerEntity,
    saveEntityContent,
+   saveEntityRefs,
    SynergyError,
+   type LinkableTypes,
    type LinkableTypeServer,
 } from '@sidekick/synergy/server';
 
@@ -31,6 +33,7 @@ import {
    saveNoteRequestSchema,
    type CreateNoteRequest,
    type Note,
+   type SaveNoteRequest,
 } from './contracts';
 import { sandboxNotes } from './db/schema/notes';
 import { ENTITY_TYPE, FEATURE_KEY } from './index';
@@ -75,6 +78,7 @@ async function insertNote(
    request: CreateNoteRequest,
 ): Promise<Note> {
    const { id, title, body } = request;
+   const actor = identifyActor(caller);
 
    // Order of operations, synergy's registerEntity or entity's own mutation,
    // doesn't matter for correctness: any error response or throw rolls
@@ -85,7 +89,7 @@ async function insertNote(
       type: ENTITY_TYPE.NOTE,
       displayName: title,
       title,
-      actor: identifyActor(caller),
+      actor,
    });
 
    const insertedNote = requireRow(
@@ -104,96 +108,29 @@ async function insertNote(
 }
 
 /**
- * `POST /api/sandbox/notes`: creates a note and registers its entity with
- * Synergy, in the guard's transaction. Answers 201 with the note.
- *
- * Repeat-safe (D272): a repeated id with the same title and body answers 201
- * with the stored note and writes nothing; any other repeated id answers 409
- * `id_in_use`.
+ * Bumps the note's entity in Synergy and updates the note. Throws SynergyError
+ * `not_found` when the caller has no such live note, and `stale_content` when
+ * someone saved since the request's baseline.
  */
-export const createNote: ApiHandler = async function createNote({
-   tx,
-   caller,
-   req,
-}) {
-   const parsed = await parseRequestBody(req, createNoteRequestSchema);
-   if (!parsed.ok) {
-      return parsed.response;
-   }
-   const { id, title, body } = parsed.data;
+async function updateNote(
+   tx: RlsTx,
+   caller: ApiCaller,
+   id: string,
+   request: SaveNoteRequest,
+): Promise<Note> {
+   const { title, body, baselineContentSeq, bump, changeNote } = request;
 
-   try {
-      const result = await createOrReplay({
-         find: () => findNote(tx, id),
-         matches: (existing) =>
-            existing.title === title && isDeepStrictEqual(existing.body, body),
-         create: () => insertNote(tx, caller, parsed.data),
-      });
+   const savedEntity = await saveEntityContent(tx, {
+      id,
+      baselineContentSeq,
+      bump,
+      changeNote,
+      displayName: title,
+      title,
+      actor: identifyActor(caller),
+   });
 
-      if (!result.ok) {
-         return createSynergyErrorResponse(
-            new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
-         );
-      }
-
-      return Response.json(result.row, { status: HTTP_STATUS.CREATED });
-   } catch (error) {
-      return createSynergyErrorResponse(error);
-   }
-};
-
-/** The dynamic segments of `/api/sandbox/notes/[id]` */
-export interface NoteRouteParams {
-   id: string;
-}
-
-/**
- * `PUT /api/sandbox/notes/:id`: saves a note's title and body and bumps its
- * entity in Synergy. Answers 200 with the note, 404 when there's no such note
- * for the caller, or 409 `stale_content` when someone saved since the
- * editor's baseline.
- */
-export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
-   tx,
-   params,
-   req,
-   caller,
-}) {
-   // An id that isn't a uuid can't name a note: not found, never a 500
-   const { id } = params;
-
-   if (z.uuid().safeParse(id).error) {
-      return createErrorResponse(
-         SYNERGY_ERROR_CODE.NOT_FOUND,
-         HTTP_STATUS.NOT_FOUND,
-      );
-   }
-
-   const parsed = await parseRequestBody(req, saveNoteRequestSchema);
-   if (!parsed.ok) {
-      return parsed.response;
-   }
-
-   const { title, body, baselineContentSeq, bump, changeNote } = parsed.data;
-
-   let updatedContentSeq: number;
-   try {
-      const entity = await saveEntityContent(tx, {
-         id,
-         baselineContentSeq,
-         bump,
-         changeNote,
-         displayName: title,
-         title,
-         actor: identifyActor(caller),
-      });
-
-      updatedContentSeq = entity.contentSeq;
-   } catch (error) {
-      return createSynergyErrorResponse(error);
-   }
-
-   const [updatedRow] = await tx
+   const [updatedNote] = await tx
       .update(sandboxNotes)
       .set({
          title,
@@ -203,19 +140,130 @@ export const saveNote: ApiHandler<NoteRouteParams> = async function saveNote({
       .where(eq(sandboxNotes.id, id))
       .returning();
 
-   // The entity is live but the note isn't: answer not found, and the
-   // rollback (D268) undoes the entity's bump
-   if (!updatedRow) {
-      return createErrorResponse(
-         SYNERGY_ERROR_CODE.NOT_FOUND,
-         HTTP_STATUS.NOT_FOUND,
-      );
+   // The entity is live but the note isn't: the error response rolls back the
+   // entity's bump (D268)
+   if (!updatedNote) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
    }
 
-   return Response.json(toNote(updatedRow, updatedContentSeq), {
-      status: HTTP_STATUS.OK,
-   });
-};
+   return toNote(updatedNote, savedEntity.contentSeq);
+}
+
+/**
+ * `POST /api/sandbox/notes`: creates a note, registers its entity with Synergy
+ * and creates the links its body declares, in the guard's transaction. Answers
+ * 201 with the note. The route gives it the registry's map of linkable types.
+ *
+ * Repeat-safe (D272): a repeated id answers 201 with the stored note and writes
+ * nothing when the title, the body and every new link it sends match what is
+ * stored; otherwise it answers 409 `id_in_use`.
+ */
+export function createCreateNoteHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler {
+   return async function handleCreateNote({
+      tx,
+      caller,
+      req,
+      readEnabledFeatures,
+   }) {
+      const parsed = await parseRequestBody(req, createNoteRequestSchema);
+      if (!parsed.ok) {
+         return parsed.response;
+      }
+      const { id, title, body, newRelationships } = parsed.data;
+
+      try {
+         const result = await createOrReplay({
+            find: () => findNote(tx, id),
+            matches: (existing) =>
+               existing.title === title &&
+               isDeepStrictEqual(existing.body, body),
+            create: () => insertNote(tx, caller, parsed.data),
+         });
+
+         if (!result.ok) {
+            return createSynergyErrorResponse(
+               new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
+            );
+         }
+
+         // Also for a replay: a mark holds only its link's id, so two bodies
+         // can be equal while their new links differ. This compares the links.
+         await saveEntityRefs(tx, {
+            entityId: id,
+            refs: extractRefs(body),
+            newRelationships,
+            actor: identifyActor(caller),
+            linkableTypes,
+            enabledFeatures: await readEnabledFeatures(),
+         });
+
+         return Response.json(result.row, { status: HTTP_STATUS.CREATED });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
+}
+
+/** The dynamic segments of `/api/sandbox/notes/[id]` */
+export interface NoteRouteParams {
+   id: string;
+}
+
+/**
+ * `PUT /api/sandbox/notes/:id`: saves a note's title and body and bumps its
+ * entity in Synergy, then reports the body's marks and creates the links it
+ * declares (saveEntityRefs). Answers 200 with the note, 404 when there's no
+ * such note for the caller, 409 `stale_content` when someone saved since the
+ * editor's baseline, or a Synergy error for a mark or a new link it refuses.
+ * The route gives it the registry's map of linkable types.
+ */
+export function createSaveNoteHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler<NoteRouteParams> {
+   return async function handleSaveNote({
+      tx,
+      params,
+      req,
+      caller,
+      readEnabledFeatures,
+   }) {
+      // An id that isn't a uuid can't name a note: not found, never a 500
+      const { id } = params;
+
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
+
+      const parsed = await parseRequestBody(req, saveNoteRequestSchema);
+      if (!parsed.ok) {
+         return parsed.response;
+      }
+
+      const { body, newRelationships } = parsed.data;
+
+      try {
+         const note = await updateNote(tx, caller, id, parsed.data);
+
+         await saveEntityRefs(tx, {
+            entityId: id,
+            refs: extractRefs(body),
+            newRelationships,
+            actor: identifyActor(caller),
+            linkableTypes,
+            enabledFeatures: await readEnabledFeatures(),
+         });
+
+         return Response.json(note, { status: HTTP_STATUS.OK });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
+}
 
 /**
  * The linkable types this package registers with Synergy (D200). The features

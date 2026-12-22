@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-20
+updated: 2026-12-21
 kind: spec
-version: 1.15.0
+version: 1.16.0
 tags:
    - system-design
    - synergy
@@ -122,7 +122,7 @@ User content (titles, display names, labels, change notes, tag names) is stored 
 
 ![[synergy-tables.svg|700]]
 
-An arrow points from a table to the tables that hang off it. `relationships.from_id` and `to_id` are `entity_index` ids (left out of the drawing to keep it readable). The outbox and idempotency keys are not synced and are hard-deleted.
+An arrow points from a table to the tables that hang off it. `relationships.from_id` and `to_id` are `entity_index` ids (left out of the drawing to keep it readable). The outbox, idempotency keys and `entity_mentions` are not synced and are hard-deleted.
 
 **Every table:** client-generated UUIDs, `user_id`, `created_at`, `updated_at`, provenance (actor kind: `human`, `system`, `agent` or `api_key`; actor id, empty only for `system`; reason), recording the row's last write, and RLS comparing `user_id = nullif(current_setting('app.current_user_id', true), '')::uuid`. Syncable tables soft-delete; every unique index on them is partial (`WHERE deleted_at IS NULL`), so a tombstone never blocks re-adding the same tag or saving the same item again. How tombstones stay visible to Synergy is in [Tombstones](#tombstones).
 
@@ -157,7 +157,7 @@ Types checked against that test on 2026-12-20, none of them planned as a new wor
 | `copied-from`, `generated-from`      | No PRD yet                      | No: vocabulary, no state change                                        |
 | A web page Taxila captures           | Taxila capture                  | No link: a refetch is a revision                                       |
 
-The outbox and idempotency keys are **non-syncable**: hard delete, no soft-delete triggers, so pruning works.
+The outbox, idempotency keys and `entity_mentions` are **non-syncable**: hard delete, no soft-delete triggers, so pruning works and a save can delete the mentions its content dropped. `entity_mentions` is an index derived from the content, which syncs; its rows are only inserted and deleted, so it has no `updated_at` or provenance.
 
 Each provider table has a deferrable foreign key to `entity_index(id)`, so a provider row can't exist without its index row.
 
@@ -167,7 +167,7 @@ Synergy must see its own tombstones: a deleted target still shows its name, "No 
 
 - **RLS compares only `user_id`.** The repository filters `deleted_at IS NULL` in each query that needs live rows. The template in [[03-system-design/non-functional/security/row-level-security|Row-level security]] also hides deleted rows in `USING`.
 - **Restore may update a deleted row.** The update trigger allows an update to a deleted row only when it restores it (`NEW.deleted_at IS NULL`) and changes nothing but `deleted_at` and the provenance columns ([[D263]]). Every other update to a tombstone is still refused.
-- **Hard delete only on the non-syncable tables** (outbox, idempotency keys), which carry no soft-delete triggers.
+- **Hard delete only on the non-syncable tables** (outbox, idempotency keys, `entity_mentions`), which carry no soft-delete triggers.
 
 ### Indexes
 

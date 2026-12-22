@@ -60,6 +60,8 @@ export {
    type RelationshipsPage,
    RELATIONSHIP_DIRECTIONS,
    type RelationshipDirection,
+   createRelationshipFromContentSchema,
+   type CreateRelationshipFromContent,
 } from './relationship';
 export {
    RELATIONSHIP_MARKS,
@@ -69,3 +71,9 @@ export {
    relationshipRollUpSchema,
    type RelationshipRollUp,
 } from './relationship-marks';
+export {
+   TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
+   entityRefsSchema,
+   type EntityRefs,
+   extractRefs,
+} from './entity-refs';

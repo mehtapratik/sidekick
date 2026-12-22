@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+import {
+   createRelationshipFromContentSchema,
+   entityRefsSchema,
+   extractRefs,
+} from '@sidekick/synergy/contracts';
+
 // What the notes sandbox's API accepts and returns. Shared by its routes and,
 // later, its UI; no database code.
 
@@ -7,10 +13,14 @@ import { z } from 'zod';
  * A note's body: a Tiptap document as JSON. Only the outer shape is checked,
  * a `doc` node holding a list of nodes; the editor owns everything inside.
  */
-export const noteBodySchema = z.looseObject({
-   type: z.literal('doc'),
-   content: z.array(z.looseObject({ type: z.string() })).optional(),
-});
+export const noteBodySchema = z
+   .looseObject({
+      type: z.literal('doc'),
+      content: z.array(z.looseObject({ type: z.string() })).optional(),
+   })
+   // Every relationship mark names a relationship by its uuid, so a bad mark
+   // answers 400 before Synergy reads anything
+   .refine((body) => entityRefsSchema.safeParse(extractRefs(body)).success);
 
 /** A note's body: a Tiptap document as JSON */
 export interface NoteBody extends z.infer<typeof noteBodySchema> {}
@@ -21,6 +31,9 @@ export const createNoteRequestSchema = z.object({
    id: z.uuid(),
    title: z.string().trim().min(1).max(200),
    body: noteBodySchema,
+   // The links this save creates from the body's marks (D292). The marks
+   // themselves are read from the body on the server, never sent apart.
+   newRelationships: z.array(createRelationshipFromContentSchema).default([]),
 });
 
 /** What `POST /api/sandbox/notes` accepts */
@@ -54,6 +67,8 @@ export const saveNoteRequestSchema = z.object({
    bump: z.enum(['version', 'revision']).default('revision'),
    // An optional note logged with a version bump
    changeNote: z.string().trim().max(500).optional(),
+   // The links this save creates from the body's marks (D292)
+   newRelationships: z.array(createRelationshipFromContentSchema).default([]),
 });
 
 /** What `PUT /api/sandbox/notes/:id` accepts */

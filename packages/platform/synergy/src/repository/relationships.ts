@@ -5,6 +5,7 @@ import {
    countDistinct,
    desc,
    eq,
+   inArray,
    isNull,
    sql,
    type InferSelectModel,
@@ -279,7 +280,7 @@ async function requireLinkableTarget(
    // Associations may cycle; only a reference can close a loop.
    if (
       relationshipType.kind === 'reference' &&
-      (await wouldCloseCycle(tx, ends))
+      (await wouldCloseCycle(tx, ends, relationshipType.sourceKey))
    ) {
       throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
    }
@@ -327,6 +328,8 @@ export interface CreateRelationshipPayload {
    label?: string;
    /** For `superseded-by`: the user has seen how many entities reference the source */
    confirm?: boolean;
+   /** What keeps the new relationship live: attached by the user, or mentioned in the source's content */
+   holder: 'attached' | 'mentioned';
    /** Who is creating the relationship */
    actor: Actor;
    /** The registry's map of linkable types */
@@ -336,8 +339,8 @@ export interface CreateRelationshipPayload {
 }
 
 /**
- * Creates a relationship, held outside the text (`attached`). Under the user lock it
- * checks, in this order: both ends are live and the caller may link them,
+ * Creates a relationship with one holder, `attached` or `mentioned`. Under the user
+ * lock it checks, in this order: both ends are live and the caller may link them,
  * the type exists and is active, and a reference does not close a loop. It
  * then snapshots the target's version and revision and records the event.
  *
@@ -361,6 +364,7 @@ export const createRelationship = withUserLock(
          type,
          label,
          confirm,
+         holder,
          actor,
          linkableTypes,
          enabledFeatures,
@@ -379,7 +383,7 @@ export const createRelationship = withUserLock(
       // Associations may cycle; only a reference can close a loop.
       if (
          relationshipType.kind === 'reference' &&
-         (await wouldCloseCycle(tx, { fromId, toId }))
+         (await wouldCloseCycle(tx, { fromId, toId }, type))
       ) {
          throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
       }
@@ -405,7 +409,8 @@ export const createRelationship = withUserLock(
             toVersion: target.version,
             toRevision: target.revision,
             userId: currentUserId,
-            attached: true,
+            attached: holder === 'attached',
+            mentioned: holder === 'mentioned',
             ...toActorColumns(actor),
          })
          .onConflictDoNothing({ target: relationships.id })
@@ -750,10 +755,14 @@ async function requireAllowedChange(
 
    const closesCycle =
       newType?.kind === 'reference' &&
-      (await wouldCloseCycle(tx, {
-         fromId,
-         toId,
-      }));
+      (await wouldCloseCycle(
+         tx,
+         {
+            fromId,
+            toId,
+         },
+         newType.sourceKey,
+      ));
    if (closesCycle) {
       throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
    }
@@ -907,6 +916,91 @@ async function markSourceActiveIfLastSupersedeRemoved(
    }
 }
 
+/** What completeRelationshipRemoval needs to finish one removal */
+interface CompleteRelationshipRemovalPayload {
+   /** The relationship, already a tombstone */
+   removed: RelationshipRow;
+   /** Who removed it */
+   actor: Actor;
+}
+
+/**
+ * Finishes every removal the same way, whichever write made the tombstone
+ * (a DELETE, a PATCH that detaches, a save that drops the last mark):
+ *
+ * 1. A list takes its live members with it, in its deletion batch.
+ * 2. The source's last live `superseded-by` gone marks the source active again.
+ *
+ * It takes the user lock like every write; the caller holds it already.
+ */
+const completeRelationshipRemoval = withUserLock(
+   async function completeRelationshipRemoval(
+      tx: RlsTx,
+      payload: CompleteRelationshipRemovalPayload,
+   ): Promise<void> {
+      const { removed, actor } = payload;
+
+      if (removed.role === 'list') {
+         await deleteListMembers(tx, { list: removed, actor });
+      }
+
+      await markSourceActiveIfLastSupersedeRemoved(tx, removed, actor);
+   },
+);
+
+/** What removeUnheldRelationships needs */
+export interface RemoveUnheldRelationshipsPayload {
+   /** The live relationships a save left with neither `attached` nor `mentioned` */
+   relationshipIds: ReadonlyArray<string>;
+   /** Who saved */
+   actor: Actor;
+}
+
+/**
+ * Tombstones the relationships a save of their source left unheld: the content
+ * no longer mentions them and nothing attaches them. One statement writes the
+ * flag and the tombstone together, because `relationships_live_check` refuses a
+ * live row with neither holder. They share one deletion batch (decision 8),
+ * a list's members join it, and each removal finishes like a DELETE's.
+ */
+export const removeUnheldRelationships = withUserLock(
+   async function removeUnheldRelationships(
+      tx: RlsTx,
+      payload: RemoveUnheldRelationshipsPayload,
+   ): Promise<void> {
+      const { relationshipIds, actor } = payload;
+
+      const removed = await tx
+         .update(relationships)
+         .set({
+            mentioned: false,
+            ...createTombstone(),
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: null,
+         })
+         .where(inArray(relationships.id, relationshipIds))
+         .returning();
+
+      await recordEvents(
+         tx,
+         removed.map((relationship) => ({
+            subjectId: relationship.id,
+            actor,
+            kind: 'relationship.deleted',
+            payload: toRelationshipEnds(relationship),
+         })),
+      );
+
+      for (const relationship of removed) {
+         await completeRelationshipRemoval(tx, {
+            removed: relationship,
+            actor,
+         });
+      }
+   },
+);
+
 /** The columns one update writes, from its plan */
 function createUpdateColumns(
    plan: RelationshipUpdatePlan,
@@ -1004,12 +1098,8 @@ export const updateRelationship = withUserLock(
          }),
       );
 
-      if (plan.becomesTombstone && updated.role === 'list') {
-         await deleteListMembers(tx, { list: updated, actor });
-      }
-
       if (plan.becomesTombstone) {
-         await markSourceActiveIfLastSupersedeRemoved(tx, updated, actor);
+         await completeRelationshipRemoval(tx, { removed: updated, actor });
       }
 
       return updated;
@@ -1119,7 +1209,7 @@ export interface DeleteRelationshipPayload {
 }
 
 /**
- * Deletes a relationship: it becomes a tombstone, with attachedandmentioned as they were,
+ * Deletes a relationship: it becomes a tombstone, with `attached` and `mentioned` as they were,
  * so lesson 11 can restore it as it was. A list takes its live members with it, under
  * the same deletion batch (deleteListMembers). Removing needs no entitlement, so neither
  * end is checked. The last live `superseded-by` from an entity marks that entity active
@@ -1165,11 +1255,7 @@ export const deleteRelationship = withUserLock(
          payload: toRelationshipEnds(deleted),
       });
 
-      if (deleted.role === 'list') {
-         await deleteListMembers(tx, { list: deleted, actor });
-      }
-
-      await markSourceActiveIfLastSupersedeRemoved(tx, deleted, actor);
+      await completeRelationshipRemoval(tx, { removed: deleted, actor });
 
       return deleted;
    },
