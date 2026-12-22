@@ -187,6 +187,7 @@ async function createSoloOrReplay(
             type,
             label,
             confirm,
+            holder: 'attached',
             actor,
             linkableTypes,
             enabledFeatures: await readEnabledFeatures(),

@@ -29,23 +29,36 @@ export interface SoloCreate {
 }
 
 /**
- * Whether the row stored under the request's id is what a repeated solo
- * create would make (D272): a live, attached solo with the same ends, type
- * and label. Anything else is `id_in_use`.
+ * Whether the row stored under a new link's id is what a repeated save of the
+ * same content would create (D272): a live solo with the same ends, type and
+ * label. `attached` is not compared: the save creates the link with only its
+ * mark holding it, and the user may have attached it since. Anything else is
+ * `id_in_use`.
  */
-export function matchesSoloCreate(
+export function matchesSoloCreateFromContent(
    existing: StoredRelationship,
    request: SoloCreate,
 ): boolean {
    return (
       existing.role === 'solo' &&
       existing.deletedAt === null &&
-      existing.attached &&
       existing.fromId === request.fromId &&
       existing.toId === request.toId &&
       existing.type === request.type &&
       existing.label === (request.label ?? null)
    );
+}
+
+/**
+ * Whether the row stored under the request's id is what a repeated solo
+ * create would make (D272): the same live solo as from content, and attached.
+ * Anything else is `id_in_use`.
+ */
+export function matchesSoloCreate(
+   existing: StoredRelationship,
+   request: SoloCreate,
+): boolean {
+   return existing.attached && matchesSoloCreateFromContent(existing, request);
 }
 
 /**

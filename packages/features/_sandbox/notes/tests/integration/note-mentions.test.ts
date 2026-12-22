@@ -15,7 +15,11 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
-import { createNote, LINKABLE_TYPES, saveNote } from '../../src/server';
+import {
+   createCreateNoteHandler,
+   createSaveNoteHandler,
+   LINKABLE_TYPES,
+} from '../../src/server';
 import { signInAs } from '../helpers';
 
 // A note's save reports its marks, and Synergy keeps `entity_mentions` and
@@ -41,11 +45,11 @@ const LINKABLE: LinkableTypes = new Map(
 );
 
 // The same guard options as apps/app's route files
-const POST_NOTE = withApiGuard(createNote, {
+const POST_NOTE = withApiGuard(createCreateNoteHandler(LINKABLE), {
    feature: FEATURE_KEY,
    lockUser: true,
 });
-const PUT_NOTE = withApiGuard(saveNote, {
+const PUT_NOTE = withApiGuard(createSaveNoteHandler(LINKABLE), {
    feature: FEATURE_KEY,
    lockUser: true,
 });
@@ -106,19 +110,38 @@ async function createNoteWith(body: object = markedBody()): Promise<SavedNote> {
    };
 }
 
-function putNote(note: SavedNote, body: object, baselineContentSeq: number) {
+function putNote(
+   note: SavedNote,
+   body: object,
+   baselineContentSeq: number,
+   newRelationships: object[] = [],
+) {
    return PUT_NOTE(
       new Request(`http://localhost/api/sandbox/notes/${note.id}`, {
          method: 'PUT',
-         body: JSON.stringify({ title: 'A note', body, baselineContentSeq }),
+         body: JSON.stringify({
+            title: 'A note',
+            body,
+            baselineContentSeq,
+            newRelationships,
+         }),
       }),
       { params: Promise.resolve({ id: note.id }) },
    );
 }
 
 /** Saves a note on its last baseline; on 200 the note moves to the new one */
-async function save(note: SavedNote, body: object): Promise<Response> {
-   const response = await putNote(note, body, note.contentSeq);
+async function save(
+   note: SavedNote,
+   body: object,
+   newRelationships: object[] = [],
+): Promise<Response> {
+   const response = await putNote(
+      note,
+      body,
+      note.contentSeq,
+      newRelationships,
+   );
    if (response.status === 200) {
       note.contentSeq = noteSchema.parse(
          await response.clone().json(),
@@ -167,16 +190,22 @@ async function linkList(fromId: string, toId: string) {
    return { listId, memberId };
 }
 
-async function detach(relationshipId: string): Promise<void> {
+async function setAttached(
+   relationshipId: string,
+   attached: boolean,
+): Promise<void> {
    const response = await PATCH_RELATIONSHIP(
       new Request(
          `http://localhost/api/synergy/relationships/${relationshipId}`,
-         { method: 'PATCH', body: JSON.stringify({ attached: false }) },
+         { method: 'PATCH', body: JSON.stringify({ attached }) },
       ),
       { params: Promise.resolve({ id: relationshipId }) },
    );
    expect(response.status).toBe(200);
 }
+
+const detach = (relationshipId: string) => setAttached(relationshipId, false);
+const attach = (relationshipId: string) => setAttached(relationshipId, true);
 
 // Reads as postgres, which bypasses RLS, so a check doesn't depend on the code under test
 async function storedRelationship(id: string) {
@@ -469,5 +498,222 @@ describe('a note save reports its marks', () => {
 
       expect(await storedRelationship(linkId)).toEqual(tombstone);
       expect(await mentionedIds(source.id)).toEqual([linkId]);
+   });
+});
+
+describe('a note save creates the links it declares', () => {
+   it('creates a link held only by its mark, and tombstones it when the mark goes', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const target = await createNoteWith();
+      const id = randomUUID();
+
+      const created = await save(source, markedBody(id), [
+         { id, toId: target.id, type: 'cites', label: 'why' },
+      ]);
+
+      expect(created.status).toBe(200);
+      expect(await storedRelationship(id)).toMatchObject({
+         attached: false,
+         mentioned: true,
+         deleted: false,
+      });
+      expect(await mentionedIds(source.id)).toEqual([id]);
+      expect(await relationshipEventKinds(id)).toEqual([
+         'relationship.created',
+      ]);
+
+      expect((await save(source, markedBody())).status).toBe(200);
+      expect(await storedRelationship(id)).toMatchObject({ deleted: true });
+      expect(await relationshipEventKinds(id)).toEqual([
+         'relationship.created',
+         'relationship.deleted',
+      ]);
+   });
+
+   it('writes no relationship and no event when the same link is declared again', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const id = randomUUID();
+      const newLink = { id, toId: (await createNoteWith()).id };
+      await save(source, markedBody(id), [newLink]);
+      const before = await storedRelationship(id);
+
+      expect((await save(source, markedBody(id), [newLink])).status).toBe(200);
+
+      expect(await storedRelationship(id)).toEqual(before);
+      expect(await relationshipEventKinds(id)).toEqual([
+         'relationship.created',
+      ]);
+   });
+
+   it('creates one link when the same declaration is sent twice in one save', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const id = randomUUID();
+      const newLink = { id, toId: (await createNoteWith()).id };
+
+      const response = await save(source, markedBody(id), [newLink, newLink]);
+
+      expect(response.status).toBe(200);
+      expect(await relationshipEventKinds(id)).toEqual([
+         'relationship.created',
+      ]);
+   });
+
+   it('accepts a repeated declaration of a link attached since', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const id = randomUUID();
+      const newLink = { id, toId: (await createNoteWith()).id };
+      await save(source, markedBody(id), [newLink]);
+      await attach(id);
+
+      expect((await save(source, markedBody(id), [newLink])).status).toBe(200);
+
+      expect(await storedRelationship(id)).toMatchObject({
+         attached: true,
+         mentioned: true,
+      });
+   });
+
+   it('refuses an id that names another link, a tombstone or a link of another user', async () => {
+      signInAs(stranger);
+      const strangersLink = await link(
+         (await createNoteWith()).id,
+         (await createNoteWith()).id,
+      );
+
+      signInAs(owner);
+      const source = await createNoteWith();
+      const target = await createNoteWith();
+      const otherTarget = await link(source.id, (await createNoteWith()).id);
+      const tombstone = randomUUID();
+      await save(source, markedBody(tombstone), [
+         { id: tombstone, toId: target.id },
+      ]);
+      await save(source, markedBody());
+
+      for (const id of [otherTarget, tombstone, strangersLink]) {
+         const response = await save(source, markedBody(id), [
+            { id, toId: target.id },
+         ]);
+         expect(response.status).toBe(409);
+         expect(await errorCode(response)).toBe('id_in_use');
+      }
+   });
+
+   it('answers 400 for a new link with a `fromId` or the type `superseded-by`', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const toId = (await createNoteWith()).id;
+
+      for (const extra of [{ fromId: source.id }, { type: 'superseded-by' }]) {
+         const id = randomUUID();
+         const response = await save(source, markedBody(id), [
+            { id, toId, ...extra },
+         ]);
+         expect(response.status).toBe(400);
+         expect(await errorCode(response)).toBe('validation_failed');
+      }
+   });
+
+   it('refuses a new link that has no mark in the body', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const id = randomUUID();
+
+      const response = await save(source, markedBody(), [
+         { id, toId: (await createNoteWith()).id },
+      ]);
+
+      expect(response.status).toBe(422);
+      expect(await errorCode(response)).toBe('relationship_not_mentioned');
+      expect(await storedRelationship(id)).toBeUndefined();
+   });
+
+   it('refuses a new reference that closes a loop', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const target = await createNoteWith();
+      await link(target.id, source.id, { type: 'cites' });
+      const id = randomUUID();
+
+      const response = await save(source, markedBody(id), [
+         { id, toId: target.id, type: 'cites' },
+      ]);
+
+      expect(response.status).toBe(409);
+      expect(await errorCode(response)).toBe('cycle');
+   });
+
+   it('refuses a target the caller cannot see, and keeps nothing of the save', async () => {
+      signInAs(stranger);
+      const strangersNote = await createNoteWith();
+
+      signInAs(owner);
+      const source = await createNoteWith();
+      const allowed = randomUUID();
+      const refused = randomUUID();
+
+      const response = await save(source, markedBody(allowed, refused), [
+         { id: allowed, toId: (await createNoteWith()).id },
+         { id: refused, toId: strangersNote.id },
+      ]);
+
+      expect(response.status).toBe(404);
+      expect(await errorCode(response)).toBe('not_found');
+      expect(await storedRelationship(allowed)).toBeUndefined();
+      // The baseline did not move, so the same editor can save again
+      expect((await save(source, markedBody())).status).toBe(200);
+   });
+});
+
+describe('a note is created with the links it declares', () => {
+   function postNote(id: string, linkId: string, toId: string) {
+      return POST_NOTE(
+         new Request('http://localhost/api/sandbox/notes', {
+            method: 'POST',
+            body: JSON.stringify({
+               id,
+               title: 'A note',
+               body: markedBody(linkId),
+               newRelationships: [{ id: linkId, toId }],
+            }),
+         }),
+         NO_ROUTE_CONTEXT,
+      );
+   }
+
+   it('creates the note and its link, and a repeat writes nothing', async () => {
+      signInAs(owner);
+      const target = await createNoteWith();
+      const id = randomUUID();
+      const linkId = randomUUID();
+
+      const first = await postNote(id, linkId, target.id);
+      expect(first.status).toBe(201);
+      const stored = await storedRelationship(linkId);
+      expect(stored).toMatchObject({ attached: false, mentioned: true });
+
+      const repeat = await postNote(id, linkId, target.id);
+      expect(repeat.status).toBe(201);
+      expect(await repeat.json()).toEqual(await first.json());
+      expect(await storedRelationship(linkId)).toEqual(stored);
+      expect(await relationshipEventKinds(linkId)).toEqual([
+         'relationship.created',
+      ]);
+   });
+
+   it('refuses a repeat whose link has another target, though the body is equal', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      const linkId = randomUUID();
+      await postNote(id, linkId, (await createNoteWith()).id);
+
+      const response = await postNote(id, linkId, (await createNoteWith()).id);
+
+      expect(response.status).toBe(409);
+      expect(await errorCode(response)).toBe('id_in_use');
    });
 });

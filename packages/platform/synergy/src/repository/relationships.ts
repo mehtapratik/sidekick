@@ -328,6 +328,8 @@ export interface CreateRelationshipPayload {
    label?: string;
    /** For `superseded-by`: the user has seen how many entities reference the source */
    confirm?: boolean;
+   /** What keeps the new relationship live: attached by the user, or mentioned in the source's content */
+   holder: 'attached' | 'mentioned';
    /** Who is creating the relationship */
    actor: Actor;
    /** The registry's map of linkable types */
@@ -337,8 +339,8 @@ export interface CreateRelationshipPayload {
 }
 
 /**
- * Creates a relationship, held outside the text (`attached`). Under the user lock it
- * checks, in this order: both ends are live and the caller may link them,
+ * Creates a relationship with one holder, `attached` or `mentioned`. Under the user
+ * lock it checks, in this order: both ends are live and the caller may link them,
  * the type exists and is active, and a reference does not close a loop. It
  * then snapshots the target's version and revision and records the event.
  *
@@ -362,6 +364,7 @@ export const createRelationship = withUserLock(
          type,
          label,
          confirm,
+         holder,
          actor,
          linkableTypes,
          enabledFeatures,
@@ -406,7 +409,8 @@ export const createRelationship = withUserLock(
             toVersion: target.version,
             toRevision: target.revision,
             userId: currentUserId,
-            attached: true,
+            attached: holder === 'attached',
+            mentioned: holder === 'mentioned',
             ...toActorColumns(actor),
          })
          .onConflictDoNothing({ target: relationships.id })
