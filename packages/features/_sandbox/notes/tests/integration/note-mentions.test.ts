@@ -251,6 +251,31 @@ async function relationshipEventKinds(
    return rows.map((row) => row.kind);
 }
 
+/** The events recorded about any of these subjects, in the order they were written */
+async function eventsAbout(...subjectIds: string[]) {
+   const rows = await testAdminDb`
+      SELECT kind, subject_id FROM outbox
+      WHERE subject_id = ANY(${subjectIds}::uuid[])
+      ORDER BY id
+   `;
+
+   return rows.map((row) => ({ kind: row.kind, subjectId: row.subject_id }));
+}
+
+/** Every relationship between two entities, whichever is the source */
+async function relationshipIdsBetween(
+   entityId: string,
+   otherEntityId: string,
+): Promise<string[]> {
+   const rows = await testAdminDb`
+      SELECT id FROM relationships
+      WHERE (from_id = ${entityId} AND to_id = ${otherEntityId})
+         OR (from_id = ${otherEntityId} AND to_id = ${entityId})
+   `;
+
+   return rows.map((row) => row.id);
+}
+
 async function errorCode(response: Response): Promise<string> {
    const body: { code: string } = await response.json();
    return body.code;
@@ -528,6 +553,51 @@ describe('a note save creates the links it declares', () => {
       expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',
          'relationship.deleted',
+      ]);
+   });
+
+   it('keeps one reference when both ends mention it, and closes no cycle', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const target = await createNoteWith();
+      const id = randomUUID();
+      await save(source, markedBody(id), [
+         { id, toId: target.id, type: 'cites' },
+      ]);
+      const before = await storedRelationship(id);
+
+      expect((await save(target, markedBody(id))).status).toBe(200);
+
+      expect(await relationshipIdsBetween(source.id, target.id)).toEqual([id]);
+      expect(await mentionedIds(source.id)).toEqual([id]);
+      expect(await mentionedIds(target.id)).toEqual([id]);
+
+      // The target's mark is for display: dropping it does not touch the link
+      expect((await save(target, markedBody())).status).toBe(200);
+      expect(await mentionedIds(target.id)).toEqual([]);
+      expect(await storedRelationship(id)).toEqual(before);
+      expect(before).toMatchObject({ mentioned: true, deleted: false });
+   });
+
+   it('records the save, the new link, then the removed link, when one save swaps them', async () => {
+      signInAs(owner);
+      const source = await createNoteWith();
+      const target = await createNoteWith();
+      const oldId = randomUUID();
+      const newId = randomUUID();
+      await save(source, markedBody(oldId), [{ id: oldId, toId: target.id }]);
+      const eventsBefore = await eventsAbout(source.id, oldId, newId);
+
+      const response = await save(source, markedBody(newId), [
+         { id: newId, toId: target.id },
+      ]);
+
+      expect(response.status).toBe(200);
+      const events = await eventsAbout(source.id, oldId, newId);
+      expect(events.slice(eventsBefore.length)).toEqual([
+         { kind: 'entity.content_saved', subjectId: source.id },
+         { kind: 'relationship.created', subjectId: newId },
+         { kind: 'relationship.deleted', subjectId: oldId },
       ]);
    });
 

@@ -1209,7 +1209,7 @@ export interface DeleteRelationshipPayload {
 }
 
 /**
- * Deletes a relationship: it becomes a tombstone, with attachedandmentioned as they were,
+ * Deletes a relationship: it becomes a tombstone, with `attached` and `mentioned` as they were,
  * so lesson 11 can restore it as it was. A list takes its live members with it, under
  * the same deletion batch (deleteListMembers). Removing needs no entitlement, so neither
  * end is checked. The last live `superseded-by` from an entity marks that entity active
