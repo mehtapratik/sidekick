@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.synergy-store-choices
 title: Synergy Store Choices
 created: 2026-10-30
-updated: 2026-12-19
+updated: 2026-12-22
 kind: spec
-version: 1.4.0
+version: 1.5.0
 tags:
    - system-design
    - synergy
@@ -27,7 +27,7 @@ A list row has no `to`; each member has `parent_id`, its own `to`, a position an
 
 **Every Synergy write takes the per-user lock first**, before reading anything: `pg_advisory_xact_lock(hashtextextended(user_id::text, 0))` inside the write's transaction. That includes the save call, link create, delete, restore, undo, relink, "point to the new entry" and changing a link's type from association to reference, so the delete block and the cycle check can never race each other, and one lock order rules out deadlocks. For one user the contention is negligible.
 
-Creating a reference runs one recursive query over reference links from the new target, looking for the source. There is no depth cap, because a cap would let longer loops through. The query uses Postgres's `CYCLE` clause, so it still ends if a loop ever slipped in. The link picker runs the same query in reverse to grey out targets that would close a loop. A closure table only if a test on a large synthetic graph (a Phase 3 task) shows the query is too slow.
+Creating a reference runs one recursive query over the links of its own graph from the new target, looking for the source: `superseded-by` links for a `superseded-by`, every other reference for any other type ([[D295]]), so a loop that mixes the two is allowed. There is no depth cap, because a cap would let longer loops through. The query uses Postgres's `CYCLE` clause, so it still ends if a loop ever slipped in. The link picker runs the same query in reverse to grey out targets that would close a loop. A closure table only if a test on a large synthetic graph (a Phase 3 task) shows the query is too slow.
 
 ## Search: one central index until body search
 

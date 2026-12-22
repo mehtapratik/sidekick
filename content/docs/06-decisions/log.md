@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-20
+updated: 2026-12-22
 kind: log
-version: 1.15.0
+version: 1.16.0
 tags:
    - decision
 ---
@@ -16,6 +16,9 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | [[D298]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A link a save declares is a replay when its id names a live solo with the same ends, type and label; anything else is 409 `id_in_use`; a declared link needs its mark (D298). |
+| 2026-12-22 | [[D297]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | One rule (neither holder after the write) and one removal helper decide every tombstone; one save shares one deletion batch (D297). |
+| 2026-12-22 | [[D296]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A mark that names a tombstone is kept and changes nothing on the relationship (D296). |
 | 2026-12-20 | [[D295]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | The cycle check walks `superseded-by` links and other references as two graphs; a mixed loop is allowed (D295). |
 | 2026-12-20 | [[D294]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | `is_system` only keeps a type out of the link picker; write rules stay in code by type key, with a revisit trigger (D294). |
 | 2026-12-20 | [[D293]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | Supersede is one `POST /relationships` call for every client; a list, a retype and a save's declared links refuse `superseded-by` (D293). |

@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-21
+updated: 2026-12-22
 kind: spec
-version: 1.16.0
+version: 1.17.0
 tags:
    - system-design
    - synergy
@@ -197,11 +197,13 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
    6. updates `entity_mentions` and `mentioned`, and tombstones links with neither `attached` nor `mentioned`;
    7. bumps `content_seq`, the revision or version, and `edited_at`, and writes the outbox events.
 
+   **Built so far (lesson 9):** the provider makes the save in two calls in one transaction, `saveEntityContent` (steps 1 and 7) then `saveEntityRefs` (steps 5 and 6, the mention part). `saveEntityRefs` takes the set `extractRefs` returns and the declared links. It first creates the declared links, so their marks name rows that exist, then refuses what it must (`mention_not_allowed`, `member_not_mentionable`, [[D296]]), makes `entity_mentions` equal the marks, sets `mentioned` on the entity's own live links, and tombstones those left unheld in one deletion batch ([[D297]]). Anchor and block ids, and steps 2 to 4, arrive in lesson 10.
+
    Sending the current set instead of the changes makes the call self-healing (a missed or buggy save is corrected by the next one) and safe to retry, and the comparison is written once, in Synergy ([[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]]).
 
-- **Link from content:** the editor generates the relationship id, writes it into the mark, and the save that carries the mark declares the new link (target, anchor, type, label; never `superseded-by`, [[D293]]). Synergy creates it in that transaction with `mentioned = true` and `attached = false`, so removing the text later removes the link.
+- **Link from content:** the editor generates the relationship id, writes it into the mark, and the save that carries the mark declares the new link (target, anchor, type, label, and a client-made id that is also in a mark; never `superseded-by`, [[D293]]; no `fromId`, the source is always the saved entity). Synergy creates it in that transaction with `mentioned = true` and `attached = false`, so removing the text later removes the link. A repeated declaration is a replay ([[D298]]).
 - **Link from a field, the links panel or the API** (`POST /relationships`): creates an attached link (`attached = true`).
-- **Every link create** snapshots the target's version and revision and runs the cycle check for a reference. A passage target calls the target provider's `addAnchor`, which writes the mark into the target and moves its `content_seq` and `updated_at`, never its version or revision. The response carries an **anchor receipt** per passage target, `{ targetId, contentSeq, anchor: { id, blockId, quote } }`, so an editor in the same page that has the target open adds the mark itself and moves its base `content_seq` (no 409). Not the whole target: version and revision don't change on an anchor write, and the request was about the source. An editor the receipt can't reach (another tab, another device) gets 409 on its next save; it fetches the latest content, copies in the anchors it lacks (by block id and quote) and saves again, with nothing shown to the user. The 409 merge is the guarantee; the receipt only saves a round trip.
+- **Every link create** snapshots the target's version and revision and runs the cycle check for a reference, in the graph of its own type ([[D295]]). A passage target calls the target provider's `addAnchor`, which writes the mark into the target and moves its `content_seq` and `updated_at`, never its version or revision. The response carries an **anchor receipt** per passage target, `{ targetId, contentSeq, anchor: { id, blockId, quote } }`, so an editor in the same page that has the target open adds the mark itself and moves its base `content_seq` (no 409). Not the whole target: version and revision don't change on an anchor write, and the request was about the source. An editor the receipt can't reach (another tab, another device) gets 409 on its next save; it fetches the latest content, copies in the anchors it lacks (by block id and quote) and saves again, with nothing shown to the user. The 409 merge is the guarantee; the receipt only saves a round trip.
 - **Change a link's type** (`PATCH /relationships/:id`): runs the cycle check when the new type is a reference. A change from an association to a reference also moves the snapshot to the target's current version and revision, so a waived violation (`violates` retyped to `exception-to`) starts without a dot. An open violation is a live `violates` link; resolving it is `DELETE /relationships/:id`. There is no violation status ([[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]]).
 - **Supersede:** a solo `superseded-by` link (`POST /relationships` with `type: 'superseded-by'`), stored from the old entity to each replacement, kind reference. An entity may have any number of successors. Creating the first one, while the source is not superseded, answers 409 `confirmation_required` with `referencedBy` (the number of distinct entities with a live reference to the source) until the request sends `confirm: true` ([[D288]]); then it marks the source superseded in the same transaction. The checks (ends, type, cycle) run first, so a loop of `superseded-by` links answers `cycle`; a loop that mixes it with other references is allowed ([[D295]]). Every client supersedes with this one call; a list, a retype and a save's declared links refuse the type ([[D293]]). Removing the last one (`DELETE`, or `PATCH { attached: false }`) sets the source back to active. While superseded, only these links move the source's status ([[D289]]). A `superseded-by` list is refused (400).
 - **Lists:** `POST /relationships` with `role: 'list'` creates the list row and its members in one transaction (source, type, then each member's target and cycle check, in request order); `role: 'member'` adds one member after `after`. `PATCH /relationships/:id { after }` moves a member with one write; a member already in place writes nothing. Deleting or detaching a list tombstones its live members under its `deletion_batch_id`. A type change on a list or a member answers `type_fixed`.
@@ -278,7 +280,7 @@ A page someone is viewing or editing can learn that the entity changed elsewhere
 | `locked` (link into a provider the account doesn't have)                                                      | 403  |
 | `not_found`: also for another user's ids, so a response never reveals whether an id exists                    | 404  |
 | `stale_content`, `delete_blocked`, `passage_referenced`, `cycle`, `restore_conflict`, `confirmation_required`, `entity_superseded`, `id_in_use`, `snapshot_outdated` | 409  |
-| `invalid_tag`, `deprecated_vocabulary`, `idempotency_key_reused`, `not_a_reference`, `not_a_list`, `not_a_member`, `type_fixed` | 422  |
+| `invalid_tag`, `deprecated_vocabulary`, `idempotency_key_reused`, `not_a_reference`, `not_a_list`, `not_a_member`, `type_fixed`, `mention_not_allowed`, `member_not_mentionable`, `relationship_not_mentioned` | 422  |
 
 An error body is `{ code }`, with any details beside it (`{ code: 'confirmation_required', referencedBy: 3 }`); details are values, never words.
 
@@ -307,7 +309,7 @@ const link = await synergy.resolve(request); // MessageRefs, keys only
 
 **D211** `decision` #synergy #save: Every provider builds the save call's sets with the shared `extractRefs`, and the quote re-matcher asks the user when a match is weak instead of guessing. derived-from [[D203]] derived-from [[D1]]
 
-- **`extractRefs(content)`** walks Tiptap JSON and returns the block and anchor ids and the mentioned relationship ids. Every provider uses it to build the sets for the save call.
+- **`extractRefs(content)`** walks Tiptap JSON and returns the mentioned relationship ids, each once, in document order (lesson 9; the block and anchor ids join in lesson 10). It never throws and does not check the ids; the provider parses the result with `entityRefsSchema`. Every provider uses it to build the sets for the save call.
 - **The quote re-matcher** finds a quote in new content: Markdown import and Refresh of captured external content use it to re-attach anchors. When the best match is weak, the user is asked instead of the match being guessed.
 - **Post-MVP candidate:** a block-level patch endpoint for bots and agents, which handle whole Tiptap documents with marks they don't understand poorly.
 
@@ -333,6 +335,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 
 ## Decision History
 
+- 2026-12-22 · accepted · The save call's mention part built (Synergy lesson 9): a mark on a tombstone changes nothing ([[D296]]), one tombstone rule ([[D297]]), repeat-safe declared links ([[D298]]), three new 422 codes
 - 2026-12-20 · accepted · `is_system` only keeps a type out of the picker; write rules stay in code by key, with a revisit trigger ([[D294]]); supersede is one create call ([[D293]]) and the cycle check walks two graphs ([[D295]]) (design session before Synergy lesson 9)
 - 2026-12-19 · accepted · Relink is a target save that points old marks at a live link, not a restore (clarifies [[D98]]); sources mention only lists and solos ([[D290]]) (design session before Synergy lesson 9)
 - 2026-12-19 · accepted · Lists and supersede built: the composite FK and generated `parent_role` ([[D285]]), server-made fractional positions ([[D286]]), status codes ([[D287]]), confirm-then-act ([[D288]]), superseded status owned by its links ([[D289]]); `GET /relationships/:id` (Synergy lesson 8)
