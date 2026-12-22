@@ -27,6 +27,7 @@ import {
    createTaskRequestSchema,
    saveTaskRequestSchema,
    type CreateTaskRequest,
+   type SaveTaskRequest,
    type Task,
 } from './contracts';
 import { sandboxTasks } from './db/schema/tasks';
@@ -101,6 +102,48 @@ async function insertTask(
 }
 
 /**
+ * Bumps the task's entity in Synergy and updates the task. Throws SynergyError
+ * `not_found` when the caller has no such live task, and `stale_content` when
+ * someone saved since the request's baseline.
+ */
+async function updateTask(
+   tx: RlsTx,
+   caller: ApiCaller,
+   id: string,
+   request: SaveTaskRequest,
+): Promise<Task> {
+   const { title, done, baselineContentSeq, bump, changeNote } = request;
+
+   const savedEntity = await saveEntityContent(tx, {
+      id,
+      baselineContentSeq,
+      bump,
+      changeNote,
+      displayName: title,
+      title,
+      actor: identifyActor(caller),
+   });
+
+   const [updatedTask] = await tx
+      .update(sandboxTasks)
+      .set({
+         title,
+         done,
+         updatedAt: sql`now()`,
+      })
+      .where(eq(sandboxTasks.id, id))
+      .returning();
+
+   // The entity is live but the task isn't: the error response rolls back the
+   // entity's bump (D268)
+   if (!updatedTask) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
+   return toTask(updatedTask, savedEntity.contentSeq);
+}
+
+/**
  * `POST /api/sandbox/tasks`: creates a task and registers its entity with
  * Synergy, in the guard's transaction. Answers 201 with the task.
  *
@@ -171,47 +214,13 @@ export const saveTask: ApiHandler<TaskRouteParams> = async function saveTask({
       return parsed.response;
    }
 
-   const { title, done, baselineContentSeq, bump, changeNote } = parsed.data;
-
-   let updatedContentSeq: number;
    try {
-      const entity = await saveEntityContent(tx, {
-         id,
-         baselineContentSeq,
-         bump,
-         changeNote,
-         displayName: title,
-         title,
-         actor: identifyActor(caller),
-      });
+      const task = await updateTask(tx, caller, id, parsed.data);
 
-      updatedContentSeq = entity.contentSeq;
+      return Response.json(task, { status: HTTP_STATUS.OK });
    } catch (error) {
       return createSynergyErrorResponse(error);
    }
-
-   const [updatedRow] = await tx
-      .update(sandboxTasks)
-      .set({
-         title,
-         done,
-         updatedAt: sql`now()`,
-      })
-      .where(eq(sandboxTasks.id, id))
-      .returning();
-
-   // The entity is live but the task isn't: answer not found, and the
-   // rollback (D268) undoes the entity's bump
-   if (!updatedRow) {
-      return createErrorResponse(
-         SYNERGY_ERROR_CODE.NOT_FOUND,
-         HTTP_STATUS.NOT_FOUND,
-      );
-   }
-
-   return Response.json(toTask(updatedRow, updatedContentSeq), {
-      status: HTTP_STATUS.OK,
-   });
 };
 
 /**
