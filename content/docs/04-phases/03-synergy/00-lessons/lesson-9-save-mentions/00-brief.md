@@ -5,7 +5,7 @@ title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
 updated: 2026-12-22
 kind: plan
-version: 1.8.0
+version: 1.9.0
 tags:
    - plan
    - phase-3
@@ -327,4 +327,28 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: record the final counts per package in the Handover.
 - The standard Verify above, and CI green on the PR.
 
-**Handover (segment 6):** _empty_
+**Handover (segment 6):** done 2026-12-22 on `feat/synergy/save-mentions`. The code PR is open.
+
+- **Counts (final):** integration core 43, synergy 195, sandbox-notes 36 (34 + 2), sandbox-tasks 11; unit synergy 146. No migration.
+- **Step 7, case by case.** `note-mentions.test.ts` unless another file is named:
+
+   | Case                                                             | Test                                                                                                                              |
+   | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+   | A mark with a declared link creates it; losing the mark tombstones it | "creates a link held only by its mark, and tombstones it when the mark goes"                                                 |
+   | An attached link survives losing its mention                     | "marks an attached link mentioned, and unmarks it when the mark goes"                                                             |
+   | Someone else's link is refused                                   | "refuses a mark on a link it cannot see, an unknown id, or a link with no end at the note"                                         |
+   | The same save twice changes nothing                              | "writes no relationship and no event when the same save comes twice", and the same for a declared link                            |
+   | Mentioned from both ends: one relationship, no cycle             | **New:** "keeps one reference when both ends mention it, and closes no cycle"                                                     |
+   | The target still shows the tombstone                             | "keeps the target's mark on a link its source no longer holds"                                                                    |
+   | A source mark on a member is refused                             | "refuses a source mark on its own list's member (D290)"                                                                           |
+   | A target mark on a member changes no flag                        | "accepts a target mark on a member and leaves the member's flags alone"                                                           |
+   | An unattached list that loses its mark takes its members         | "tombstones everything one save lets go in one batch, a list with its members"                                                    |
+   | A declared link with another source, or `superseded-by`          | "answers 400 for a new link with a `fromId` or the type `superseded-by`" (decision 3: a 400, not a 422)                           |
+   | Mixed loop succeeds                                              | `cycle-graphs.test.ts`, "supersedes an entity that its replacement derives from"                                                  |
+   | A two-way supersede answers `cycle`                              | `supersede.test.ts`, "is refused with cycle, before any confirmation is asked"                                                    |
+   | A loop of other references answers `cycle`                       | `create-relationship.test.ts`, "refuses a reference that would close a loop, whatever the two types"; from a save, "refuses a new reference that closes a loop" |
+   | The outbox events                                                | **New:** "records the save, the new link, then the removed link, when one save swaps them"                                        |
+
+- **Built:** the two new tests (by the coach). Three planted mistakes (a target's save writes `mentioned`; the refs are saved before the entity; a removal records no event) each fail at least one of them.
+- **Comments corrected:** `mentioned` and `relationships_live_check` in `db/schema/relationships.ts` name the two holders, not "kinds of mention"; a typo in `deleteRelationship`'s doc comment. The routes' doc comments were already right.
+- **For the close-out:** the close-out lists in the Handovers of segments 1, 2, 3, 4 and 5 all stand; nothing new here.
