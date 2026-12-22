@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-22
+updated: 2026-12-20
 kind: plan
-version: 1.12.0
+version: 1.11.0
 status: deferred
 tags:
    - plan
@@ -296,11 +296,3 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** No screen deletes an entity yet, and the count is enough for the API (design session before Synergy lesson 9, 2026-12-20). A full chain with an order of deletes was rejected: only direct referencers block a delete, because deleting an entity tombstones its own outgoing links; the usual fix is an unlink, not more deletes; and a multi-hop plan is a graph search on every refused delete that is stale after the next change.
 
 **When to implement:** With B30, when the 3b or Phase 4 screen that deletes an entity is built.
-
-### B33 — Split `saveTask` into `updateTask` and its handler
-
-**What:** In the tasks sandbox, `saveTask` bumps the entity, updates the row and builds the response in one handler. Move the first two into an `updateTask` beside `insertTask`, as the notes package did in Synergy lesson 9, segment 5.
-
-**Why deferred:** No behaviour changes, and tasks report no refs, so lesson 9 doesn't touch the package (Pratik, 2026-12-22).
-
-**When to implement:** With the next change to the tasks sandbox.

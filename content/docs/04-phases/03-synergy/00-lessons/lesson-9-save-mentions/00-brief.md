@@ -305,7 +305,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
    3. Does a second mention of R get compared? No. A mark is only an id; the server compares only when `newRelationships` names an id that exists.
    4. How does a user repoint a link? Not by changing R (`toId` can't change): the client declares R2 to the new target and marks it, and R loses its mark.
 - **For segment 6:** `save` and `putNote` in `note-mentions.test.ts` take `newRelationships` as their last argument.
-- **Open:** B33 in [[backlogged-unplanned]] (split `saveTask`). The close-out adds B32 and B33 to the agent guide's list.
+- **Open:** split `saveTask` into `updateTask` and its handler, as `updateNote`. Not in the backlog: a small refactor PR does it after the code PR merges and before the close-out (Pratik, 2026-12-22). The close-out adds B32 to the agent guide's list.
 
 ### Segment 6: The scenario tests and the exit check
 
