@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2026-12-22
 kind: log
-version: 1.16.0
+version: 1.17.0
 tags:
    - decision
 ---
@@ -16,6 +16,11 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | [[D303]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | An entity can't link to itself, with any type: 422 `self_relationship` (D303). |
+| 2026-12-22 | [[D302]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | A save that drops a passage is refused while a reference relies on it, unless it is a new version ("passage removed"); an association becomes a tombstone; an anchor that comes back heals a reference (D302). |
+| 2026-12-22 | [[D301]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | A link into a passage is declared in the target's own save, guarded by its base `content_seq`; retires the anchor receipt of [[D205]] (D301). |
+| 2026-12-22 | [[D300]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | An anchor is a mark that holds only the relationship's id; no anchor id, no block ids, no `entity_anchors` (D300). |
+| 2026-12-22 | [[D299]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | In the MVP one end of a link is always a whole entity; a passage is chosen on its own page (D299). |
 | 2026-12-22 | [[D298]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A link a save declares is a replay when its id names a live solo with the same ends, type and label; anything else is 409 `id_in_use`; a declared link needs its mark (D298). |
 | 2026-12-22 | [[D297]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | One rule (neither holder after the write) and one removal helper decide every tombstone; one save shares one deletion batch (D297). |
 | 2026-12-22 | [[D296]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A mark that names a tombstone is kept and changes nothing on the relationship (D296). |

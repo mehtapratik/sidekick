@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-13-race-tests
 title: "Synergy Lesson 13: Race Tests"
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-22
 kind: plan
-version: 1.0.0
+version: 1.1.0
 tags:
    - plan
    - phase-3
@@ -24,14 +24,14 @@ status: planned
 
 **Learning payoff:** why sequential tests can't catch a race; forcing an interleaving with two connections and an explicit wait (one transaction holds the lock while the other starts); what `pg_advisory_xact_lock` serialises and what the `content_seq` check catches without it; measuring a query (`EXPLAIN ANALYZE`, timing at realistic and extreme sizes) before optimising it.
 
-**Coach reads first:** the overview's Write path (the lock and the anchor receipt), lessons 3, 10 and 11's code and tests, `packages/foundation/core/tests/helpers/db.ts` (or wherever lesson 2 put the helpers).
+**Coach reads first:** the overview's Write path (the lock and the stale check), lessons 3, 10 and 11's code and tests, `packages/foundation/core/tests/helpers/db.ts` (or wherever lesson 2 put the helpers).
 
 ## Steps
 
 **Good to write yourself:** the second race (step 3), after the coach's version of the first.
 
 1. **A two-connection harness.** A test helper that opens two transactions for the same user and lets a test step them in a chosen order.
-2. **Anchor while the target is open.** Connection A reads a note (its `content_seq`); connection B links to a passage of it (`addAnchor` moves `content_seq`); A saves on its old base and gets 409 `stale_content`.
+2. **A passage link on an old copy.** Connections A and B read the same note (its `content_seq`); B saves it; A saves on its old base with an anchor and its declared link. A gets 409 `stale_content`, and the link does not exist ([[D301]]).
 3. **Delete racing a new reference.** A starts deleting a task; B creates a reference into it; exactly one of them commits, and the other fails with `delete_blocked` or `not_found`, never both succeeding.
 4. **Restore after the graph changed.** A note is deleted; meanwhile a reference that would close a cycle is created; restoring the note fails with `restore_conflict`, naming the edge.
 5. **Cycle-check timing.** Generate a large synthetic graph for one user (sizes decided in the lesson, from realistic to far beyond MVP), time the cycle check on create, and record the numbers in the walkthrough and in the store-choices decision. They decide whether a closure table is ever needed.

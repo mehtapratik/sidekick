@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-11-delete-and-restore
 title: "Synergy Lesson 11: Delete and Restore"
 created: 2026-11-01
-updated: 2026-12-19
+updated: 2026-12-22
 kind: plan
-version: 1.3.0
+version: 1.4.0
 tags:
    - plan
    - phase-3
@@ -31,6 +31,7 @@ status: planned
 - **Erasure and cascades:** deleting a profile cascades into `entity_index` and `version_log`, and the cascade fires `enforce_soft_delete`. Erasure must set `SET LOCAL app.allow_hard_delete = 'true'` first.
 
 - **Lists (design session, 2026-12-19, [[D290]]):** a member has no lifetime of its own. Restoring a list restores its whole batch; restoring one member while its list is a tombstone answers 409 with its own code (for example `list_deleted`).
+- **Passages (planning of lesson 10, 2026-12-22, [[D302]]):** an association becomes a tombstone when its passage goes. Decide what a restore of a link does when its passage is still gone. Recommended: refuse with `restore_conflict`, because a restored association would be removed again by the target's next save.
 
 ## Steps
 

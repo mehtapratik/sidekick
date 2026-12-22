@@ -5,7 +5,7 @@ title: Mentions and Link Lifetime
 created: 2026-10-30
 updated: 2026-12-22
 kind: spec
-version: 1.7.0
+version: 1.8.0
 tags:
    - system-design
    - synergy
@@ -37,7 +37,9 @@ status: accepted
 
 **D291** `rule` #synergy #links: `attached` and `mentioned` both describe the source, and only Synergy writes `mentioned`, from the full set of marks each source save reports (Pratik, 2026-12-19, design session before Synergy lesson 9). No request sets `mentioned` directly, so no PATCH can claim a mark that the content does not have, and a repeated or lost save is repaired by the next one. A target's marks go in `entity_mentions` for display only and never set `mentioned`. `attached: false, mentioned: true` is a valid live state (a link made from text, which dies with its last mark); only `attached: false, mentioned: false` on a live row is refused. derived-from [[D67]]
 
-**D292** `decision` #synergy #api: A link made from the source's text is created inside that save, in one transaction, as `mentioned: true, attached: false`; a link made from the target's text is a `POST` (attached), then the target's save (Pratik, 2026-12-19, design session before Synergy lesson 9). The rule behind the split: one transaction where two requests can leave a wrong state, the simpler path where they cannot. On the source side no order of two requests gives a correct row (a mention-only row cannot exist before its mark, and an attached one outlives its text); on the target side every failure leaves a valid attached link. A declared link has no `fromId`: its source is always the saved entity, so a body that sends one is refused by the schema with a 400 (corrected at lesson 9, which first said 422: no rule ever sees a declared link with another source). derived-from [[D67]]
+**D292** `decision` #synergy #api: A link made from the source's text is created inside that save, in one transaction, as `mentioned: true, attached: false`; a link made from the target's text is a `POST` (attached), then the target's save (Pratik, 2026-12-19, design session before Synergy lesson 9). The rule behind the split: one transaction where two requests can leave a wrong state, the simpler path where they cannot. On the source side no order of two requests gives a correct row (a mention-only row cannot exist before its mark, and an attached one outlives its text); on the target side every failure leaves a valid attached link. A declared link has no `fromId`: its source is always the saved entity, so a body that sends one is refused by the schema with a 400 (corrected at lesson 9, which first said 422: no rule ever sees a declared link with another source). A link into a passage of the target is the exception: the target's save declares it ([[D301]]). derived-from [[D67]]
+
+**D303** `rule` #synergy #links: An entity can't link to itself, with any type, as a solo or a list member: 422 `self_relationship` (Pratik, 2026-12-22, planning of Synergy lesson 10). A jump inside one entry is navigation, not a relationship, and it would put the entry in its own backlinks. To allow it later is a small change; to forbid it later needs a data cleanup. derived-from [[D67]]
 
 **D293** `decision` #synergy #supersede: Supersede has no endpoint of its own: it is `POST /relationships` with `type: 'superseded-by'` and the confirmation of [[D288]], and every client (the supersede button, a bot, an agent) uses that one call (Pratik, 2026-12-20, design session before Synergy lesson 9). Every other write path refuses the type: a list (400), a retype to or from it (422 `type_fixed`), and a link declared in a save (400), because an entity's status must never depend on a line of text that a later save can delete. A dedicated `POST /entities/:id/supersede` was rejected: it would copy the create path's idempotency, replay, lock, cycle and confirm logic for no new behaviour. derived-from [[D80]] derived-from [[D289]]
 
@@ -57,6 +59,7 @@ status: accepted
 
 ## Decision History
 
+- 2026-12-22 · accepted · An entity can't link to itself ([[D303]]); a link into a passage is declared in the target's save, the exception to [[D292]] ([[D301]]) (planning of Synergy lesson 10)
 - 2026-12-22 · accepted · The save call built: a mark on a tombstone changes nothing ([[D296]]), one tombstone rule and one removal helper ([[D297]]), repeat-safe declared links ([[D298]]); attached is a holder, not a mention ([[D67]] amended); [[D292]]'s "422" corrected to 400 (Synergy lesson 9)
 - 2026-12-20 · accepted · Supersede stays one `POST /relationships` call and a save may not declare it ([[D293]]); the cycle check walks `superseded-by` links and other references as two graphs ([[D295]])
 - 2026-12-19 · accepted · Both flags describe the source and only saves write `mentioned` ([[D291]]); source text creates in the save, target text is POST then save ([[D292]])
