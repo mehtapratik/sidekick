@@ -5,7 +5,7 @@ title: "Synergy Lesson 10: Save Call, Anchors"
 created: 2026-11-01
 updated: 2026-12-22
 kind: plan
-version: 1.1.0
+version: 1.2.0
 tags:
    - plan
    - phase-3
@@ -42,11 +42,13 @@ Lesson 9 ([[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/01-walkthroug
 
 **Good to write yourself:** the passage check (step 4).
 
+Where the decisions below differ from these steps, the decisions win.
+
 1. **Block ids.** Every block in a sandbox note's body carries a stable `id` attribute (as Tiptap's UniqueID extension does). `extractRefs` now returns block and anchor ids too.
 2. **Link columns and anchors table.** `relationships.to_anchor_id` and `to_anchor_quote` (`exact`, `prefix`, `suffix`; empty for a whole-entity target), an index on `(to_id, to_anchor_id)`, and `entity_anchors` (entity, anchor id, `removed_in_version`).
 3. **`addAnchor`.** Added to `LinkableTypeServer`. The sandbox note implements it: given a passage address (block id plus quoted text), it writes an anchor mark into the note's body and bumps the note's `content_seq` and `updated_at`, never its version or revision. Later links to the same passage reuse the anchor.
 4. **Passage checks on save.** Synergy compares the reported ids with `entity_anchors`: a reference into a gone anchor refuses the save with `passage_referenced` (with the quotes) unless the save is a new version, which sets `removed_in_version` instead; associations into gone anchors are tombstoned, moving only their sources' `updated_at` (actor system, with the reason).
-5. **The receipt.** `POST /links` to a passage answers with `{ targetId, contentSeq, anchor: { id, blockId, quote } }`, and a save that creates links returns one per passage target. Links read shows `passage_removed` from `entity_anchors`.
+5. **The receipt.** `POST /relationships` to a passage answers with `{ targetId, contentSeq, anchor: { id, blockId, quote } }`, and a save that creates links returns one per passage target. Links read shows `passage_removed` from `entity_anchors`.
 6. **Prove it.** Integration tests: linking to a passage writes the anchor and returns the receipt, and the note's `content_seq` moves while its revision doesn't; an editor save based on the old `content_seq` gets 409 `stale_content`, and one based on the receipt's `contentSeq` succeeds; a revision save that drops a referenced anchor gets `passage_referenced`; a version save that drops it marks the link `passage_removed`; an association into a dropped passage is tombstoned and its source's revision doesn't move.
 
 **Exit check:** step 6 green in CI.
@@ -54,3 +56,114 @@ Lesson 9 ([[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/01-walkthroug
 **Unit-test candidates:** `extractRefs` with block and anchor ids.
 
 **Out of scope:** the editor's automatic merge on 409 and word-level anchors in an editor (the shared editor, decided at Checkpoint 3a), the quote re-matcher (Markdown import and Refresh, later), the race version of this test (lesson 13).
+
+## Decisions to settle before session 1
+
+Each has a recommendation. Pratik agrees or changes them in the planning thread; the coach does not start session 1 before that.
+
+1. **Passage targets are for `solo` links only.** `POST /relationships` with `role: 'solo'` and a link that a save declares may carry `toPassage`. A list and its members can't, for now: the list schemas refuse the field. A CHECK refuses an anchor on a row with no target, and does not mention members, so members can get passages later without a migration. A `superseded-by` link with `toPassage` is refused by the schema (400): an entity is replaced by an entity, not by a paragraph.
+2. **A block id is an anchor id.** A whole-block passage uses the block's `id` attribute, so it writes no mark, and the target's `content_seq` does not move. Only a passage of some words writes an `anchor` mark (attribute `id`, a UUID) and moves `content_seq`. Synergy treats both the same way: an id that the content must still hold. So `extractRefs` returns one new list, `anchorIds` (block ids and anchor marks together), not two. Block ids are UUIDs, the default of Tiptap's UniqueID (`attributeName: 'id'`, `uuidv4()`); a body with another kind of id answers 400, as for relationship marks.
+3. **A block without an id is accepted.** It can't be a passage target, and that is all. If the schema refused it, `toNote` (which parses the stored body with the same schema) would answer 500 for every note stored before this lesson. The editor adds the ids.
+4. **The client names the passage; the provider finds it.** `toPassage: { blockId, quote?: { exact, prefix, suffix } }`. No `quote` means the whole block, and the server takes the block's text as `exact`. With a `quote`, `prefix + exact + suffix` must occur exactly once in that block. No match, or more than one, answers 409 `passage_not_found`: the client looked at an old text, and a new read fixes it ([[D287]]). The server never guesses ([[D211]]).
+5. **One shared pure function finds and marks a passage:** `anchorPassage(content, passage, newAnchorId)` in `@sidekick/synergy/contracts`, beside `extractRefs`. It answers the new content and the anchor, or `undefined`. It reuses an anchor that covers exactly the same words. A provider's `addAnchor` is then a thin shell: read, call, write. Without it, each content module writes the text search again, and each one gets a different answer. `addAnchor` is optional on `LinkableTypeServer`: tasks have no Tiptap body, and a passage link to a type without it answers 422 `passages_not_supported`.
+6. **`entity_anchors` holds only linked passages, never every block.** The handover from lesson 9 says to copy the `entity_mentions` set comparison. That is wrong here: a save must not insert the ids it reports, or each block of each note gets a row. A row is written when the first link to the passage is made. A save reads the entity's few rows and compares them in a pure function. Columns: `user_id`, `entity_id`, `anchor_id`, `removed_in_version`, `created_at`, `updated_at`; primary key `(entity_id, anchor_id)`; hard delete, non-syncable (the anchors sync inside the content), own-rows policy, FORCE RLS. A row is never deleted by a save, because a tombstoned link still names it. `relationships (to_id, to_anchor_id)` is a composite FK to it, so a link can't name an anchor that has no row.
+7. **A passage that comes back is healed.** When a save reports an anchor whose `removed_in_version` is set (the author pasted the paragraph back), Synergy clears it, and the reference stops showing "passage removed". This is the reason to send the current set. `removed_in_version` is the entity's version after the save. A gone anchor that no live reference protects is marked too.
+8. **`passage_removed` is a third mark, and the strongest.** `RELATIONSHIP_MARKS` becomes `passage_removed`, `changed`, `edited`, with attention `urgent`. A new version that drops a passage also makes the link `changed`; "still holds" clears `changed`, but the passage is still gone, so the link must stay `urgent` in the list and in the roll-up. An association gets no mark, as today. Rejected: a separate boolean, which each reader must combine with `mark` and `attention`.
+9. **The refusal names each link.** 409 `passage_referenced` with `passages: [{ relationshipId, fromId, anchor: { id, quote } }]`, one per live reference into a gone passage. The editor shows the list; a bot repairs its document from the quotes.
+10. **The receipt is for the first answer only.** A create answers `anchorReceipt: { targetId, contentSeq, anchor: { id, blockId, quote } }`; a note save answers `anchorReceipts: []`, one per declared passage link. A replay by id answers the link without a receipt, because it wrote nothing (an `Idempotency-Key` replay sends the stored body, receipt included). **Rule for the editor lesson:** an editor applies a receipt only when `contentSeq` is its own base plus 1. Otherwise it skips an edit that it never saw, and the next save overwrites that edit.
+11. **Three new outbox kinds:** `entity.anchor_added`, `entity.passage_removed` and `entity.passage_restored`, each with the anchor id. An anchor write is not `entity.content_saved`, because the author did not edit the note, and [[D179]] says that an event nobody recorded can't be rebuilt. The CHECK changes in the same migration as the table.
+12. **No link from an entity to itself,** of any type or shape: 422 `self_relationship`. Lesson 6 left this open: a reference to itself answers `cycle`, an association is allowed, and "a passage link inside one entity may need it". It does not: a jump inside one note is navigation, not a relationship, and it puts the note in its own backlinks. It also makes a save change the body that it just wrote. To allow it later is a small change; to forbid it later needs a data cleanup.
+
+**Not in this lesson:** a route that moves an existing link to another passage (the PRD's "re-anchor it, or point it at the whole entity"). Until then the user deletes the link and makes a new one. Goes to the backlog as B33 at close-out.
+
+## Sessions
+
+**Two sessions, not one and not six.** Application code only (no tests, snapshots or docs), merged diffs:
+
+| Lesson | Lines added | Sessions | Lines per session |
+| ------ | ----------- | -------- | ----------------- |
+| 7      | 524         | 5        | about 105         |
+| 8      | 1,557       | 6        | about 260         |
+| 9      | 798         | 6        | about 133         |
+| 10     | about 730 (estimate) | 2 | about 365         |
+
+One session would hold ten units, their tests and Pratik's questions, and each message sends all of it again. Six sessions would spend more on briefings and handovers than the lesson needs. The cut is where the code is complete on both sides: after session 1 a link can point at a passage, and nothing protects the passage yet; session 2 only protects and reads.
+
+**How to run a session:**
+
+1. Start a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`), Opus 5.6, medium effort, with this prompt: "Run Synergy lesson 10, session N. Follow lessons mode. Read the lesson 10 brief (Handover from lesson 9, Decisions, session N, and the Handover of the earlier session) and only the files session N lists."
+2. Open with the briefing, then settle the **Decide first** items, then coach one unit at a time, each checked first in a scratch worktree.
+3. When **Verify** passes, Pratik commits and pushes to `feat/synergy/save-anchors`. The coach fills in the session's Handover here and ends the session.
+
+All commands run from the repo root, `~/Projects/sidekick`. One branch, `feat/synergy/save-anchors`, from `main`; one code PR, opened at the end of session 2. The close-out (walkthrough, notes, plan ✅, Handover in lesson 11's brief, live docs, datums from D299) is its own session after the merge.
+
+**The standard Verify:** `pnpm turbo typecheck lint test build --force --output-logs=errors-only`, then `pnpm prettier:check`. **Counts at the start:** integration core 43, synergy 195, sandbox-notes 36, sandbox-tasks 11; unit synergy 146. To see them: `pnpm test:integration --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "`.
+
+### Session 1: Link to a passage
+
+**Brief steps:** 1, 2, 3, 5. **Goal:** a link can point at a block, or at words in a block; the anchor is in the target's content, the row is in `entity_anchors`, and the caller gets the receipt.
+
+**Read first** (under `packages/platform/synergy/src/` unless another path is given): `contracts/entity-refs.ts` and its test, `contracts/relationship.ts`, `contracts/errors.ts`, `registration/linkable-type.ts`, `repository/entities.ts` (`saveEntityContent`), `repository/relationships.ts` (`createRelationship`, `requireLiveEnd`), `repository/entity-refs.ts` (`createRelationshipsFromContent`), `repository/outbox.ts`, `api/create-relationship.ts`, `api/relationship-replay.ts`, `api/relationship.ts`, `db/schema/relationships.ts`, `db/schema/entity-mentions.ts`, `db/schema/outbox.ts`; `packages/features/_sandbox/notes/src/server.ts` and `contracts.ts`; `packages/features/_sandbox/notes/tests/integration/note-mentions.test.ts` (the helpers).
+
+**Concept first:** follow one link from note A to the words "ships in May" in note B. Show B's paragraph as JSON before and after: one text node becomes three, and the middle one carries the `anchor` mark. Then show the four places that change: B's body, B's `content_seq`, a row in `entity_anchors`, and A's link with `to_anchor_id` and the quote. B's version and revision do not move, so no other referencer gets a false "edited" dot.
+
+**Decide first:**
+
+- **How inline nodes that are not text count in the search.** Recommended: a `hardBreak` reads as `\n`, and any other inline node reads as one U+FFFC character. A quote then never joins words that a node separates.
+- **The longest quote.** Recommended: `exact` at most 2,000 characters and `prefix` and `suffix` at most 100 in a request. A longer passage is a whole block, whose text the server reads itself with no limit.
+
+**Steps:**
+
+1. **Passage contracts.** Branch first: `git switch main && git pull && git switch -c feat/synergy/save-anchors`. New `contracts/passage.ts`: `passageQuoteSchema`, `passageAddressSchema` (`{ blockId, quote? }`), `relationshipAnchorSchema` (`{ id, quote }`), `anchorReceiptSchema`, with their interfaces. `contracts/entity-refs.ts`: `TIPTAP_MARK_TYPE_FOR_ANCHOR` (`'anchor'`), and `anchorIds` in `entityRefsSchema` and `extractRefs` (decision 2). `contracts/errors.ts`: `passage_not_found` (409), `passages_not_supported` (422), `self_relationship` (422). Export from `contracts/index.ts`. Unit tests in `entity-refs.test.ts`: block ids, anchor marks, both on one block, an id once, a block with no id.
+2. **`anchorPassage`.** New `contracts/anchor-passage.ts` (decisions 4 and 5) and `anchor-passage.test.ts`: a whole block changes no content; words in the middle, at the start and at the end of a text node; words across a bold and a plain node keep the bold; a repeated phrase needs its prefix or suffix; the same words again reuse the anchor; overlapping words get a second anchor beside the first; a list item's paragraph; no such block; no such words; the input is not changed.
+3. **The table and the columns.** New `db/schema/entity-anchors.ts` (decision 6), exported from `db/schema/index.ts`. `db/schema/relationships.ts`: `to_anchor_id` (uuid) and `to_anchor_quote` (jsonb), the composite FK to `entity_anchors` with `ON DELETE CASCADE`, a CHECK that both are null or both are set, a CHECK that a row without `to_id` has no anchor, and the index `(to_id, to_anchor_id)`, which replaces `relationships_to_id_idx` (an index on `(a, b)` also serves a search on `a`). `db/schema/outbox.ts` and `repository/outbox.ts`: the three kinds (decision 11). Then `pnpm db:generate --filter=@sidekick/synergy -- --name=entity_anchors`. Read the `.sql`: move the FK below the table and key it needs, and add `ALTER TABLE entity_anchors FORCE ROW LEVEL SECURITY;` by hand, as `0020` does. Then `pnpm db:migrate`. Add `entity_anchors: 'hard delete'` to `packages/foundation/core/tests/integration/catalog.test.ts`, and the table to `content/docs/03-system-design/non-functional/database/delete-models.md`.
+4. **`addAnchor`.** `registration/linkable-type.ts`: `addAnchor?(tx, { entityId, passage, actor })`, which answers `{ id, blockId, quote, contentSeq }` or `undefined` when the passage isn't there. `repository/entities.ts`: `recordAnchorWrite(tx, { id, anchorId, actor })` moves `content_seq` and `updated_at` only, and records `entity.anchor_added`; exported from `server.ts`. `packages/features/_sandbox/notes/src/server.ts`: the note's `addAnchor` reads the body, calls `anchorPassage`, and, only when the content changed, writes the body and calls `recordAnchorWrite`; registered in `LINKABLE_TYPES`.
+5. **`POST /relationships` with `toPassage`.** `contracts/relationship.ts`: `toPassage` on the solo request, `toAnchor` on `relationshipSchema`, and the create response with `anchorReceipt`. `repository/relationships.ts`: `createRelationship` refuses an entity linked to itself (decision 12; `addListMember` and `createRelationshipList` too), and after its other checks calls the target's `addAnchor`, writes the `entity_anchors` row (`ON CONFLICT` clears `removed_in_version`), inserts the link with its anchor, and answers `{ relationship, anchorReceipt }`. `api/relationship.ts`: `toRelationship` reads the quote through `passageQuoteSchema` ([[D278]]). `api/relationship-replay.ts`: `matchesSoloCreateFromContent` compares the passage too (the same quote, or the same block id for a whole block), with unit tests.
+6. **Declared links into a passage.** `toPassage` on `createRelationshipFromContentSchema`; `createRelationshipsFromContent` passes it on; `saveEntityRefs` answers `{ anchorReceipts }`; the two note handlers add `anchorReceipts` to their response, and the note's response schema gets the field.
+
+**Integration tests,** new `packages/features/_sandbox/notes/tests/integration/note-anchors.test.ts`, through the guarded routes: a link to words writes the mark, the row and the quote, answers the receipt, and moves B's `content_seq` but not its version, revision or `edited_at`; a link to a block writes no content; a second link to the same words reuses the anchor and moves nothing; `passage_not_found`, and nothing is written; `passages_not_supported` with a second linkable type that has no `addAnchor`; `self_relationship` for a reference and an association; `superseded-by` with `toPassage` is 400; a repeated create is a replay with no receipt, and the same id with other words is `id_in_use`; a repeated `Idempotency-Key` answers the same receipt; a declared link into a passage answers its receipt in the save; two declared links into one note answer two receipts in order. The test of a reference to itself in `create-relationship.test.ts` now expects `self_relationship`.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: core 45 (two checks for the new table), synergy unchanged, sandbox-notes grows by the new tests, sandbox-tasks 11.
+- The standard Verify.
+
+**Handover (session 1):** _empty until the session ends._
+
+### Session 2: Protect the passage
+
+**Brief steps:** 4, 6 and the read half of 5. **Pratik writes the passage check.** **Goal:** a save can't silently drop a passage that others rely on, and each reader sees a passage that is gone.
+
+**Read first:** session 1's Handover; `repository/entity-refs.ts`, `repository/entity-mention-plan.ts` and its test (the pattern: decide in a pure function), `repository/relationships.ts` (`removeUnheldRelationships`, `listRelationships`, `listOutgoingReferences`), `repository/actor.ts`, `contracts/relationship-marks.ts`, `api/relationship-staleness.ts` and its test, `api/relationship.ts`, `api/read-entity.ts`; `packages/features/_sandbox/notes/src/server.ts`.
+
+**Concept first:** one table with the three questions for each stored anchor of the saved note. Is it in the reported ids? If not, does a live reference point at it? If yes, is this a new version? Fill it in for four notes: nothing dropped, an association's passage dropped, a reference's passage dropped in a revision, and the same in a version.
+
+**Decide first:**
+
+- **Where the check runs in `saveEntityRefs`.** Recommended: first, before the declared links. A refused save then stops early, and the check never sees an anchor that this same save adds.
+- **How the save tells Synergy that it is a new version.** Recommended: a required `isNewVersion` on `SaveEntityRefsPayload`, no default (Pratik, lesson 9: nothing defaulted silently). A note create passes `false`; a note save passes `bump === 'version'`.
+- **How the associations are tombstoned.** Recommended: a new `removeAssociationsIntoPassages` beside `removeUnheldRelationships`, not a flag on it. It keeps `mentioned` as it was, writes actor `system` with reason `passage_removed`, and moves only `updated_at` of each live source. Both take the save's one `deletionBatchId` ([[D297]]) from `saveEntityRefs`.
+
+**Steps:**
+
+1. **The passage check.** New `repository/entity-anchor-plan.ts`, pure: from the stored anchors, the reported `anchorIds`, the live links into the gone ones (with their kind) and `isNewVersion`, decide what to refuse, which anchors to mark removed, which to heal, and which associations to tombstone. Unit tests in `entity-anchor-plan.test.ts`. New `repository/entity-anchors.ts`: reads the rows, calls the plan, throws `passage_referenced` (409, decision 9; its body schema goes in `contracts/errors.ts`, and `ApiErrorDetails` in `packages/foundation/core/src/api/error-response.ts` must allow a list, because it takes only strings, numbers and booleans today), writes `removed_in_version` and records `entity.passage_removed` and `entity.passage_restored`. `saveEntityRefs` calls it; the note handlers pass `isNewVersion`.
+2. **Associations into a gone passage.** `removeAssociationsIntoPassages` in `repository/relationships.ts`, called from the same place, with one `relationship.deleted` each.
+3. **Reads.** `contracts/relationship-marks.ts` and `api/relationship-staleness.ts`: `passage_removed` (decision 8), with unit tests: it wins over `changed`, it is `urgent`, and a locked target or an association shows nothing. `listRelationships` and `listOutgoingReferences` left-join `entity_anchors` on `(to_id, to_anchor_id)`, so the list and the roll-up both see it. The page still costs one query.
+4. **Prove it, then the PR.** Map each case of brief step 6 to a test, write what is missing in `note-anchors.test.ts`, correct the code comments that the lesson made false (`contracts/entity-refs.ts` and `registration/linkable-type.ts` say "lesson 10"), and open the code PR.
+
+**Integration tests,** in `note-anchors.test.ts`: an editor save on the old `content_seq` answers 409 `stale_content`, and one on the receipt's `contentSeq` with the anchor in the body succeeds; a revision that drops a referenced passage answers 409 `passage_referenced` with the quote and writes nothing; the same for a dropped block; a version that drops it succeeds, and the link shows `passage_removed` and `urgent` in the list and the roll-up; "still holds" does not clear it; the next revision is not refused again; a save that brings the passage back clears the mark; an association into a dropped passage is tombstoned by `system` with the reason, its source's `updated_at` moves and its revision does not; an anchor that only a tombstone names does not block; one save that drops a mention and a passage uses one batch id; the outbox shows the events in order.
+
+**Verify:**
+
+- `pnpm test:integration --output-logs=errors-only`: record the final counts per package in the Handover.
+- The standard Verify, and CI green on the PR.
+- Break it once: remove the call to the passage check, and see the `passage_referenced` tests fail. Put it back.
+
+**Handover (session 2):** _empty until the session ends._
+
+## For the close-out
+
+- **Docs to correct:** the overview (`addAnchor` is optional and answers more than an id; "Save content" steps 2 to 4 as built; the index list; the error table; `passage_removed` as a mark; receipts), [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]] (a block passage writes nothing; a passage can come back), and the glossary pages `passage` and `mark`.
+- **For the editor lesson:** the receipt rule (decision 10); the `anchor` mark needs `inclusive: false` and `excludes: ''`; Tiptap's `code` mark excludes other marks by default, so an anchor in inline code needs `code` to allow it.
+- **For lesson 11:** a restored link into a passage that is gone needs a rule (`restore_conflict`, or restore it with the `passage_removed` mark).
+- **Backlog B33:** move a link to another passage.
