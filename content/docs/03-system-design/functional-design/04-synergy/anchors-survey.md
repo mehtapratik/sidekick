@@ -3,7 +3,7 @@ publish: false
 id: system-design.functional-design.synergy.anchors-survey
 title: "Survey: Anchors That Survive Edits"
 created: 2026-10-30
-updated: 2026-10-31
+updated: 2026-12-22
 kind: research
 tags:
    - system-design
@@ -116,16 +116,16 @@ Operation-based anchors (option 4, or 5 with Yjs) are exact only for edits that 
 
 ## Link shapes
 
-One relationship row covers every combination of where a link starts and where it lands. On the source side the link is held by a attached mention (a field or links panel) or by a direct or alias mention in the source's content. The target side is either the whole entity (`to_anchor` empty) or a passage (`to_anchor` set).
+One relationship row covers every combination of where a link starts and where it lands. On the source side the link is held by the source attaching it (a field, links panel or API) or by a direct or alias mention in the source's content. The target side is either the whole entity (`to_anchor` empty) or a passage (`to_anchor` set).
 
 | Shape              | Example                                                                                        | Source side                        | Target side                       |
 | ------------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------- |
-| Entity to entity   | A plan's links panel lists a PRD                                                               | attached mention                      | `to_anchor` empty                 |
+| Entity to entity   | A plan's links panel lists a PRD                                                               | attached                              | `to_anchor` empty                 |
 | Mention to entity  | "In continuation to my friend's previous article" in Doc A links Doc B                         | link mark in A carrying the rel id | `to_anchor` empty                 |
 | Mention to passage | "identified in response to the conclusion made in" in Doc A links the conclusion sentence of B | link mark in A carrying the rel id | anchor mark in B, `to_anchor` set |
-| Entity to passage  | Doc A's `related-to` field links a passage of Doc B                                            | attached mention                      | anchor mark in B, `to_anchor` set |
+| Entity to passage  | Doc A's `related-to` field links a passage of Doc B                                            | attached                              | anchor mark in B, `to_anchor` set |
 
-**Three kinds of mention** (Pratik, 2026-10-30): a **direct mention** shows the link itself (minimal, inline, card or preview; display type belongs to the mention); an **alias mention** lets the author's own words carry the link; a **attached mention** holds the link in a field or a links panel, outside the content. A link lives while its source mentions it in any of the three ways, and is soft-deleted when the source drops its last one. Target mentions never keep a link alive.
+**Two kinds of mention** (Pratik, 2026-10-30; corrected 2026-12-21): a **direct mention** shows the link itself (minimal, inline, card or preview; display type belongs to the mention); an **alias mention** lets the author's own words carry the link. A link held in a field, a links panel or the API is **attached**, which is a holder, not a mention. A link lives while its source attaches or mentions it, and is soft-deleted when the source drops its last holder. Target mentions never keep a link alive.
 
 Synergy tracks this with two booleans on the relationship: `attached` (the source cites it; set and cleared by the field, the links panel or the API) and `mentioned` (the source's content holds at least one direct or alias mention; maintained by Synergy from the current set of mentions each save reports). The link is soft-deleted when both are false. A source field such as `related-to` is a view of the source's attached links of that type, so the provider stores nothing extra. Creating a link through the API without a content mention creates a cited one.
 

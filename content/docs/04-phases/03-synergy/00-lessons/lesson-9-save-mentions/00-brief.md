@@ -5,14 +5,14 @@ title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
 updated: 2026-12-22
 kind: plan
-version: 1.9.0
+version: 1.10.0
 tags:
    - plan
    - phase-3
    - task
    - synergy
    - api
-status: planned
+status: completed
 ---
 
 > **Lesson 9 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief|lesson 8]]. Next: [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].

@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-10-save-anchors
 title: "Synergy Lesson 10: Save Call, Anchors"
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-22
 kind: plan
-version: 1.0.0
+version: 1.1.0
 tags:
    - plan
    - phase-3
@@ -24,6 +24,19 @@ status: planned
 **Learning payoff:** anchors stored in the target's own content, with a quote as the safety net; why the anchor write moves `content_seq` but not the revision (no false "edited" dot for every other referencer); passage protection that costs the size of the change, not the document; a provider callback (`addAnchor`) that Synergy calls without importing the provider; returning just enough (the receipt) to save a client a round trip.
 
 **Coach reads first:** the anchors decision and survey, the content-sequence decision, lesson 9's save call and `extractRefs`.
+
+## Handover from lesson 9
+
+Lesson 9 ([[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/01-walkthrough|walkthrough]], [sidekick#97](https://github.com/mehtapratik/sidekick/pull/97)) left the repo like this:
+
+- **The save is two calls in one transaction.** A provider calls `saveEntityContent` (the stale check, the version bump), then `saveEntityRefs(tx, { entityId, refs, newRelationships, actor, linkableTypes, enabledFeatures })` in `repository/entity-refs.ts`. `refs` is what `extractRefs` returns, parsed with `entityRefsSchema`: today `{ relationshipIds: string[] }`. This lesson adds block and anchor ids to `EntityRefs`, to `extractRefs` and to `saveEntityRefs`; the passage checks (steps 3 and 4) belong beside the mention part. Order inside it: create the declared links, refuse bad marks, make `entity_mentions` equal the marks, flip `mentioned`, tombstone what nothing holds.
+- **The set comparison is the pattern to copy** for `entity_anchors`: `INSERT … SELECT … ON CONFLICT DO NOTHING` for `reported − stored`, `DELETE … NOT IN` for `stored − reported`. Drizzle writes `IN` an empty list as `false` and `NOT IN` as `true`, so no marks needs no special case. A CHECK cannot be deferred (`relationships_live_check`), so read the rows that disagree first, then write.
+- **Tombstones go through one rule and one helper.** `isRelationshipUnheld(next)` in `relationship-update-plan.ts`; `removeUnheldRelationships(tx, { relationshipIds, actor })` (exported from `repository/relationships.ts`) writes the flag and the tombstone in one statement under one deletion batch id and runs `completeRelationshipRemoval` (private: a list takes its members, the last `superseded-by` marks the source active). An association into a gone anchor is a tombstone too; reuse `removeUnheldRelationships` only if it fits (it sets `mentioned = false` and says nothing of anchors), and keep one batch id per save ([[D297]]).
+- **`createRelationship` takes a required `holder: 'attached' | 'mentioned'`**; `addAnchor` and any new caller must say which. `wouldCloseCycle(tx, ends, type)` walks one of two graphs ([[D295]]).
+- **The note routes** are `createCreateNoteHandler(linkableTypes)` and `createSaveNoteHandler(linkableTypes)`; the app's routes pass `LINKABLE_TYPES` from the registry. `noteBodySchema` refuses a body with a non-uuid relationship mark (400). The body's block ids and the `anchor` mark are yours to add. The mark constant is `TIPTAP_MARK_TYPE_FOR_RELATIONSHIP`; the `anchor` mark sits in the target's text and the relationship's row names it.
+- **Codes:** `mention_not_allowed`, `member_not_mentionable` and `relationship_not_mentioned` (all 422). A mark on a tombstone stays in `entity_mentions` and changes nothing ([[D296]]). A declared link is a replay when its id names the same live solo ([[D298]]).
+- **Dev:** migrated through Synergy `0020`. Tests: integration core 43, synergy 195, sandbox-notes 36, sandbox-tasks 11; unit synergy 146. The next free datum is D299. Every segment's Verify ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`; the cloud container needs Node 24 for pnpm.
+- **Open:** B32; a `saveTask` split ([sidekick#98](https://github.com/mehtapratik/sidekick/pull/98)); direct mentions will be Tiptap nodes; `LINKABLE_TYPES` is copied into the integration test files.
 
 ## Steps
 
