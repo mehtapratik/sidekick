@@ -5,7 +5,7 @@ title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
 updated: 2026-12-21
 kind: plan
-version: 1.6.0
+version: 1.7.0
 tags:
    - plan
    - phase-3
@@ -86,7 +86,7 @@ This lesson runs in six segments, each a fresh session (the lessons-mode skill's
 
 All commands run from the repo root, `~/Projects/sidekick`. One branch for the lesson, `feat/synergy/save-mentions`, created from `main` in segment 1; one code PR, opened in segment 6. The close-out (walkthrough, notes, plan ✅, Handover in lesson 10's brief, live docs, datums from D296) is its own session after the PR merges.
 
-**Models** (Pratik, 2026-12-20): Opus 5.5, medium effort, for every segment except segment 4, which runs on Opus 5.5 with high effort (the set comparison in SQL).
+**Models** (Pratik, 2026-12-20; Opus 5.6 in place of Opus 5.5 from 2026-12-21): Opus 5.6, medium effort, for every segment except segment 4, which runs on Opus 5.6 with high effort (the set comparison in SQL). Segments 1 to 3 and step 1 of segment 4 ran before the change, on Opus 5.5.
 
 **Every Verify** ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, because `next build` catches route typing that typecheck misses.
 
@@ -204,7 +204,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 4: The comparison, and the note routes report their marks
 
-**Model:** Opus 5.5, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
+**Model:** Opus 5.6, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
 
 **Goal:** a note save sends its current marks; Synergy refuses marks it must refuse, keeps `entity_mentions` equal to the set, keeps `mentioned` true or false on the note's own links, and tombstones the ones nothing holds.
 
@@ -229,11 +229,36 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only`: sandbox-notes grows by the new tests; synergy and the rest unchanged.
 - The standard Verify above.
 
-**Handover (segment 4):** _empty_
+**Handover (segment 4):** done 2026-12-21 on `feat/synergy/save-mentions`, as one code commit and one docs commit, pushed.
+
+- **Counts:** integration core 43, synergy 195, sandbox-notes 23 (11 + 12), sandbox-tasks 11; unit synergy 137 (132 + 5). No migration.
+- **Built:**
+   - `src/repository/entity-mention-plan.ts`, pure: `decideEntityMentionRefusal(entityId, reportedRelationshipIds, found)` answers `mention_not_allowed`, `member_not_mentionable` or `undefined`; `decideEntityMentionFlags(sourceRelationships, reportedRelationshipIds)` answers `{ flipIds, tombstoneIds }`, with the two-part tombstone rule (the mark changed, and `isRelationshipUnheld(next)`).
+   - `removeUnheldRelationships(tx, { relationshipIds, actor })`, exported from `src/repository/relationships.ts` (not from `server.ts`): one `UPDATE` writes `mentioned = false` and the tombstone under one batch id, then one `relationship.deleted` and `completeRelationshipRemoval` for each.
+   - `src/repository/entity-refs.ts`: `saveEntityRefs(tx, { entityId, refs, actor })`, exported from `src/server.ts`. In order: read the rows the marks name, refuse, `INSERT … SELECT … ON CONFLICT DO NOTHING`, `DELETE … NOT IN`, read the source's live rows whose flag disagrees with the marks, decide, flip, tombstone. No marks needs no special case: Drizzle writes `IN` an empty list as `false` and `NOT IN` as `true`.
+   - Notes: `noteBodySchema` has a `.refine` that every relationship mark's id is a uuid (400 `validation_failed`); `insertNote` and `saveNote` call `saveEntityRefs` with `extractRefs(body)`.
+- **Tests:** `note-mentions.test.ts` (12, by the coach), through the guarded routes: the cases of this segment's step 3, one batch for everything one save lets go, and a last `superseded-by` that goes with its mark makes the source active again. Ten planted mistakes each fail at least one test. An eleventh, dropping the SQL filter on the flags that disagree, passes on purpose: `decideEntityMentionFlags` leaves unchanged rows out too, so the filter only saves reads.
+- **Departures:**
+   - The brief's single `UPDATE … SET mentioned … RETURNING`, with the tombstones after it, can't work: `relationships_live_check` is checked on each row inside the statement and a CHECK can't be deferred, so a mention-only row fails (planted: 3 tests fail with "violates check constraint"). The query reads the rows that disagree instead, and flips and tombstones are two `UPDATE`s.
+   - The payload has no `newRelationships`, `linkableTypes` or `enabledFeatures` yet; segment 5 adds them with the handler factories.
+   - The uuid check is in the body's schema, not a second parse in the route, so the 400 carries `issues` (D287).
+   - The file is `entity-mention-plan.ts` and its names say `EntityMention` (Pratik).
+- **Q&A:**
+   1. Two Tiptap marks: the `relationship` mark is in the text where a link is written (an alias mention); the `anchor` mark (lesson 10) is in the target's text, where a link lands. A mark covers a range by sitting on each text node, with no start or end tags. The mark names R, and R's row names the anchor.
+   2. A target may carry a mark for the same relationship, for display only (D291).
+   3. A repeated note save has no `Idempotency-Key` replay. With the new baseline it bumps `content_seq` and records `entity.content_saved`, and the comparison writes nothing; with the old baseline it answers 409 `stale_content`.
+   4. A change of `mentioned` records no `relationship.updated` (decision 7).
+   5. `require*` throws and `decide*` returns a verdict: why the refusal function is not `requireValidEntityMention`.
+   6. No `[...ids]` for Drizzle's `inArray`: it takes a `ReadonlyArray` for a column. A copy is only needed where a parameter is a mutable array.
+- **For segment 5:** create the declared links before `saveEntityRefs` reads the rows the marks name, or their marks answer `mention_not_allowed`. A replayed `POST` doesn't reach `insertNote`, and its `matches` compares only the title and body, not `newRelationships`: decide whether that is enough.
+- **Open:**
+   1. Direct mentions (a Sneak Peek Link in the content) will be Tiptap nodes, not marks. The editor lesson defines the node, and `extractRefs` then reads its `relationshipId` too.
+   2. The editor creates a note on New (empty body, a default title from `packages/copy`), so its marks always arrive in a `PUT`; it must also handle notes that were never edited. The API keeps the 422 for a create with an unknown mark, and segment 5's `newRelationships` covers API clients.
+   3. Close-out (Pratik, 2026-12-21): "attached" is not a kind of mention. Remove the three-kind wording from `07-glossary/mention.md`, the Synergy relationships PRD (lines 81, 84, 113), `mentions-and-link-lifetime.md` (D67's text through a dated amendment, lines 24 and 48) and `anchors-survey.md` (lines 119, 128). Segment 6 fixes the comment on `relationships_live_check`.
 
 ### Segment 5: Links from content
 
-**Model:** Opus 5.5, medium. **Brief step:** 4.
+**Model:** Opus 5.6, medium. **Brief step:** 4.
 
 **Goal:** a save that carries a new mark also declares the link, and Synergy creates it, mentioned and not attached, before the comparison runs. A repeated declaration is a replay.
 
@@ -262,7 +287,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 ### Segment 6: The scenario tests and the exit check
 
-**Model:** Opus 5.5, medium. **Brief step:** 7.
+**Model:** Opus 5.6, medium. **Brief step:** 7.
 
 **Goal:** every case in step 7 has a test, CI is green, and the code PR is open.
 
