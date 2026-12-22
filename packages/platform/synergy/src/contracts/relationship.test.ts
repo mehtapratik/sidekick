@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+   createPassageRelationshipSchema,
    createRelationshipFromContentSchema,
    createRelationshipRequestSchema,
    relationshipWithMembersSchema,
@@ -98,6 +99,43 @@ describe('createRelationshipFromContentSchema', () => {
 
    it('refuses `superseded-by`: a supersede is never a mark', () => {
       expect(parseNew({ id, toId, type: 'superseded-by' }).success).toBe(false);
+   });
+});
+
+describe('createPassageRelationshipSchema', () => {
+   const parsePassage = (body: unknown) =>
+      createPassageRelationshipSchema.safeParse(body);
+   const solo = { role: 'solo', id, fromId };
+   const member = { role: 'member', id, parentId };
+
+   it('gives a solo without a type the type `untyped`', () => {
+      expect(parsePassage(solo).data).toEqual({ ...solo, type: 'untyped' });
+   });
+
+   it('reads a member, with `after` left out, null or a member id', () => {
+      expect(parsePassage(member).data).toEqual(member);
+      for (const after of [null, memberId]) {
+         const body = { ...member, after };
+         expect(parsePassage(body).data).toEqual(body);
+      }
+   });
+
+   it('refuses a `toId`: the target is always the saved entity', () => {
+      expect(parsePassage({ ...solo, toId }).success).toBe(false);
+      expect(parsePassage({ ...member, toId }).success).toBe(false);
+   });
+
+   it('refuses a member that sends the `fromId` or `type` of its list', () => {
+      expect(parsePassage({ ...member, fromId }).success).toBe(false);
+      expect(parsePassage({ ...member, type: 'cites' }).success).toBe(false);
+   });
+
+   it('refuses `superseded-by`, a list, and a body without a role', () => {
+      expect(parsePassage({ ...solo, type: 'superseded-by' }).success).toBe(
+         false,
+      );
+      expect(parsePassage({ ...solo, role: 'list' }).success).toBe(false);
+      expect(parsePassage({ id, fromId }).success).toBe(false);
    });
 });
 

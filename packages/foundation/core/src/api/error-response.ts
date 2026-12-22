@@ -6,12 +6,15 @@ export interface ApiErrorBody<Code extends string = string> {
    code: Code;
 }
 
+type ApiErrorFacts = Readonly<Record<string, string | number | boolean>>;
+
 /**
- * Facts a client needs to act on an error, such as a count to show. Values
- * only, never locale-specific copies (D201).
+ * Facts a client needs to act on an error: a value, such as a count to show,
+ * or a list of items, such as the links that block a save. Values only, never
+ * locale-specific copies (D201).
  */
 export type ApiErrorDetails = Readonly<
-   Record<string, string | number | boolean>
+   Record<string, ApiErrorFacts[string] | ReadonlyArray<ApiErrorFacts>>
 >;
 
 /**

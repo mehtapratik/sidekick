@@ -60,7 +60,9 @@ async function createRelationshipsFromContent(
       enabledFeatures,
    } = payload;
 
-   const mentionedIds = new Set(refs.relationshipIds);
+   const mentionedIds = new Set(
+      refs.mentions.map(({ relationshipId }) => relationshipId),
+   );
    if (!newRelationships.every(({ id }) => mentionedIds.has(id))) {
       throw new SynergyError(SYNERGY_ERROR_CODE.RELATIONSHIP_NOT_MENTIONED);
    }
@@ -111,7 +113,9 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    payload: SaveEntityRefsPayload,
 ): Promise<void> {
    const { entityId, refs, actor } = payload;
-   const reportedRelationshipIds = refs.relationshipIds;
+   const mentionedRelationshipIds = refs.mentions.map(
+      ({ relationshipId }) => relationshipId,
+   );
 
    await createRelationshipsFromContent(tx, payload);
 
@@ -123,11 +127,11 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
          role: relationships.role,
       })
       .from(relationships)
-      .where(inArray(relationships.id, reportedRelationshipIds));
+      .where(inArray(relationships.id, mentionedRelationshipIds));
 
    const refusalErrorCode = decideEntityMentionRefusal(
       entityId,
-      reportedRelationshipIds,
+      mentionedRelationshipIds,
       mentionedRelationships,
    );
    if (refusalErrorCode) {
@@ -146,7 +150,7 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
                createdAt: sql<Date>`now()`.as('created_at'),
             })
             .from(relationships)
-            .where(inArray(relationships.id, reportedRelationshipIds)),
+            .where(inArray(relationships.id, mentionedRelationshipIds)),
       )
       .onConflictDoNothing();
 
@@ -156,7 +160,7 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
       .where(
          and(
             eq(entityMentions.entityId, entityId),
-            notInArray(entityMentions.relationshipId, reportedRelationshipIds),
+            notInArray(entityMentions.relationshipId, mentionedRelationshipIds),
          ),
       );
 
@@ -172,19 +176,19 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
          and(
             eq(relationships.fromId, entityId),
             isNull(relationships.deletedAt),
-            sql`${relationships.mentioned} <> ${inArray(relationships.id, reportedRelationshipIds)}`,
+            sql`${relationships.mentioned} <> ${inArray(relationships.id, mentionedRelationshipIds)}`,
          ),
       );
 
    const plan = decideEntityMentionFlags(
       sourceRelationships,
-      reportedRelationshipIds,
+      mentionedRelationshipIds,
    );
 
    await tx
       .update(relationships)
       .set({
-         mentioned: inArray(relationships.id, reportedRelationshipIds),
+         mentioned: inArray(relationships.id, mentionedRelationshipIds),
          updatedAt: sql`now()`,
          ...toActorColumns(actor),
          reason: null,

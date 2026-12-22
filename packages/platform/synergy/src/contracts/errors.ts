@@ -26,6 +26,10 @@ export const SYNERGY_ERROR_CODE = Object.freeze({
    MENTION_NOT_ALLOWED: 'mention_not_allowed',
    MEMBER_NOT_MENTIONABLE: 'member_not_mentionable',
    RELATIONSHIP_NOT_MENTIONED: 'relationship_not_mentioned',
+   ANCHOR_NOT_ALLOWED: 'anchor_not_allowed',
+   RELATIONSHIP_NOT_ANCHORED: 'relationship_not_anchored',
+   PASSAGE_REFERENCED: 'passage_referenced',
+   SELF_RELATIONSHIP: 'self_relationship',
 });
 
 /** One of Synergy's error codes */
@@ -62,6 +66,11 @@ export const SYNERGY_ERROR_STATUS: Readonly<
       HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.RELATIONSHIP_NOT_MENTIONED]:
       HTTP_STATUS.UNPROCESSABLE_CONTENT,
+   [SYNERGY_ERROR_CODE.ANCHOR_NOT_ALLOWED]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
+   [SYNERGY_ERROR_CODE.RELATIONSHIP_NOT_ANCHORED]:
+      HTTP_STATUS.UNPROCESSABLE_CONTENT,
+   [SYNERGY_ERROR_CODE.PASSAGE_REFERENCED]: HTTP_STATUS.CONFLICT,
+   [SYNERGY_ERROR_CODE.SELF_RELATIONSHIP]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
 };
 
 /**
@@ -77,4 +86,28 @@ export const supersedeConfirmationBodySchema = z.object({
 /** The body of 409 `confirmation_required` */
 export interface SupersedeConfirmationBody extends z.infer<
    typeof supersedeConfirmationBodySchema
+> {}
+
+/**
+ * The body of 409 `passage_referenced`: the save drops passages that live
+ * references rely on. One item for each link, with its source and the words it
+ * relies on, so an editor can show them and a bot can put them back.
+ */
+export const passageReferencedBodySchema = z.object({
+   code: z.literal(SYNERGY_ERROR_CODE.PASSAGE_REFERENCED),
+   passages: z
+      .array(
+         z.object({
+            relationshipId: z.uuid(),
+            fromId: z.uuid(),
+            // The target's words, which the save removed
+            quote: z.string(),
+         }),
+      )
+      .min(1),
+});
+
+/** The body of 409 `passage_referenced` */
+export interface PassageReferencedBody extends z.infer<
+   typeof passageReferencedBodySchema
 > {}

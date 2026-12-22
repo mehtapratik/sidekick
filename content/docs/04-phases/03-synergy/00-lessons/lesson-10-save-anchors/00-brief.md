@@ -5,7 +5,7 @@ title: "Synergy Lesson 10: Save Call, Anchors"
 created: 2026-11-01
 updated: 2026-12-22
 kind: plan
-version: 2.1.0
+version: 2.2.0
 tags:
    - plan
    - phase-3
@@ -72,6 +72,7 @@ The first version of this plan let an author on A's page pick words in B. That m
 9. **The refusal names each link:** `passages: [{ relationshipId, fromId, quote }]`, one per live reference into a gone passage. The editor shows the list; a bot repairs its document from it.
 10. **Two new outbox kinds:** `relationship.passage_removed` and `relationship.passage_restored`, with the link's ends. They say that a link someone relies on broke, or works again. There is no event for an anchor (Pratik, 2026-12-22): that is storage. An association's removal is already `relationship.deleted`.
 11. **No link from an entity to itself** ([[D303]])**,** of any type or shape: 422 `self_relationship`. Lesson 6 left this open: a reference to itself answers `cycle` today and an association is allowed. A jump inside one note is navigation, not a relationship, and it puts the note in its own backlinks. To allow it later is a small change; to forbid it later needs a data cleanup.
+12. **The stored quote follows the anchor** ([[D304]], Pratik, 2026-12-22, during the lesson)**.** When a reported anchor covers other words than the stored quote, the save updates the quote. So the author of B can move an anchor to other words of B in a normal save. This adds one output to `decidePassageChanges` and one `UPDATE` in unit 4. Moving to another entity is not included: `toId` never changes.
 
 **What this costs, accepted for the MVP:**
 
@@ -118,7 +119,13 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 - `pnpm turbo typecheck lint test build --force --output-logs=errors-only`, then `pnpm prettier:check`, and CI green on the PR.
 - Break it once: remove the call to the passage check, and see the `passage_referenced` tests fail. Put it back.
 
-**Handover:** _empty until the session ends._
+**Handover:** _in progress._
+
+- **`EntityRefs` is `{ mentions: [{ relationshipId }], anchors: [{ relationshipId, quote }] }`** (Pratik's proposal, unit 1): `relationshipIds` was unclear beside `anchors`.
+- A hard break inside a paragraph is a line break in the quote. The quote is cut by code point.
+- `toPassage` on `relationshipSchema` moves from unit 1 to unit 3, where the row can fill it.
+- Q: why is an association into a gone passage not marked `passage_removed`? A: the marks are for references only; nothing in the source relies on an association.
+- Q: limit an anchor to one paragraph? A: no. Enter inside an anchor splits it into two paragraphs, so the limit would refuse a normal edit.
 
 ## For the close-out
 
@@ -128,4 +135,4 @@ The design docs, the PRD, the glossary, the datums (D299 to D303), backlog B33 a
 - moves the overview's "Built so far" paragraph on, with the names of the new functions;
 - writes the walkthrough and the notes, marks the lesson ✅ in the plan, and writes lesson 11's Handover.
 
-The next free datum is D304.
+The next free datum is D305.

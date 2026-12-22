@@ -29,6 +29,13 @@ const relationshipLabelSchema = z
    .min(1)
    .max(RELATIONSHIP_LABEL_MAX_LENGTH);
 
+// A supersede is a workflow of its own (D293): always a solo, and never
+// declared by a save
+const typeExceptSupersededBySchema = z
+   .string()
+   .min(1)
+   .refine((type) => type !== SUPERSEDED_BY_RELATIONSHIP_TYPE);
+
 /** The body of `POST /api/synergy/relationships` for a solo relationship */
 export const createSoloRelationshipRequestSchema = z.object({
    // A body without `role` is a solo relationship, as before lists existed
@@ -53,10 +60,7 @@ export const createListRelationshipRequestSchema = z.object({
    id: z.uuid(),
    fromId: z.uuid(),
    // A supersede is solo only: each replacement is its own link
-   type: z
-      .string()
-      .min(1)
-      .refine((type) => type !== SUPERSEDED_BY_RELATIONSHIP_TYPE),
+   type: typeExceptSupersededBySchema,
    label: relationshipLabelSchema.optional(),
    members: z.array(z.object({ id: z.uuid(), toId: z.uuid() })).min(1),
 });
@@ -96,11 +100,7 @@ export const createRelationshipFromContentSchema = z.strictObject({
    id: z.uuid(),
    toId: z.uuid(),
    // A supersede is a workflow, never a mark in content (D293)
-   type: z
-      .string()
-      .min(1)
-      .refine((type) => type !== SUPERSEDED_BY_RELATIONSHIP_TYPE)
-      .default('untyped'),
+   type: typeExceptSupersededBySchema.default('untyped'),
    label: relationshipLabelSchema.optional(),
 });
 
@@ -108,6 +108,36 @@ export const createRelationshipFromContentSchema = z.strictObject({
 export interface CreateRelationshipFromContent extends z.infer<
    typeof createRelationshipFromContentSchema
 > {}
+
+/**
+ * A new link into a passage, declared by the save of its target (D301): a solo
+ * from another entity, or one more member of a list. It has no `toId`, because
+ * the target is always the saved entity. Strict, so a body that sends `toId`
+ * is refused (400), never quietly ignored.
+ */
+export const createPassageRelationshipSchema = z.discriminatedUnion('role', [
+   z.strictObject({
+      role: z.literal('solo'),
+      // Client-generated, and also the `relationshipId` of the body's anchor
+      id: z.uuid(),
+      fromId: z.uuid(),
+      type: typeExceptSupersededBySchema.default('untyped'),
+      label: relationshipLabelSchema.optional(),
+   }),
+   z.strictObject({
+      role: z.literal('member'),
+      id: z.uuid(),
+      // The list gives the member its `fromId` and `type`
+      parentId: z.uuid(),
+      // Left out: last in the list. `null`: first. A member's id: right after it.
+      after: z.uuid().nullable().optional(),
+   }),
+]);
+
+/** A new link into a passage, declared by the save of its target */
+export type CreatePassageRelationship = z.infer<
+   typeof createPassageRelationshipSchema
+>;
 
 /**
  * The body of `PATCH /api/synergy/relationships/:id`: the end state of the fields the
