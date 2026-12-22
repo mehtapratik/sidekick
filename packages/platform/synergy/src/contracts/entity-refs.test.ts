@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+   ANCHORED_TEXT_MAX_LENGTH,
    entityRefsSchema,
    extractRefs,
-   PASSAGE_QUOTE_MAX_LENGTH,
    TIPTAP_MARK_TYPE_FOR_ANCHOR,
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
 } from './entity-refs';
@@ -25,8 +25,8 @@ const anchorMark = (relationshipId: string) => ({
    attrs: { relationshipId },
 });
 
-// A text node inside a passage, with any other marks beside the anchor
-const anchoredText = (
+// A text node under an anchor, with any other marks beside the anchor
+const anchoredNode = (
    text: string,
    relationshipId: string,
    ...otherMarks: unknown[]
@@ -148,56 +148,56 @@ describe('extractRefs, anchors', () => {
       const body = doc(
          paragraph(
             { type: 'text', text: 'It ' },
-            anchoredText('ships in May', first),
+            anchoredNode('ships in May', first),
             { type: 'text', text: '.' },
          ),
       );
       expect(extractRefs(body)).toEqual({
          mentions: [],
-         anchors: [{ relationshipId: first, quote: 'ships in May' }],
+         anchors: [{ relationshipId: first, anchoredText: 'ships in May' }],
       });
    });
 
-   it('joins the plain and the bold text of one passage', () => {
+   it('joins the plain and the bold text of one anchor', () => {
       const body = doc(
          paragraph(
-            anchoredText('ships in ', first),
-            anchoredText('May', first, { type: 'bold' }),
+            anchoredNode('ships in ', first),
+            anchoredNode('May', first, { type: 'bold' }),
          ),
       );
       expect(extractRefs(body).anchors).toEqual([
-         { relationshipId: first, quote: 'ships in May' },
+         { relationshipId: first, anchoredText: 'ships in May' },
       ]);
    });
 
    it('puts a line break between blocks and for a hard break', () => {
       const body = doc(
          paragraph(
-            anchoredText('one', first),
+            anchoredNode('one', first),
             { type: 'hardBreak', marks: [anchorMark(first)] },
-            anchoredText('two', first),
+            anchoredNode('two', first),
          ),
-         paragraph(anchoredText('three', first)),
+         paragraph(anchoredNode('three', first)),
       );
       expect(extractRefs(body).anchors).toEqual([
-         { relationshipId: first, quote: 'one\ntwo\nthree' },
+         { relationshipId: first, anchoredText: 'one\ntwo\nthree' },
       ]);
    });
 
    it('gives each link its own anchor when two cover the same words', () => {
       const body = doc(
-         paragraph(anchoredText('May', first, anchorMark(second))),
+         paragraph(anchoredNode('May', first, anchorMark(second))),
       );
       expect(extractRefs(body).anchors).toEqual([
-         { relationshipId: first, quote: 'May' },
-         { relationshipId: second, quote: 'May' },
+         { relationshipId: first, anchoredText: 'May' },
+         { relationshipId: second, anchoredText: 'May' },
       ]);
    });
 
    it('keeps an anchor and a mention on the same words apart', () => {
       const body = doc(
          paragraph(
-            anchoredText('May', first, {
+            anchoredNode('May', first, {
                type: TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
                attrs: { relationshipId: second },
             }),
@@ -205,20 +205,20 @@ describe('extractRefs, anchors', () => {
       );
       expect(extractRefs(body)).toEqual({
          mentions: [{ relationshipId: second }],
-         anchors: [{ relationshipId: first, quote: 'May' }],
+         anchors: [{ relationshipId: first, anchoredText: 'May' }],
       });
    });
 
-   it('cuts a long quote, and never through an emoji', () => {
+   it('cuts a long anchoredText, and never through an emoji', () => {
       const body = doc(
          paragraph(
-            anchoredText('🙂'.repeat(PASSAGE_QUOTE_MAX_LENGTH + 1), first),
+            anchoredNode('🙂'.repeat(ANCHORED_TEXT_MAX_LENGTH + 1), first),
          ),
       );
       expect(extractRefs(body).anchors).toEqual([
          {
             relationshipId: first,
-            quote: '🙂'.repeat(PASSAGE_QUOTE_MAX_LENGTH),
+            anchoredText: '🙂'.repeat(ANCHORED_TEXT_MAX_LENGTH),
          },
       ]);
    });
@@ -231,8 +231,10 @@ describe('extractRefs, anchors', () => {
    });
 
    it('reports a bad anchor id, which the schema then refuses', () => {
-      const refs = extractRefs(doc(paragraph(anchoredText('odd', 'nope'))));
-      expect(refs.anchors).toEqual([{ relationshipId: 'nope', quote: 'odd' }]);
+      const refs = extractRefs(doc(paragraph(anchoredNode('odd', 'nope'))));
+      expect(refs.anchors).toEqual([
+         { relationshipId: 'nope', anchoredText: 'odd' },
+      ]);
       expect(entityRefsSchema.safeParse(refs).success).toBe(false);
    });
 });

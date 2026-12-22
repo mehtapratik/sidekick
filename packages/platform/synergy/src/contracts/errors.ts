@@ -28,7 +28,7 @@ export const SYNERGY_ERROR_CODE = Object.freeze({
    RELATIONSHIP_NOT_MENTIONED: 'relationship_not_mentioned',
    ANCHOR_NOT_ALLOWED: 'anchor_not_allowed',
    RELATIONSHIP_NOT_ANCHORED: 'relationship_not_anchored',
-   PASSAGE_REFERENCED: 'passage_referenced',
+   ANCHOR_REFERENCED: 'anchor_referenced',
    SELF_RELATIONSHIP: 'self_relationship',
 });
 
@@ -69,7 +69,7 @@ export const SYNERGY_ERROR_STATUS: Readonly<
    [SYNERGY_ERROR_CODE.ANCHOR_NOT_ALLOWED]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.RELATIONSHIP_NOT_ANCHORED]:
       HTTP_STATUS.UNPROCESSABLE_CONTENT,
-   [SYNERGY_ERROR_CODE.PASSAGE_REFERENCED]: HTTP_STATUS.CONFLICT,
+   [SYNERGY_ERROR_CODE.ANCHOR_REFERENCED]: HTTP_STATUS.CONFLICT,
    [SYNERGY_ERROR_CODE.SELF_RELATIONSHIP]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
 };
 
@@ -89,25 +89,24 @@ export interface SupersedeConfirmationBody extends z.infer<
 > {}
 
 /**
- * The body of 409 `passage_referenced`: the save drops passages that live
- * references rely on. One item for each link, with its source and the words it
+ * The body of 409 `anchor_referenced`: the save drops anchors that live
+ * references rely on. One item for each link, with its source and the text it
  * relies on, so an editor can show them and a bot can put them back.
  */
-export const passageReferencedBodySchema = z.object({
-   code: z.literal(SYNERGY_ERROR_CODE.PASSAGE_REFERENCED),
-   passages: z
+export const anchorReferencedBodySchema = z.object({
+   code: z.literal(SYNERGY_ERROR_CODE.ANCHOR_REFERENCED),
+   anchors: z
       .array(
          z.object({
             relationshipId: z.uuid(),
             fromId: z.uuid(),
-            // The target's words, which the save removed
-            quote: z.string(),
+            anchoredText: z.string(),
          }),
       )
       .min(1),
 });
 
-/** The body of 409 `passage_referenced` */
-export interface PassageReferencedBody extends z.infer<
-   typeof passageReferencedBodySchema
+/** The body of 409 `anchor_referenced` */
+export interface AnchorReferencedBody extends z.infer<
+   typeof anchorReferencedBodySchema
 > {}

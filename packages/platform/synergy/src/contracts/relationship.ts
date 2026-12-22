@@ -110,12 +110,12 @@ export interface CreateRelationshipFromContent extends z.infer<
 > {}
 
 /**
- * A new link into a passage, declared by the save of its target (D301): a solo
+ * A new link to anchored text, declared by the save of its target (D301): a solo
  * from another entity, or one more member of a list. It has no `toId`, because
  * the target is always the saved entity. Strict, so a body that sends `toId`
  * is refused (400), never quietly ignored.
  */
-export const createPassageRelationshipSchema = z.discriminatedUnion('role', [
+export const createAnchoredRelationshipSchema = z.discriminatedUnion('role', [
    z.strictObject({
       role: z.literal('solo'),
       // Client-generated, and also the `relationshipId` of the body's anchor
@@ -134,9 +134,9 @@ export const createPassageRelationshipSchema = z.discriminatedUnion('role', [
    }),
 ]);
 
-/** A new link into a passage, declared by the save of its target */
-export type CreatePassageRelationship = z.infer<
-   typeof createPassageRelationshipSchema
+/** A new link to anchored text, declared by the save of its target */
+export type CreateAnchoredRelationship = z.infer<
+   typeof createAnchoredRelationshipSchema
 >;
 
 /**

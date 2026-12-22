@@ -8,8 +8,8 @@ export {
    type SynergyErrorCode,
    supersedeConfirmationBodySchema,
    type SupersedeConfirmationBody,
-   passageReferencedBodySchema,
-   type PassageReferencedBody,
+   anchorReferencedBodySchema,
+   type AnchorReferencedBody,
 } from './errors';
 export {
    ENTITY_STATUSES,
@@ -64,8 +64,8 @@ export {
    type RelationshipDirection,
    createRelationshipFromContentSchema,
    type CreateRelationshipFromContent,
-   createPassageRelationshipSchema,
-   type CreatePassageRelationship,
+   createAnchoredRelationshipSchema,
+   type CreateAnchoredRelationship,
 } from './relationship';
 export {
    RELATIONSHIP_MARKS,
@@ -78,7 +78,7 @@ export {
 export {
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
    TIPTAP_MARK_TYPE_FOR_ANCHOR,
-   PASSAGE_QUOTE_MAX_LENGTH,
+   ANCHORED_TEXT_MAX_LENGTH,
    entityRefsSchema,
    type EntityRefs,
    type EntityAnchor,

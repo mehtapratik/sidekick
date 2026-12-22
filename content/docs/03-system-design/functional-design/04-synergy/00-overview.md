@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-22
 kind: spec
-version: 1.18.0
+version: 1.19.0
 tags:
    - system-design
    - synergy
@@ -94,7 +94,7 @@ Synergy holds no user-visible text (Pratik, 2026-10-31; catalogs since [[03-syst
 
 - `provider` and `type` on registrations and index rows (`sandbox-notes`, `note`). The type's label ("Note") lives in the **provider's** catalog, and the registration names its key ([[D250]]); deleting a provider deletes its words.
 - Relationship types store a `source_key` and a `target_key`, named by the end that reads them (`explained-by` at the source, `explains` at the target); "explained by" on screen comes from Synergy's own catalog, as do link states and marks. Synergy may build keys only in its own `synergy` namespace. User-defined types (post-MVP) are the exception, because their names are the user's own content.
-- Statuses, states, marks and display types are enums (`deprecated`, `no_longer_linked`, `passage_removed`), and error codes carry no message; the client looks up the message by code.
+- Statuses, states, marks and display types are enums (`deprecated`, `no_longer_linked`, `anchor_removed`), and error codes carry no message; the client looks up the message by code.
 - The resolved link and every API response carry keys only. The host turns them into words ([[D251]]); a third party maps them its own way, with Synergy's exported catalog and the providers'.
 
 **D250** `decision` #synergy #i18n: Every word a provider hands to Synergy is a message reference, `{ key, values? }`, with a fully qualified key the provider names: in its registration for the words Synergy draws itself, and anywhere in its render data for the rest; Synergy never builds, parses or stores a provider's key. derived-from [[D201]] derived-from [[D243]]
@@ -128,7 +128,7 @@ An arrow points from a table to the tables that hang off it. `relationships.from
 - **`content_seq`** goes up on every write to an entity's content: revision saves and version saves. It is the token for the stale-write check and the render cache key. It is not the ETag: that is a hash of the whole response ([[D271]]). `version` and `revision` keep their meaning and only drive the dots ([[03-system-design/functional-design/04-synergy/content-sequence|Content sequence]]).
 - **`version_log`**: entity, version, optional change note, actor, time. `registerEntity` logs version 1, so the log is the entity's whole history and the only place that keeps its creator (`entity_index` keeps only the last writer); entities created before Synergy lesson 5 got a version 1 written by `system`, with a reason, by migration `0012`. Append-only: a row is never updated, and only erasure deletes one ([[03-system-design/non-functional/database/delete-models|Delete models]]).
 - **`entity_mentions`**: entity, relationship id. The direct and alias mentions in the entity's content, as last reported by its provider ([Save content](#write-path)). `relationships.mentioned` is kept true while the relationship's source has a row here.
-- **`relationships`**: from, to, `role` (`solo`, `list` or `member`), parent and position (members), optional label, type (never empty), version and revision snapshot, `to_passage_quote` and `to_passage_removed_in_version` (both empty for a whole-entity target, [[D300]]), `attached`, `mentioned`, tombstone (actor, reason, `deletion_batch_id`).
+- **`relationships`**: from, to, `role` (`solo`, `list` or `member`), parent and position (members), optional label, type (never empty), version and revision snapshot, `anchored_text` and `anchor_removed_in_version` (both empty for a whole-entity target, [[D300]]), `attached`, `mentioned`, tombstone (actor, reason, `deletion_batch_id`).
    - Members copy their list row's `from`, `type` and role into a composite FK `relationships_parent_fk` `(parent_id, from_id, type, parent_role) → (id, from_id, type, role)` (NO ACTION), which points at `relationships_list_key` UNIQUE `(id, from_id, type, role)`. `parent_role` is a stored generated column, always `list` when `parent_id` is set, so a member can't point at another member and every member is a complete edge with its own type. A list row has no `to`, `to_version` or `to_revision`; solos and members have all three (`relationships_target_check`). A member has `parent_id`, `parent_role` and `position`; a solo or a list has none (`relationships_member_check`) ([[D285]]).
 
      **D285** `decision` #synergy #database: A list member is a complete edge: it stores its own target and snapshot and copies its list's `from_id` and `type`, and a composite foreign key with a generated `parent_role` keeps the copies equal and the parent a list, so the database alone refuses a bad member (Pratik, 2026-12-13 and 2026-12-14, Synergy lesson 8). Readers of edges (cycle check, roll-up, staleness, backlinks) read a member as a plain edge. A separate `relationship_groups` table was considered and kept as the named alternative: revisit when more than one or two queries need a list-specific branch. derived-from [[D65]]
@@ -188,7 +188,7 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 - **Save content:** the provider sends the base `content_seq`, revision or version, the optional change note, and the **current sets** it extracts from the new content with `extractRefs`: every relationship id the content mentions, and every anchor with its quote. It also declares the links this save creates (below). Synergy then:
    1. checks `content_seq` (409 `stale_content` on a stale one);
    2. compares the sets with the live links into its passages and with `entity_mentions` itself;
-   3. refuses `passage_referenced` if a reference points at a passage whose anchor is gone and this isn't a new version; on a new version, sets `to_passage_removed_in_version` on those links, and clears it when an anchor comes back ([[D302]]);
+   3. refuses `anchor_referenced` if a reference points at a passage whose anchor is gone and this isn't a new version; on a new version, sets `anchor_removed_in_version` on those links, and clears it when an anchor comes back ([[D302]]);
    4. tombstones associations into gone passages, moving only their sources' `updated_at` (actor system, with the reason);
    5. refuses a mention whose relationship has neither end at this entity;
    6. updates `entity_mentions` and `mentioned`, and tombstones links with neither `attached` nor `mentioned`;
@@ -225,7 +225,7 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 ## Read path
 
 1. The guarded route reads the caller's relationships joined to the target index rows: one query per page, cursor-paged.
-2. For each link it decides the state on the server, before any resolver runs: unknown (the type's provider isn't registered; shown like locked), locked (the type's `entitlement` isn't enabled for the caller), deleted, redacted (later), then, for a reference, the marks (`edited`, `changed`) and the attention level (`urgent`, `standard`) from the snapshot (`to_version`, `to_revision`) and the target's index row ([[D283]]), and "passage removed" from `to_passage_removed_in_version`, the strongest mark ([[D302]]).
+2. For each link it decides the state on the server, before any resolver runs: unknown (the type's provider isn't registered; shown like locked), locked (the type's `entitlement` isn't enabled for the caller), deleted, redacted (later), then, for a reference, the marks (`edited`, `changed`) and the attention level (`urgent`, `standard`) from the snapshot (`to_version`, `to_revision`) and the target's index row ([[D283]]), and "passage removed" from `anchor_removed_in_version`, the strongest mark ([[D302]]).
 3. Inline and minimal mentions need nothing more. Card and preview mentions are grouped by provider and resolved with one batched `resolve` call each, through the render cache keyed by (entity, `content_seq`, display type).
 4. The cache holds render data only. Status, states and marks are read fresh from the index on every request, including the states of links shown inside a live preview: a preview's render data carries relationship ids, never their states.
 5. The response is the resolved link (frozen as a zod schema in `/contracts`): relationship, target index fields, state, marks, and render data when asked for. An entity's read response also carries the roll-up of its outgoing references (`rollUp`: the strongest attention level among them, and the ids of the references at that level) and an ETag: a hash of the response's JSON, so it changes when any field does ([[D271]]). One query reads the references (`listOutgoingReferences`, sorted by `created_at, id` so the ETag stays stable), and the same pure function that decides a list item's marks decides each one.
@@ -277,7 +277,7 @@ A page someone is viewing or editing can learn that the entity changed elsewhere
 | not signed in (from the guard)                                                                                | 401  |
 | `locked` (link into a provider the account doesn't have)                                                      | 403  |
 | `not_found`: also for another user's ids, so a response never reveals whether an id exists                    | 404  |
-| `stale_content`, `delete_blocked`, `passage_referenced`, `cycle`, `restore_conflict`, `confirmation_required`, `entity_superseded`, `id_in_use`, `snapshot_outdated` | 409  |
+| `stale_content`, `delete_blocked`, `anchor_referenced`, `cycle`, `restore_conflict`, `confirmation_required`, `entity_superseded`, `id_in_use`, `snapshot_outdated` | 409  |
 | `invalid_tag`, `deprecated_vocabulary`, `idempotency_key_reused`, `not_a_reference`, `not_a_list`, `not_a_member`, `type_fixed`, `mention_not_allowed`, `member_not_mentionable`, `relationship_not_mentioned`, `anchor_not_allowed`, `relationship_not_anchored`, `self_relationship` | 422  |
 
 An error body is `{ code }`, with any details beside it (`{ code: 'confirmation_required', referencedBy: 3 }`); details are values, never words.

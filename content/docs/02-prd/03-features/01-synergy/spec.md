@@ -5,7 +5,7 @@ created: 2026-10-28
 kind: prd
 audience: everyone
 updated: 2026-12-22
-version: 1.6.0
+version: 1.7.0
 status: accepted
 tags:
    - prd
@@ -132,7 +132,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 74. **D146** `requirement` #synergy #api: (bot, job, agent) Use the same guarded API that Sidekick's own screens use. derived-from [[D3]]
 75. **D147** `requirement` #synergy #api: (bot, agent) Get each resolved link as structured data: relationship, target fields, state and marks. derived-from [[D71]] derived-from [[D3]]
 76. **D148** `requirement` #synergy #api: (bot, agent) Retry a create safely with an idempotency key. derived-from [[D3]]
-77. **D149** `requirement` #synergy #api: (bot, agent) Get stable error codes: `delete_blocked` with the referencer count, `passage_referenced`, `cycle`, `locked`, and stale-content conflicts. derived-from [[D3]]
+77. **D149** `requirement` #synergy #api: (bot, agent) Get stable error codes: `delete_blocked` with the referencer count, `anchor_referenced`, `cycle`, `locked`, and stale-content conflicts. derived-from [[D3]]
 78. **D150** `requirement` #synergy #api: Every write records who made it (a person, the system, an agent or an API key) and why. derived-from [[D168]]
 79. **D151** `requirement` #synergy #api: A save from a stale copy is refused, whether it comes from a second tab or, later, a second person. derived-from [[D171]]
 
@@ -196,7 +196,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 - Locked, redacted and deleted are decided on the server, before any resolver runs, using the same entitlement check as `withApiGuard`.
 - A mention is a place in an entity that shows a relationship: direct (the link itself, with its own display type), alias (the author's words carry it) or attached (held in a field or links panel). A relationship may have any number of mentions, in its source and in its target; mentions in the target read with the inverse name. Staleness, the delete block and the cycle check follow the stored direction only. Unlinking, or removing the source's last mention of any kind, soft-deletes the relationship; removing the target's mentions never does. On each save the provider reports the current set of relationship ids its content mentions, and Synergy works out what changed; a mention of a relationship with neither end at that entity is refused. A link made from selected text is declared by the save that carries its mark, so it starts mentioned, not attached. See [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]].
 - Mentions of a soft-deleted relationship resolve to the state "No longer linked": the text stays, the link is disabled, and the copy is neutral about why. Synergy never edits the target's content or counters; its author dismisses (plain text stays) or relinks. Undo restores the same relationship id. Linking the pair again later creates a new relationship, and old mentions can be relinked to it.
-- A save that removes a passage with incoming references is refused with `passage_referenced` unless it is a new version. The provider reports the anchors its content still has; Synergy compares them with the live links into the entity's passages, so the database work stays small. Associations don't protect passages; they are removed with them.
+- A save that removes a passage with incoming references is refused with `anchor_referenced` unless it is a new version. The provider reports the anchors its content still has; Synergy compares them with the live links into the entity's passages, so the database work stays small. Associations don't protect passages; they are removed with them.
 - Updates carry the `content_seq` they started from, and stale writes get a conflict error (`stale_content`). A link into a passage is declared in the target's save, so a stale save makes no link either ([[D301]]). The check is per entity, not per user, so it already covers two people saving in parallel or one after another; merging instead of refusing waits for collaboration.
 
 **Contracts**
@@ -232,7 +232,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 }
 ```
 
-- Stable error codes: `delete_blocked` (with the referencer count), `passage_referenced` (with the links), `cycle` (with the chain), `locked`, `stale_content`, `restore_conflict`, `confirmation_required`, `not_found` (also for another user's ids, so a response never reveals whether one exists), `invalid_tag`, `deprecated_vocabulary`.
+- Stable error codes: `delete_blocked` (with the referencer count), `anchor_referenced` (with the links), `cycle` (with the chain), `locked`, `stale_content`, `restore_conflict`, `confirmation_required`, `not_found` (also for another user's ids, so a response never reveals whether one exists), `invalid_tag`, `deprecated_vocabulary`.
 - Every create accepts an idempotency key.
 - Every list (backlinks, search, tags, version log, list-link members) pages by cursor.
 - The render cache is keyed by entity, `content_seq` and display type, holds render data only (states are read fresh, including those of links inside a preview), sits behind a plain get/set interface with in-process storage, and responses carry an ETag that is a hash of the whole response, not `content_seq` ([[D271]]).
@@ -255,7 +255,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
    - search finds entities by title and metadata
    - turning a module's entitlement off makes its links locked, with no content in the response
    - another user's entities never appear in any response
-- Further cases at the same seam: list links keep their order, restore brings back what delete removed, erasure leaves a placeholder, removing a referenced passage is refused with `passage_referenced` unless the save is a new version (then the reference shows the red dot and "passage removed"), deleting a passage removes associations into it and moves only the source's `updated_at`, a stale-content update is refused, and so is the passage link it declares, restore and undo are refused with `restore_conflict` when the graph changed, a retried create with the same idempotency key links once, backlinks page correctly, a relationship mentioned from both ends stays one relationship and creates no cycle, removing the source's last mention leaves the target's mentions "No longer linked", undoing an unlink restores the same relationship id, a `violates` link neither goes stale nor blocks deleting the rule, and retyping it to `exception-to` keeps its id, takes a fresh snapshot and then blocks the rule's delete.
+- Further cases at the same seam: list links keep their order, restore brings back what delete removed, erasure leaves a placeholder, removing a referenced passage is refused with `anchor_referenced` unless the save is a new version (then the reference shows the red dot and "passage removed"), deleting a passage removes associations into it and moves only the source's `updated_at`, a stale-content update is refused, and so is the passage link it declares, restore and undo are refused with `restore_conflict` when the graph changed, a retried create with the same idempotency key links once, backlinks page correctly, a relationship mentioned from both ends stays one relationship and creates no cycle, removing the source's last mention leaves the target's mentions "No longer linked", undoing an unlink restores the same relationship id, a `violates` link neither goes stale nor blocks deleting the rule, and retyping it to `exception-to` keeps its id, takes a fresh snapshot and then blocks the rule's delete.
 - **Second seam: the Sneak Peek Link component.** Component tests render it with a fake renderer registry and stubbed resolved links, and assert what a reader perceives (text, link roles, text equivalents of the marks) for each display type and state. Sidekick has no component tests yet. They run in Vitest browser mode with Testing Library and MSW ([[03-system-design/non-functional/testing/testing-layers|Testing layers]]).
 - **The playground is for eyes, not assertions.** It lets the owner check the outcome by hand and doubles as the natural target for end-to-end or visual regression tests later.
 - Race tests open two database connections: a save of the target while it is open elsewhere, a delete racing a new reference into the same target, and a restore after the graph changed.
