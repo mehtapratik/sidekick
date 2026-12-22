@@ -5,7 +5,7 @@ title: "Synergy Lesson 10: Save Call, Anchors"
 created: 2026-11-01
 updated: 2026-12-22
 kind: plan
-version: 2.0.0
+version: 2.1.0
 tags:
    - plan
    - phase-3
@@ -19,7 +19,7 @@ status: planned
 
 **What gets built:** links to a passage of a note, not the whole note. On the target's page the author selects words and picks a source; the note's own save carries an `anchor` mark with the link's id and declares the link. Every later save reports the anchors its content still has, so Synergy can refuse a save that drops a passage a reference relies on, or mark the passage removed when the save is a new version.
 
-**Implements:** [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]] (with the changes under Decisions), and the overview's Write path, "Save content" steps 2 to 4 ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]).
+**Implements:** [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]] ([[D299]] to [[D302]]), [[D303]], and the overview's Write path, "Save content" steps 2 to 4 ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]).
 
 **Learning payoff:** an anchor stored in the target's own content, modelled like a mention; protecting data that others rely on, at the moment of the write; why one transaction beats two requests here; a "current set" that repairs a removed passage by itself; dropping a requirement that costs more than it gives.
 
@@ -57,21 +57,21 @@ The first two bullets describe an older design of this lesson (block ids, `entit
 
 **Out of scope:** picking a passage of B from A's page (decision 1), the editor and its merge on 409 (the shared editor, decided at Checkpoint 3a), re-attaching passages after a Markdown import or a Refresh, the race version of these tests (lesson 13).
 
-## Decisions to settle before the session
+## Decisions (agreed 2026-12-22)
 
-The first version of this plan let an author on A's page pick words in B. That made the server write into B's content, and everything hard came from it: `addAnchor`, a text search, block ids as anchors, `entity_anchors`, receipts. Pratik dropped that requirement on 2026-12-22: in the MVP one end of a link is always a whole entity. An anchor then works like a mention. The coach does not start before Pratik confirms this version.
+The first version of this plan let an author on A's page pick words in B. That made the server write into B's content, and everything hard came from it: `addAnchor`, a text search, block ids as anchors, `entity_anchors`, receipts. Pratik dropped that requirement on 2026-12-22: in the MVP one end of a link is always a whole entity. An anchor then works like a mention. Pratik agreed the decisions below on 2026-12-22. The design docs already say the same; this list adds what the code needs.
 
-1. **A passage is chosen on its own page.** On A's page, a mention points at the whole of B. On B's page, an anchor points back at the whole of A: the link is A to B, and B's selected words are its target. `POST /relationships` can't name a passage. A link from words in A to words in B takes two steps that already work: make the link on B's page, then mention that link in A's text (lesson 9). A guided flow for it comes later and needs no change to stored data.
-2. **An anchor is modelled like a mention.** The mark is `anchor`, with the attribute `relationshipId`, on the text that it covers. One link has one passage, so the link's id is the only id: no `anchor_id`, no block ids, no `entity_anchors` table. A whole paragraph is the mark on all its text, as for a mention. Two links to the same words are two marks on them. It is not the `relationship` mark, because a target may already carry that one for display only ([[D291]]), and display must not protect a passage.
-3. **B's save declares the link, in one transaction.** `newPassageRelationships` on the note's `POST` and `PUT`, default `[]`: `{ role: 'solo', id, fromId, type?, label? }`, or `{ role: 'member', id, parentId, after? }` for one more member of a list of A. Strict objects with no `toId`: the target is always the saved note. The link is `attached`, because A holds it and A's text does not mention it. `superseded-by` is refused by the schema (400). This differs from [[D292]] (a link from the target's text is a `POST`, then a save), by D292's own rule: here two requests leave a wrong state. The link would point at the whole of B until the save, and the save that adds the anchor would move B's revision and mark the new link "edited" at once.
+1. **A passage is chosen on its own page** ([[D299]])**.** On A's page, a mention points at the whole of B. On B's page, an anchor points back at the whole of A: the link is A to B, and B's selected words are its target. `POST /relationships` can't name a passage. A link from words in A to words in B takes two steps that already work: make the link on B's page, then mention that link in A's text (lesson 9). A guided flow for it comes later and needs no change to stored data.
+2. **An anchor is modelled like a mention** ([[D300]])**.** The mark is `anchor`, with the attribute `relationshipId`, on the text that it covers. One link has one passage, so the link's id is the only id: no `anchor_id`, no block ids, no `entity_anchors` table. A whole paragraph is the mark on all its text, as for a mention. Two links to the same words are two marks on them. It is not the `relationship` mark, because a target may already carry that one for display only ([[D291]]), and display must not protect a passage.
+3. **B's save declares the link, in one transaction** ([[D301]])**.** `newPassageRelationships` on the note's `POST` and `PUT`, default `[]`: `{ role: 'solo', id, fromId, type?, label? }`, or `{ role: 'member', id, parentId, after? }` for one more member of a list of A. Strict objects with no `toId`: the target is always the saved note. The link is `attached`, because A holds it and A's text does not mention it. `superseded-by` is refused by the schema (400). This differs from [[D292]] (a link from the target's text is a `POST`, then a save), by D292's own rule: here two requests leave a wrong state. The link would point at the whole of B until the save, and the save that adds the anchor would move B's revision and mark the new link "edited" at once.
 4. **B's base `content_seq` guards the link** (Pratik, 2026-12-22). The save carries it, as every save does. If B moved on, the answer is 409 `stale_content` and neither the text nor the link is written. So there is no receipt.
 5. **Two columns on `relationships`, no new table.** `to_passage_quote` (text; null means the whole entity) and `to_passage_removed_in_version` (integer; null while the passage is there). CHECKs: a row with no `to_id` has no quote, and a row with no quote has no removed version. The server takes the quote from the marked text when it creates the link, cut at 500 characters. It must be a column: once the passage is gone, B's body no longer has the words, and "passage removed: ships in May" needs them. The context around the words (`prefix`, `suffix`) is not stored: while the mark is in the body, it can be read there when a feature needs it.
 6. **Refusals.** 422 `anchor_not_allowed`: an anchor names a link that does not end at a passage of this note, or one that the caller can't see (for example, text pasted from another note). 422 `relationship_not_anchored`: a declared link has no anchor in the body. An anchor that names a tombstone stays in the body and changes nothing ([[D296]]). A repeated declaration is a replay, by the rules of [[D298]] and of a list member, and the row must have a passage.
-7. **The passage check.** For each live link into a passage of this note whose anchor is not reported: a reference refuses the save with 409 `passage_referenced`, or, when the save is a new version, gets `to_passage_removed_in_version`; an association becomes a tombstone. A row whose removed version is set, and whose anchor is reported again, is healed (set to null). An association that became a tombstone is not revived: only an explicit restore (lesson 11) does that. A row already marked removed does not refuse later saves.
+7. **The passage check** ([[D302]])**.** For each live link into a passage of this note whose anchor is not reported: a reference refuses the save with 409 `passage_referenced`, or, when the save is a new version, gets `to_passage_removed_in_version`; an association becomes a tombstone. A row whose removed version is set, and whose anchor is reported again, is healed (set to null). An association that became a tombstone is not revived: only an explicit restore (lesson 11) does that. A row already marked removed does not refuse later saves.
 8. **`passage_removed` is a third mark, and the strongest.** `RELATIONSHIP_MARKS` becomes `passage_removed`, `changed`, `edited`, with attention `urgent`. "Still holds" clears `changed`, but the passage is still gone, so the link stays `urgent` in the list and in the roll-up. The source's way out is to unlink, and nothing blocks it: a `DELETE` checks neither end ([[D281]]). The 3b panel offers "Unlink" beside this mark.
 9. **The refusal names each link:** `passages: [{ relationshipId, fromId, quote }]`, one per live reference into a gone passage. The editor shows the list; a bot repairs its document from it.
 10. **Two new outbox kinds:** `relationship.passage_removed` and `relationship.passage_restored`, with the link's ends. They say that a link someone relies on broke, or works again. There is no event for an anchor (Pratik, 2026-12-22): that is storage. An association's removal is already `relationship.deleted`.
-11. **No link from an entity to itself,** of any type or shape: 422 `self_relationship`. Lesson 6 left this open: a reference to itself answers `cycle` today and an association is allowed. A jump inside one note is navigation, not a relationship, and it puts the note in its own backlinks. To allow it later is a small change; to forbid it later needs a data cleanup.
+11. **No link from an entity to itself** ([[D303]])**,** of any type or shape: 422 `self_relationship`. Lesson 6 left this open: a reference to itself answers `cycle` today and an association is allowed. A jump inside one note is navigation, not a relationship, and it puts the note in its own backlinks. To allow it later is a small change; to forbid it later needs a data cleanup.
 
 **What this costs, accepted for the MVP:**
 
@@ -122,8 +122,10 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 
 ## For the close-out
 
-- **Datums from D299:** the passage is chosen on its own page; the anchor carries the link's id; the declared passage link, as an amendment of [[D292]].
-- **Docs to correct:** [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]] and [[D61]] (no block ids, no `prefix` and `suffix`), [[03-system-design/functional-design/04-synergy/content-sequence|Content sequence]] and [[D63]] (no anchor writes by others), [[D205]] (no receipt), the overview (`addAnchor`, `entity_anchors`, the save steps, the index list, the error table), the PRD's Anchored links, the glossary pages `passage` and `mark`, and lesson 13's race "anchor while the target is open", which can't happen now.
-- **For the editor lesson:** the `anchor` mark needs `inclusive: false` and `excludes: ''` (two links on the same words); Tiptap's `code` mark excludes other marks by default.
-- **For lesson 11:** a rule for restoring a link whose passage is gone.
-- **Backlog B33:** choose words in A and words in B in one flow, and move a link to other words.
+The design docs, the PRD, the glossary, the datums (D299 to D303), backlog B33 and the briefs of lessons 11 and 13 were updated with this plan. The close-out session:
+
+- checks those pages against the merged code, and corrects what the lesson changed;
+- moves the overview's "Built so far" paragraph on, with the names of the new functions;
+- writes the walkthrough and the notes, marks the lesson ✅ in the plan, and writes lesson 11's Handover.
+
+The next free datum is D304.

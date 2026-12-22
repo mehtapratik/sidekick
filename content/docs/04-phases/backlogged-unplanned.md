@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-20
+updated: 2026-12-22
 kind: plan
-version: 1.11.0
+version: 1.12.0
 status: deferred
 tags:
    - plan
@@ -296,3 +296,11 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** No screen deletes an entity yet, and the count is enough for the API (design session before Synergy lesson 9, 2026-12-20). A full chain with an order of deletes was rejected: only direct referencers block a delete, because deleting an entity tombstones its own outgoing links; the usual fix is an unlink, not more deletes; and a multi-hop plan is a graph search on every refused delete that is stale after the next change.
 
 **When to implement:** With B30, when the 3b or Phase 4 screen that deletes an entity is built.
+
+### B33 — Choose words at both ends of a link
+
+**What:** One flow in which the author selects words in A, goes to B, selects words there, and then creates the link. The same picker moves an existing link to other words of its target, or to the whole target.
+
+**Why deferred:** In the MVP one end of a link is always a whole entity ([[D299]], 2026-12-22). The result is possible today in two steps: make the link on B's page, then mention it in A's text. The stored data is the same, so no migration is needed later.
+
+**When to implement:** After the shared editor and the link picker exist, when the two steps prove to be a real annoyance.

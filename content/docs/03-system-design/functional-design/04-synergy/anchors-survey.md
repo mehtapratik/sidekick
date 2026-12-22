@@ -13,6 +13,8 @@ tags:
 
 Research for system-design question 3: how a link into part of an entity (a paragraph, a sentence, a word) keeps pointing at the right text while that text is edited. It ends with a recommendation; the decision is Pratik's.
 
+**Kept as research.** Since 2026-12-22 the design differs from the recommendation: no block ids, no anchor id, no `entity_anchors` and no write by the target's provider ([[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]], [[D299]] to [[D302]]).
+
 ## What the anchors must do
 
 From the PRD ([[02-prd/03-features/01-synergy/02.prd.features.synergy.relationships|Relationships]], anchored links) and the spec:

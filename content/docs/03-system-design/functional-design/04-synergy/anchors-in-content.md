@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.anchors-in-content
 title: Anchors in Content
 created: 2026-10-30
-updated: 2026-11-01
+updated: 2026-12-22
 kind: spec
-version: 1.1.0
+version: 2.0.0
 tags:
    - system-design
    - synergy
@@ -15,35 +15,76 @@ status: accepted
 
 **D61** `decision` #synergy #anchors: A link can point at a passage of its target, identified by an anchor stored in the target's content with a quote as the safety net. derived-from [[D123]]
 
+**D299** `decision` #synergy #anchors: In the MVP one end of a link is always a whole entity, and a passage is chosen on its own page: a mention in A points at the whole of B, and an anchor in B is the target of a link from the whole of A (Pratik, 2026-12-22, planning of Synergy lesson 10). derived-from [[D61]] derived-from [[D123]]
+
+**D300** `decision` #synergy #anchors #database: An anchor works like a mention: a mark in the target's content that holds only the relationship's id. A passage has no id of its own, and the relationship's row keeps only the quote and the version that removed the passage (Pratik, 2026-12-22, planning of Synergy lesson 10). derived-from [[D61]] derived-from [[D291]]
+
+**D301** `decision` #synergy #anchors #api #save: A link into a passage is declared in the target's own save, in one transaction with the anchor, and the save's base `content_seq` guards both: a stale save writes neither the text nor the link (Pratik, 2026-12-22, planning of Synergy lesson 10). exception-to [[D292]] supersedes [[D205]] derived-from [[D63]]
+
+**D302** `rule` #synergy #anchors #save: When a save drops the anchor of a live link, a reference refuses the save with 409 `passage_referenced`, or shows "passage removed" when the save is a new version; an association becomes a tombstone. An anchor that comes back clears "passage removed" and never revives a tombstone (Pratik, 2026-12-22, planning of Synergy lesson 10). derived-from [[D125]] derived-from [[D127]] derived-from [[D296]]
+
+[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|Synergy lesson 10]] builds this page.
+
 ## What
 
-A link can point at a **passage** of its target: a block, or some words inside one. The passage is identified by an **anchor** stored in the target's own content, with a quote as the safety net. The [[03-system-design/functional-design/04-synergy/anchors-survey|survey]] has the algorithms compared and the full reasoning.
+A link can point at a **passage** of its target: some words, a sentence or a whole paragraph. An **anchor** in the target's own content marks the passage.
 
-- **Block passages.** Every block node carries a stable `id` attribute (Tiptap's UniqueID extension, MIT). Splitting keeps the id on the first half. Merging keeps the first id and drops the second, which removes that passage. Moving a block keeps its id.
-- **Word and sentence passages.** An invisible, non-inclusive `anchor` mark with an `id`, added to the target's content by the target's provider when the first link to that passage is made. Later links to the same passage reuse it. Anchors may overlap. Adding one moves the target's `content_seq` and `updated_at`, never its version or revision ([[03-system-design/functional-design/04-synergy/content-sequence|Content sequence]]).
-- **No pre-assigned ids below the block.** Ids on every word or sentence would bloat the content, slow the editor and churn as sentences split. A passage that isn't linked yet is addressed as block id plus quoted text (`doc:<id>/block:<id>?text=<words>`, like browser text fragments) and becomes an anchor when a link is made from it.
-- **The link stores** `to_anchor = { id, quote: { exact, prefix, suffix } }`, or nothing when it targets the whole entity. The quote is captured at link time; it shows what was linked after a removal, re-attaches anchors when Refresh replaces captured external content, and lets the API suggest a repair to a bot that dropped an anchor.
-- **`from_anchor` is dropped.** The source side is covered by mentions in the source's content ([[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]]).
-- **One save call, reporting the current set** (Pratik, 2026-10-31). On every save the provider sends, inside its own transaction, every block and anchor id in the new content and every relationship id it mentions, extracted with the shared `extractRefs` helper. Synergy keeps the linked passages in `entity_anchors` and the mentions in `entity_mentions`, and works out what is gone itself. It refuses with `passage_referenced` when a reference targets a gone passage and the save isn't a new version; on a new version it records `removed_in_version` on the anchor row, which is what makes the reference show "passage removed". It removes associations into gone passages, moving only their sources' `updated_at` (actor system, with the reason; the source's text didn't change, so no revision and no false "edited" dot for the source's own referencers). It tombstones links their source no longer mentions or cites, bumps the counters and writes the outbox event.
+| The author is on | Selects words in | The mark          | Source                 | Target                 |
+| ---------------- | ---------------- | ----------------- | ---------------------- | ---------------------- |
+| A                | A                | `relationship`    | A, mentioned by A      | the whole of B         |
+| B                | B                | `anchor`          | the whole of A         | the selected words of B |
+
+- **The anchor is a mark,** `anchor`, with one attribute, `relationshipId`, on the text it covers. A whole paragraph is the mark on all its text, as for a mention. One link has one passage, so the link's id is enough. Two links to the same words are two marks on them.
+- **It is not the `relationship` mark.** A target may carry that one for display only ([[D291]]), and a mark that is only for display must not protect a passage.
+- **B's save makes the link.** The body carries the anchor, and `newPassageRelationships` declares the link: a solo from A, or one more member of an existing list of A. The declared link has no `toId`, because the target is always the saved entity. It is `attached`, because A holds it and A's text does not mention it. `superseded-by` is refused ([[D293]]).
+- **`POST /relationships` can't name a passage.** Its target is a whole entity.
+- **The relationship stores two values.** `to_passage_quote` is the text under the anchor when the link was made (null: the link targets the whole entity). `to_passage_removed_in_version` is the target's version that removed the passage (null: the passage is there).
+- **Words in A to words in B** takes two steps: make the link on B's page, then mention that link in A's text. One flow that walks the author through both pages comes later, and needs no change to stored data (backlog B33).
+
+## What a save does
+
+Each save of B reports the anchors its content still has (`extractRefs`). Synergy compares them with the live links into passages of B:
+
+| The anchor of a live link | The save           | A reference                                            | An association                                                                              |
+| ------------------------- | ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| is gone                   | is a revision      | the save is refused, 409 `passage_referenced`          | becomes a tombstone; only its source's `updated_at` moves (actor `system`, with the reason) |
+| is gone                   | is a new version   | stays live and shows "passage removed"                 | becomes a tombstone, as above                                                               |
+| comes back                | is of either kind  | "passage removed" goes away                            | stays a tombstone; only an explicit restore brings it back (lesson 11)                      |
+
+- **The refusal names each link** with its source and its quote: `passages: [{ relationshipId, fromId, quote }]`. The editor shows the list, and a bot repairs its document from it.
+- **Editing the words inside the anchor is allowed.** The passage is still there.
+- **`passage_removed` is the strongest mark, and `urgent`.** "Still holds" confirms the new version, but the passage is still gone, so the mark stays. The source can always unlink ([[D281]]).
+- **A save is refused** when an anchor names a link that does not end at a passage of this entity (`anchor_not_allowed`), or when a declared link has no anchor in the body (`relationship_not_anchored`). Both are 422. An anchor that names a tombstone is kept and changes nothing ([[D296]]).
+- **The outbox records `relationship.passage_removed` and `relationship.passage_restored`,** because a link someone relies on broke, or works again. It records nothing about anchors: they are storage.
 
 ## Why
 
-- **Current set, not changes.** With each provider computing the changes, a missed call (an ops script that writes content directly) or a bug in one provider's comparison would leave `mentioned` and passage protection wrong forever, with nothing to repair them. The current set heals on the next save, is safe to retry, and is compared once, in Synergy. It runs in the same request and transaction as the provider's save, so it adds no service hop: one indexed read of the stored set, and writes only when something changed.
-- Every tool that owns its content anchors inside it (Notion, Google Docs, Word, Obsidian, Logseq); tools that don't (Hypothesis, browser text fragments) fall back to quotes. Sidekick owns every target, including captured external copies.
-- ProseMirror carries marks and attributes through every edit step, so anchors are as exact as operation-based mapping in the editor. Unlike operation mapping, they also survive whole-document saves from bots and the API (One Interface), and they move into Yjs unchanged when offline sync or collaboration arrives.
-- The quote can't be backfilled once the text changes, so it ships in Phase 3 (Cost to Add Later).
+- **The target's own save writes the anchor.** The first design let an author on A's page pick words in B, so the server had to write into B's content. That one requirement needed a provider method (`addAnchor`), a text search, block ids as addresses, an `entity_anchors` table, a receipt for open editors and a merge after a 409. Without it, an anchor is one more mark in a normal save.
+- **One transaction,** by [[D292]]'s own rule: use one where two requests can leave a wrong state. After a `POST`, the link would point at the whole of B until B's save. That save would also move B's revision and mark the new link "edited" at once.
+- **The base `content_seq` guards the link too.** If B moved on, the author's selection may be of old text. The save answers 409 `stale_content`, and there is no link to clean up.
+- **The quote is a column.** Once the passage is gone, B's body no longer has the words, and "passage removed" needs them. They can't be filled in later (Cost to Add Later).
+- **Current set, not changes.** Each save reports every anchor it has, so a missed or buggy save is repaired by the next one, and the comparison is written once, in Synergy.
+- **The content owns its anchors.** Tools that own their content anchor inside it (Notion, Google Docs, Word); the [[03-system-design/functional-design/04-synergy/anchors-survey|survey]] compares the algorithms. ProseMirror carries marks through every edit, and they survive whole-document saves from bots and the API (One Interface).
 
 ## Consequences
 
-- A server-added anchor makes an open editor's next save stale (409). The editor fetches the latest content, copies in the anchors it lacks by block id and quote, and saves again; a task for the editor lesson.
-- The save payload carries every block id, so it grows with the number of blocks; still small next to the content it accompanies.
-- Passages need Tiptap. The plans put Tiptap in Phase 5 and Taxila's passages in Phase 4; planning resolves the order.
-- Markdown export drops anchors; importing re-attaches them by quote.
-- A bot that drops an anchor mark gets `passage_referenced` with the quotes, never silent loss. Sending whole Tiptap documents with marks it doesn't understand is hard for a language model; a block-level patch endpoint is a post-MVP candidate.
-- The quote re-matcher lives in `@sidekick/synergy/contracts`. When the best match is weak, it asks the user instead of guessing.
+- **A paragraph that is deleted and typed again has lost its anchor,** even in the same place. A block id would survive that. A reference refuses the save first, so nothing is lost without a warning.
+- **Adding an anchor is a normal save of B,** so B's other referencers see the quiet "edited" dot, as they do when B gains a mention.
+- **Text without words can't be a passage:** an image can't carry a mark on text.
+- **A link can't move to other words.** Unlink and link again, until B33.
+- Passages need Tiptap. The plans put Tiptap in Phase 5 and Taxila's passages in Phase 4; [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]] resolves the order.
+- Markdown export drops anchors; importing re-attaches them by quote. The quote re-matcher asks the user when the best match is weak. The words around a quote (prefix and suffix) are not stored: while the anchor is in the content, they can be read there.
+- A bot that drops an anchor mark gets `passage_referenced` with the quotes, never silent loss.
 - Cut and paste as two separate saves looks like a removal in between; the editor holds the save until the paste lands.
-- References between users (post-MVP) rely on the quote alone, because nobody writes an anchor into another person's content.
+- For the editor: the `anchor` mark needs `inclusive: false` (typing at its edge does not extend it) and `excludes: ''` (two links on the same words).
+
+## Options not taken
+
+- **Block ids and an anchor id** (the first design, 2026-10-30 to 2026-12-22). They serve a server that writes anchors for someone else's link, and links that share an anchor. In the MVP neither exists.
+- **An `entity_anchors` table.** One link has one passage, so the row would repeat the relationship.
+- **The `relationship` mark for both ends.** See "It is not the `relationship` mark" above.
 
 ## Decision History
 
+- 2026-12-22 · accepted · Anchors work like mentions: a passage is chosen on its own page ([[D299]]), the mark holds the relationship's id ([[D300]]), the target's save declares the link ([[D301]]), and one rule for a passage that goes or comes back ([[D302]]); replaces `addAnchor`, block ids, `entity_anchors` and the anchor receipt (planning of Synergy lesson 10)
 - 2026-10-30 · accepted · Anchors in Content
