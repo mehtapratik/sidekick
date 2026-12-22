@@ -193,6 +193,9 @@ export const relationshipSchema = z.object({
    // confirmed. Left out for a list.
    toVersion: z.int().optional(),
    toRevision: z.int().optional(),
+   // The words of the target it points at. Left out: it points at the whole
+   // target.
+   anchoredText: z.string().optional(),
    attached: z.boolean(),
    mentioned: z.boolean(),
    createdAt: z.iso.datetime(),

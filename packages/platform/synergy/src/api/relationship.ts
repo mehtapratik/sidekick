@@ -29,6 +29,7 @@ export function toRelationship(row: RelationshipRow): Relationship {
       label: row.label ?? undefined,
       toVersion: row.toVersion ?? undefined,
       toRevision: row.toRevision ?? undefined,
+      anchoredText: row.anchoredText ?? undefined,
       attached: row.attached,
       mentioned: row.mentioned,
       createdAt: row.createdAt.toISOString(),
