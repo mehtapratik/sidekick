@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-9-save-mentions
 title: "Synergy Lesson 9: Save Call, Mentions"
 created: 2026-11-01
-updated: 2026-12-21
+updated: 2026-12-22
 kind: plan
-version: 1.7.0
+version: 1.8.0
 tags:
    - plan
    - phase-3
@@ -283,7 +283,29 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - `pnpm test:integration --output-logs=errors-only` and `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`.
 - The standard Verify above.
 
-**Handover (segment 5):** _empty_
+**Handover (segment 5):** done 2026-12-22 on `feat/synergy/save-mentions`.
+
+- **Counts:** integration core 43, synergy 195, sandbox-notes 34 (23 + 11), sandbox-tasks 11; unit synergy 146 (137 + 9). No migration.
+- **Built:**
+   - `matchesSoloCreateFromContent(existing, request: SoloCreate)` in `src/api/relationship-replay.ts`: a live solo with the same ends, type and label, attached or not. `matchesSoloCreate` is now `existing.attached && matchesSoloCreateFromContent(…)`.
+   - `createRelationship` takes a required `holder: 'attached' | 'mentioned'` and writes both flags from it. The handler for `POST /relationships` passes `attached`.
+   - `saveEntityRefs` takes `newRelationships`, `linkableTypes` and `enabledFeatures`, all required. The private `createRelationshipsFromContent` runs first: 422 `relationship_not_mentioned` for a link with no mark, then `createOrReplay` for each link, 409 `id_in_use` for anything else under the id. The marks check and the comparison follow, unchanged.
+   - Notes: `createCreateNoteHandler(linkableTypes)` and `createSaveNoteHandler(linkableTypes)` replace `createNote` and `saveNote`; the app's routes pass `LINKABLE_TYPES` from the registry. `updateNote` now sits beside `insertNote`, and both handlers run in the same order: entity, note, refs.
+- **Tests (by the coach):** 9 unit tests for the replay rule; 11 integration tests in `note-mentions.test.ts`, through the guarded routes: this segment's step 5, one declaration sent twice in one save, a link attached since, a refused save that keeps nothing, and a `POST` with a new link, repeated and with another target. Seven planted mistakes each fail at least one test.
+- **Decisions and departures:**
+   - A repeated note `POST` compares its new links too. A mark holds only the link's id, so two bodies can be equal while the links differ. `createNote`'s `matches` stays title and body; the handler calls `saveEntityRefs` after `createOrReplay`, for a new note and for a replay, and the rule for new links refuses the difference (409 `id_in_use`). Cost: a late retry answers 409 if the link changed or was deleted since, as it does when the body changed.
+   - The brief's order "refusals first, writes after" no longer holds for the marks: the new links are written before the marks are checked, and the rollback (D268) undoes them.
+   - `holder`, not `held` (the glossary word from segment 3), and required, with no default (Pratik: nothing defaulted silently).
+   - No throw for `holder: 'mentioned'` with `superseded-by`: the schema refuses the type, and a first supersede without `confirm` is refused in `createRelationship`, so no route reaches the branch.
+   - `matchesSoloCreateFromContent`, not `matchesContentCreate`: the old name read as if it compared the note's content.
+   - The split of `updateNote` was Pratik's request.
+- **Q&A:**
+   1. Can a sentence in the text carry a `superseded-by` link? Yes, but the save doesn't create it (D293 stands): the editor sends `POST /relationships` with `confirm`, then saves the note with the mark. The link is attached and mentioned, so deleting the sentence never reactivates the note, and the confirmation never blocks an autosave.
+   2. Is every mentioned link also attached? No. Every other type is created by the save, with `attached: false`, so it goes when its mark goes.
+   3. Does a second mention of R get compared? No. A mark is only an id; the server compares only when `newRelationships` names an id that exists.
+   4. How does a user repoint a link? Not by changing R (`toId` can't change): the client declares R2 to the new target and marks it, and R loses its mark.
+- **For segment 6:** `save` and `putNote` in `note-mentions.test.ts` take `newRelationships` as their last argument.
+- **Open:** B33 in [[backlogged-unplanned]] (split `saveTask`). The close-out adds B32 and B33 to the agent guide's list.
 
 ### Segment 6: The scenario tests and the exit check
 
