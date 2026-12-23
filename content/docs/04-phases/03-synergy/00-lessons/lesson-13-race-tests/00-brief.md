@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-13-race-tests
 title: "Synergy Lesson 13: Race Tests"
 created: 2026-11-01
-updated: 2026-12-22
+updated: 2026-12-23
 kind: plan
-version: 1.1.0
+version: 1.2.0
 tags:
    - plan
    - phase-3
@@ -33,7 +33,7 @@ status: planned
 1. **A two-connection harness.** A test helper that opens two transactions for the same user and lets a test step them in a chosen order.
 2. **A passage link on an old copy.** Connections A and B read the same note (its `content_seq`); B saves it; A saves on its old base with an anchor and its declared link. A gets 409 `stale_content`, and the link does not exist ([[D301]]).
 3. **Delete racing a new reference.** A starts deleting a task; B creates a reference into it; exactly one of them commits, and the other fails with `delete_blocked` or `not_found`, never both succeeding.
-4. **Restore after the graph changed.** A note is deleted; meanwhile a reference that would close a cycle is created; restoring the note fails with `restore_conflict`, naming the edge.
+4. **Restore after the graph changed.** A deleted note references a task. A starts restoring the note; B deletes the task; exactly one of them commits, and the other fails with `restore_conflict` or `delete_blocked`. Then the cycle: a reference is unlinked; A undoes it while B creates the reverse reference; exactly one commits. (Corrected 2026-12-23: restoring an entity can't close a cycle, because nothing can reference a deleted entity.)
 5. **Cycle-check timing.** Generate a large synthetic graph for one user (sizes decided in the lesson, from realistic to far beyond MVP), time the cycle check on create, and record the numbers in the walkthrough and in the store-choices decision. They decide whether a closure table is ever needed.
 6. **Break it.** Remove the lock call from one write and watch the delete race let both commit; put it back.
 
