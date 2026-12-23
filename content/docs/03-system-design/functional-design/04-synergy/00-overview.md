@@ -3,7 +3,7 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-22
+updated: 2026-12-23
 kind: spec
 version: 1.19.0
 tags:
@@ -194,12 +194,12 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
    6. updates `entity_mentions` and `mentioned`, and tombstones links with neither `attached` nor `mentioned`;
    7. bumps `content_seq`, the revision or version, and `edited_at`, and writes the outbox events.
 
-   **Built so far (lesson 9):** the provider makes the save in two calls in one transaction, `saveEntityContent` (steps 1 and 7) then `saveEntityRefs` (steps 5 and 6, the mention part). `saveEntityRefs` takes the set `extractRefs` returns and the declared links. It first creates the declared links, so their marks name rows that exist, then refuses what it must (`mention_not_allowed`, `member_not_mentionable`, [[D296]]), makes `entity_mentions` equal the marks, sets `mentioned` on the entity's own live links, and tombstones those left unheld in one deletion batch ([[D297]]). Anchors, and steps 2 to 4, arrive in lesson 10.
+   **Built so far (lessons 9 and 10):** the provider makes the save in two calls in one transaction, `saveEntityContent` (steps 1 and 7) then `saveEntityRefs` (steps 2 to 6). `saveEntityRefs` takes `refs` from `extractRefs` (`mentions` and `anchors`, each anchor with its `anchoredText`), `isNewVersion`, and the declared links (`newMentionedRelationships`, `newAnchoredRelationships`). In this order it: brings the live links into the entity's words in line with its anchors, or refuses the save with `anchor_referenced` (`updateAnchoredRelationships`, [[D302]], [[D304]]); creates the declared links (`createMentionedRelationships`, `createAnchoredRelationships`), so their marks name rows that exist; refuses what it must (`anchor_not_allowed`, `mention_not_allowed`, `member_not_mentionable`, [[D296]]); makes `entity_mentions` equal the mentions, sets `mentioned` on the entity's own live links, and tombstones those left unheld. Everything one save tombstones, anchored associations included, shares one deletion batch ([[D297]]).
 
    Sending the current set instead of the changes makes the call self-healing (a missed or buggy save is corrected by the next one) and safe to retry, and the comparison is written once, in Synergy ([[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]]).
 
 - **Link from content:** the editor generates the relationship id, writes it into the mark, and the save that carries the mark declares the new link (target, type, label, and a client-made id that is also in a mark; never `superseded-by`, [[D293]]; no `fromId`, the source is always the saved entity). Synergy creates it in that transaction with `mentioned = true` and `attached = false`, so removing the text later removes the link. A repeated declaration is a replay ([[D298]]).
-- **Link into a passage:** the author selects words on the target's page. The target's save carries an `anchor` mark with the new link's id and declares the link (source, or list for one more member; type, label; no `toId`). Synergy creates it in that transaction with `attached = true` and the quote. A stale save writes neither ([[D301]]).
+- **Link into a passage:** the author selects words on the target's page. The target's save carries an `anchor` mark with the new link's id and declares the link (source, or list for one more member; type, label; no `toId`). Synergy creates it in that transaction with `attached = true` and the text under the anchor (`anchored_text`). A stale save writes neither ([[D301]]).
 - **Link from a field, the links panel or the API** (`POST /relationships`): creates an attached link (`attached = true`).
 - **Every link create** snapshots the target's version and revision and runs the cycle check for a reference, in the graph of its own type ([[D295]]). No entity links to itself ([[D303]]).
 - **Change a link's type** (`PATCH /relationships/:id`): runs the cycle check when the new type is a reference. A change from an association to a reference also moves the snapshot to the target's current version and revision, so a waived violation (`violates` retyped to `exception-to`) starts without a dot. An open violation is a live `violates` link; resolving it is `DELETE /relationships/:id`. There is no violation status ([[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]]).
