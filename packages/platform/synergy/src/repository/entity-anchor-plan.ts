@@ -39,7 +39,7 @@ export function decideEntityAnchorRefusal(
       : SYNERGY_ERROR_CODE.ANCHOR_NOT_ALLOWED;
 }
 
-/** What decideAnchorChanges reads of a live relationship to words of the saved entity */
+/** What decideEntityAnchorChanges reads of a live relationship to words of the saved entity */
 export interface LiveAnchoredRelationship {
    id: string;
    fromId: string;
@@ -73,7 +73,7 @@ export interface EntityAnchorPlan {
  *
  * A reference that an earlier version already removed never refuses a save.
  */
-export function decideAnchorChanges(
+export function decideEntityAnchorChanges(
    relationships: ReadonlyArray<LiveAnchoredRelationship>,
    reportedAnchors: ReadonlyArray<EntityAnchor>,
    isNewVersion: boolean,

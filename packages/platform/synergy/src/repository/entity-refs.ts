@@ -15,13 +15,13 @@ import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import {
    matchesAnchoredCreate,
-   matchesSoloCreateFromContent,
+   matchesMentionedCreate,
 } from '../api/relationship-replay';
 import type { EntityRefs } from '../contracts/entity-refs';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type {
    CreateAnchoredRelationship,
-   CreateRelationshipFromContent,
+   CreateMentionedRelationship,
 } from '../contracts/relationship';
 import { entityIndex } from '../db/schema/entity-index';
 import { entityMentions } from '../db/schema/entity-mentions';
@@ -30,11 +30,11 @@ import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { toActorColumns, type Actor } from './actor';
 import {
-   decideAnchorChanges,
+   decideEntityAnchorChanges,
    decideEntityAnchorRefusal,
 } from './entity-anchor-plan';
 import {
-   decideEntityMentionFlags,
+   decideEntityMentionChanges,
    decideEntityMentionRefusal,
 } from './entity-mention-plan';
 import { SynergyError } from './errors';
@@ -56,7 +56,7 @@ export interface SaveEntityRefsPayload {
    /** Whether the save is a new version: only that may remove an anchor a reference relies on */
    isNewVersion: boolean;
    /** The links this save creates from the entity; each one's id is also in `refs.mentions` */
-   newRelationships: ReadonlyArray<CreateRelationshipFromContent>;
+   newMentionedRelationships: ReadonlyArray<CreateMentionedRelationship>;
    /** The links this save creates to the entity's words; each one's id is also in `refs.anchors` */
    newAnchoredRelationships: ReadonlyArray<CreateAnchoredRelationship>;
    /** Who saved */
@@ -70,20 +70,20 @@ export interface SaveEntityRefsPayload {
 /**
  * Creates the links a save declares, each from the saved entity and held only by
  * its mark. A link an earlier save already created is a replay and writes
- * nothing (matchesSoloCreateFromContent).
+ * nothing (matchesMentionedCreate).
  *
  * Throws SynergyError `relationship_not_mentioned` for a link with no mark,
  * `id_in_use` for an id that names anything else, and what createRelationship
  * throws.
  */
-async function createRelationshipsFromContent(
+async function createMentionedRelationships(
    tx: RlsTx,
    payload: SaveEntityRefsPayload,
 ): Promise<void> {
    const {
       entityId,
       refs,
-      newRelationships,
+      newMentionedRelationships,
       actor,
       linkableTypes,
       enabledFeatures,
@@ -92,16 +92,16 @@ async function createRelationshipsFromContent(
    const mentionedIds = new Set(
       refs.mentions.map(({ relationshipId }) => relationshipId),
    );
-   if (!newRelationships.every(({ id }) => mentionedIds.has(id))) {
+   if (!newMentionedRelationships.every(({ id }) => mentionedIds.has(id))) {
       throw new SynergyError(SYNERGY_ERROR_CODE.RELATIONSHIP_NOT_MENTIONED);
    }
 
    // One at a time: an id sent twice must find the row its first copy created
-   for (const newRelationship of newRelationships) {
-      const request = { ...newRelationship, fromId: entityId };
+   for (const newMentionedRelationship of newMentionedRelationships) {
+      const request = { ...newMentionedRelationship, fromId: entityId };
       const result = await createOrReplay({
          find: () => getRelationship(tx, request.id),
-         matches: (existing) => matchesSoloCreateFromContent(existing, request),
+         matches: (existing) => matchesMentionedCreate(existing, request),
          create: () =>
             createRelationship(tx, {
                ...request,
@@ -220,7 +220,7 @@ interface UpdateAnchoredRelationshipsPayload extends SaveEntityRefsPayload {
 
 /**
  * Brings the live links to the entity's words in line with the anchors its
- * content still has (decideAnchorChanges). It runs before the save's own new
+ * content still has (decideEntityAnchorChanges). It runs before the save's own new
  * links exist, so it sees only links from earlier saves.
  *
  * Throws SynergyError `anchor_referenced`, with one item for each reference
@@ -255,7 +255,7 @@ const updateAnchoredRelationships = withUserLock(
             ),
          );
 
-      const plan = decideAnchorChanges(
+      const plan = decideEntityAnchorChanges(
          anchoredRelationships,
          refs.anchors,
          isNewVersion,
@@ -330,7 +330,7 @@ const updateAnchoredRelationships = withUserLock(
  * 1. Brings the live links to the entity's words in line with its anchors, or
  *    refuses the save (updateAnchoredRelationships).
  * 2. Creates the links the save declares, from the entity
- *    (createRelationshipsFromContent) and to its words
+ *    (createMentionedRelationships) and to its words
  *    (createAnchoredRelationships), so that their marks name rows that exist.
  * 3. Refuses marks it must refuse (requireAllowedAnchors,
  *    decideEntityMentionRefusal). The error response rolls back the links of
@@ -357,7 +357,7 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    const deletionBatchId = randomUUID();
 
    await updateAnchoredRelationships(tx, { ...payload, deletionBatchId });
-   await createRelationshipsFromContent(tx, payload);
+   await createMentionedRelationships(tx, payload);
    await createAnchoredRelationships(tx, payload);
    await requireAllowedAnchors(tx, payload);
 
@@ -422,7 +422,7 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
          ),
       );
 
-   const plan = decideEntityMentionFlags(
+   const plan = decideEntityMentionChanges(
       sourceRelationships,
       mentionedRelationshipIds,
    );

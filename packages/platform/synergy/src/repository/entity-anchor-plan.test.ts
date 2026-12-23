@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-   decideAnchorChanges,
+   decideEntityAnchorChanges,
    decideEntityAnchorRefusal,
    type LiveAnchoredRelationship,
 } from './entity-anchor-plan';
@@ -43,7 +43,7 @@ describe('decideEntityAnchorRefusal', () => {
    });
 });
 
-describe('decideAnchorChanges', () => {
+describe('decideEntityAnchorChanges', () => {
    const reference: LiveAnchoredRelationship = {
       id: 'reference',
       fromId: other,
@@ -77,7 +77,7 @@ describe('decideAnchorChanges', () => {
       'plans nothing when every anchor is there with its words (new version: %s)',
       (isNewVersion) => {
          expect(
-            decideAnchorChanges(
+            decideEntityAnchorChanges(
                [reference, association],
                [reported('reference'), reported('association')],
                isNewVersion,
@@ -87,7 +87,7 @@ describe('decideAnchorChanges', () => {
    );
 
    it('refuses a revision that drops the anchor of a reference', () => {
-      expect(decideAnchorChanges([reference], [], false)).toEqual({
+      expect(decideEntityAnchorChanges([reference], [], false)).toEqual({
          ...nothing,
          refusedAnchors: [
             { relationshipId: 'reference', fromId: other, anchoredText: 'May' },
@@ -96,7 +96,7 @@ describe('decideAnchorChanges', () => {
    });
 
    it('removes the anchor of a reference in a new version', () => {
-      expect(decideAnchorChanges([reference], [], true)).toEqual({
+      expect(decideEntityAnchorChanges([reference], [], true)).toEqual({
          ...nothing,
          anchorRemovedIds: ['reference'],
       });
@@ -105,7 +105,9 @@ describe('decideAnchorChanges', () => {
    it.each([true, false])(
       'tombstones an association whose anchor is gone (new version: %s)',
       (isNewVersion) => {
-         expect(decideAnchorChanges([association], [], isNewVersion)).toEqual({
+         expect(
+            decideEntityAnchorChanges([association], [], isNewVersion),
+         ).toEqual({
             ...nothing,
             tombstoneIds: ['association'],
          });
@@ -115,7 +117,7 @@ describe('decideAnchorChanges', () => {
    it.each([true, false])(
       'leaves a reference that an earlier version removed (new version: %s)',
       (isNewVersion) => {
-         expect(decideAnchorChanges([removed], [], isNewVersion)).toEqual(
+         expect(decideEntityAnchorChanges([removed], [], isNewVersion)).toEqual(
             nothing,
          );
       },
@@ -123,7 +125,11 @@ describe('decideAnchorChanges', () => {
 
    it('restores a removed anchor that is back, and takes its new words', () => {
       expect(
-         decideAnchorChanges([removed], [reported('removed', 'June')], false),
+         decideEntityAnchorChanges(
+            [removed],
+            [reported('removed', 'June')],
+            false,
+         ),
       ).toEqual({
          ...nothing,
          anchorRestoredIds: ['removed'],
@@ -133,7 +139,7 @@ describe('decideAnchorChanges', () => {
 
    it('takes the new words of an anchor, and ignores an anchor on no live link', () => {
       expect(
-         decideAnchorChanges(
+         decideEntityAnchorChanges(
             [reference],
             [reported('reference', 'June'), reported('new or tombstone')],
             false,

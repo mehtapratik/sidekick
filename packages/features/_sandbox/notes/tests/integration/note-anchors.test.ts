@@ -117,7 +117,7 @@ interface SavedNote {
 
 /** What a save sends beside the title and the body */
 interface SaveOptions {
-   newRelationships?: object[];
+   newMentionedRelationships?: object[];
    newAnchoredRelationships?: object[];
    bump?: 'version' | 'revision';
    baselineContentSeq?: number;
@@ -687,7 +687,7 @@ describe('a note save drops the words an association points at', () => {
             mentioning('see also', outgoing),
          ),
          {
-            newRelationships: [
+            newMentionedRelationships: [
                { id: outgoing, toId: a.id, type: 'related-to' },
             ],
             newAnchoredRelationships: [

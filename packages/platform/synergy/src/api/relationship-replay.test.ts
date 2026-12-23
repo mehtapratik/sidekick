@@ -4,8 +4,8 @@ import {
    matchesAnchoredCreate,
    matchesListCreate,
    matchesMemberCreate,
+   matchesMentionedCreate,
    matchesSoloCreate,
-   matchesSoloCreateFromContent,
    type StoredList,
 } from './relationship-replay';
 
@@ -50,7 +50,7 @@ describe('matchesSoloCreate', () => {
    });
 });
 
-describe('matchesSoloCreateFromContent', () => {
+describe('matchesMentionedCreate', () => {
    const request = { fromId: 'a', toId: 'b', type: 'cites', label: 'why' };
    const mentionedOnly = { ...solo, attached: false };
 
@@ -58,12 +58,12 @@ describe('matchesSoloCreateFromContent', () => {
       ['a link only its mark holds', mentionedOnly],
       ['a link attached since', solo],
    ])('matches %s', (_name, existing) => {
-      expect(matchesSoloCreateFromContent(existing, request)).toBe(true);
+      expect(matchesMentionedCreate(existing, request)).toBe(true);
    });
 
    it('matches a request with no label to a row with none', () => {
       expect(
-         matchesSoloCreateFromContent(
+         matchesMentionedCreate(
             { ...mentionedOnly, label: null },
             { ...request, label: undefined },
          ),
@@ -79,7 +79,7 @@ describe('matchesSoloCreateFromContent', () => {
       ['a tombstone', { ...mentionedOnly, deletedAt: new Date() }],
       ['a member of a list', { ...mentionedOnly, role: 'member' as const }],
    ])('does not match %s', (_name, existing) => {
-      expect(matchesSoloCreateFromContent(existing, request)).toBe(false);
+      expect(matchesMentionedCreate(existing, request)).toBe(false);
    });
 });
 

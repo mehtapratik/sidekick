@@ -114,7 +114,7 @@ function putNote(
    note: SavedNote,
    body: object,
    baselineContentSeq: number,
-   newRelationships: object[] = [],
+   newMentionedRelationships: object[] = [],
 ) {
    return PUT_NOTE(
       new Request(`http://localhost/api/sandbox/notes/${note.id}`, {
@@ -123,7 +123,7 @@ function putNote(
             title: 'A note',
             body,
             baselineContentSeq,
-            newRelationships,
+            newMentionedRelationships,
          }),
       }),
       { params: Promise.resolve({ id: note.id }) },
@@ -134,13 +134,13 @@ function putNote(
 async function save(
    note: SavedNote,
    body: object,
-   newRelationships: object[] = [],
+   newMentionedRelationships: object[] = [],
 ): Promise<Response> {
    const response = await putNote(
       note,
       body,
       note.contentSeq,
-      newRelationships,
+      newMentionedRelationships,
    );
    if (response.status === 200) {
       note.contentSeq = noteSchema.parse(
@@ -748,7 +748,7 @@ describe('a note is created with the links it declares', () => {
                id,
                title: 'A note',
                body: markedBody(linkId),
-               newRelationships: [{ id: linkId, toId }],
+               newMentionedRelationships: [{ id: linkId, toId }],
             }),
          }),
          NO_ROUTE_CONTEXT,

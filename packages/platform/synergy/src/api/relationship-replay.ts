@@ -80,7 +80,7 @@ function pointsAtWholeTarget(existing: StoredRelationship): boolean {
  * link with only its mark holding it, and the user may have attached it since.
  * Anything else is `id_in_use`.
  */
-export function matchesSoloCreateFromContent(
+export function matchesMentionedCreate(
    existing: StoredRelationship,
    request: SoloCreate,
 ): boolean {
@@ -109,14 +109,14 @@ export function matchesAnchoredCreate(
 
 /**
  * Whether the row stored under the request's id is what a repeated solo
- * create would make (D272): the same live solo as from content, and attached.
+ * create would make (D272): the same live solo as a mentioned create, and attached.
  * Anything else is `id_in_use`.
  */
 export function matchesSoloCreate(
    existing: StoredRelationship,
    request: SoloCreate,
 ): boolean {
-   return existing.attached && matchesSoloCreateFromContent(existing, request);
+   return existing.attached && matchesMentionedCreate(existing, request);
 }
 
 /**

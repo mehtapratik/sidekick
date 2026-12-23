@@ -44,14 +44,14 @@ export function decideEntityMentionRefusal(
       : undefined;
 }
 
-/** What decideEntityMentionFlags reads of a live relationship from the saved entity */
+/** What decideEntityMentionChanges reads of a live relationship from the saved entity */
 export type EntityOwnRelationship = Pick<
    RelationshipRow,
    'id' | 'attached' | 'mentioned'
 >;
 
 /** What one save does to the `mentioned` flag of its entity's own relationships */
-export interface EntityMentionFlagPlan {
+export interface EntityMentionPlan {
    /** Their `mentioned` flips, and something still holds them */
    flipIds: string[];
    /** Their `mentioned` becomes false, and nothing holds them: tombstones */
@@ -65,10 +65,10 @@ export interface EntityMentionFlagPlan {
  * save plans nothing. One whose flag changes and that ends unheld becomes a
  * tombstone (isRelationshipUnheld, the rule a PATCH uses too).
  */
-export function decideEntityMentionFlags(
+export function decideEntityMentionChanges(
    sourceRelationships: ReadonlyArray<EntityOwnRelationship>,
    reportedRelationshipIds: ReadonlyArray<string>,
-): EntityMentionFlagPlan {
+): EntityMentionPlan {
    const reportedRelationshipIdSet = new Set(reportedRelationshipIds);
    const changedRelationships = sourceRelationships
       .map((sourceRelationship) => ({

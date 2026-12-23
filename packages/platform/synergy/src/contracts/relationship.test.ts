@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
    createAnchoredRelationshipSchema,
-   createRelationshipFromContentSchema,
+   createMentionedRelationshipSchema,
    createRelationshipRequestSchema,
    relationshipWithMembersSchema,
    updateRelationshipRequestSchema,
@@ -81,9 +81,9 @@ describe('createRelationshipRequestSchema', () => {
    });
 });
 
-describe('createRelationshipFromContentSchema', () => {
+describe('createMentionedRelationshipSchema', () => {
    const parseNew = (body: unknown) =>
-      createRelationshipFromContentSchema.safeParse(body);
+      createMentionedRelationshipSchema.safeParse(body);
 
    it('gives a link without a type the type `untyped`', () => {
       expect(parseNew({ id, toId }).data).toEqual({

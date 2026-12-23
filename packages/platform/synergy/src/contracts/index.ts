@@ -62,8 +62,8 @@ export {
    type RelationshipsPage,
    RELATIONSHIP_DIRECTIONS,
    type RelationshipDirection,
-   createRelationshipFromContentSchema,
-   type CreateRelationshipFromContent,
+   createMentionedRelationshipSchema,
+   type CreateMentionedRelationship,
    createAnchoredRelationshipSchema,
    type CreateAnchoredRelationship,
 } from './relationship';

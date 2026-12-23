@@ -171,8 +171,13 @@ export function createCreateNoteHandler(
       if (!parsed.ok) {
          return parsed.response;
       }
-      const { id, title, body, newRelationships, newAnchoredRelationships } =
-         parsed.data;
+      const {
+         id,
+         title,
+         body,
+         newMentionedRelationships,
+         newAnchoredRelationships,
+      } = parsed.data;
 
       try {
          const result = await createOrReplay({
@@ -194,7 +199,7 @@ export function createCreateNoteHandler(
          await saveEntityRefs(tx, {
             entityId: id,
             refs: extractRefs(body),
-            newRelationships,
+            newMentionedRelationships,
             newAnchoredRelationships,
             actor: identifyActor(caller),
             linkableTypes,
@@ -247,8 +252,12 @@ export function createSaveNoteHandler(
          return parsed.response;
       }
 
-      const { body, newRelationships, newAnchoredRelationships, bump } =
-         parsed.data;
+      const {
+         body,
+         newMentionedRelationships,
+         newAnchoredRelationships,
+         bump,
+      } = parsed.data;
 
       try {
          const note = await updateNote(tx, caller, id, parsed.data);
@@ -256,7 +265,7 @@ export function createSaveNoteHandler(
          await saveEntityRefs(tx, {
             entityId: id,
             refs: extractRefs(body),
-            newRelationships,
+            newMentionedRelationships,
             newAnchoredRelationships,
             actor: identifyActor(caller),
             linkableTypes,

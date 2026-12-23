@@ -95,7 +95,7 @@ export type CreateRelationshipRequest = z.infer<
  * source is always the saved entity, so it has no `fromId`. Strict, so a body
  * that sends `fromId` is refused (400), never quietly ignored.
  */
-export const createRelationshipFromContentSchema = z.strictObject({
+export const createMentionedRelationshipSchema = z.strictObject({
    // Client-generated, and also the `relationshipId` of the body's mark
    id: z.uuid(),
    toId: z.uuid(),
@@ -105,8 +105,8 @@ export const createRelationshipFromContentSchema = z.strictObject({
 });
 
 /** A new link a save declares from its content */
-export interface CreateRelationshipFromContent extends z.infer<
-   typeof createRelationshipFromContentSchema
+export interface CreateMentionedRelationship extends z.infer<
+   typeof createMentionedRelationshipSchema
 > {}
 
 /**
