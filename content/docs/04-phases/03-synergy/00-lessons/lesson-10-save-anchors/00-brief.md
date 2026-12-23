@@ -5,14 +5,14 @@ title: "Synergy Lesson 10: Save Call, Anchors"
 created: 2026-11-01
 updated: 2026-12-23
 kind: plan
-version: 2.3.0
+version: 2.4.0
 tags:
    - plan
    - phase-3
    - task
    - synergy
    - api
-status: planned
+status: completed
 ---
 
 > **Lesson 10 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]]. Next: [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
@@ -121,7 +121,7 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 - `pnpm turbo typecheck lint test build --force --output-logs=errors-only`, then `pnpm prettier:check`, and CI green on the PR.
 - Break it once: remove the call to the passage check, and see the `anchor_referenced` tests fail. Put it back.
 
-**Handover:** _in progress._
+**Handover:** the lesson shipped as [sidekick#101](https://github.com/mehtapratik/sidekick/pull/101); [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/01-walkthrough|the walkthrough]] and [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/02-notes|the notes]] hold the final code and the questions. Lesson 11's brief has the handover for the next lesson. Notes from the session:
 
 - **`EntityRefs` is `{ mentions: [{ relationshipId }], anchors: [{ relationshipId, anchoredText }] }`** (Pratik's proposal, unit 1): `relationshipIds` was unclear beside `anchors`.
 - A hard break inside a paragraph is a line break in the quote. The quote is cut by code point.

@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3-graph-store-metadata-service
 title: Synergy
 created: 2026-09-19
-updated: 2026-12-22
+updated: 2026-12-23
 kind: plan
-version: 2.13.0
+version: 2.14.0
 tags:
    - plan
    - living-plan
@@ -49,7 +49,7 @@ Lessons run one at a time, in this order, each in its own thread, on Pratik's Ma
 | 7      | [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief\|Staleness dots and the roll-up]]                 | snapshots, state derived on read, one query for a roll-up                                        | ✅     |
 | 8      | [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief\|Lists and supersede]]                  | composite foreign keys, CHECK constraints, lexorank, confirm-then-act requests                   | ✅     |
 | 9      | [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief\|Save call]]                                  | current sets vs. diffs, self-healing writes, Tiptap JSON                                         | ✅     |
-| 10     | [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief\|Save call]]                                  | links into a passage, passage protection                                                          |        |
+| 10     | [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief\|Save call]]                                  | links into a passage, passage protection                                                          | ✅     |
 | 11     | [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief\|Delete and restore]]                   | soft-delete batches, re-checking under a lock, `restore_conflict`                                |        |
 | 12     | [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief\|Tags]]                                               | aliases, merges, `key:value` checks, tagging a link                                              |        |
 | 13     | [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief\|Race tests]]                                   | two-connection tests, measuring before optimising                                                |        |
