@@ -128,6 +128,8 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 - `anchoredText` on `relationshipSchema` moves from unit 1 to unit 3, where the row can fill it.
 - Q: why is an association into a gone passage not marked `anchor_removed`? A: the marks are for references only; nothing in the source relies on an association.
 - `ANCHORED_TEXT_MAX_LENGTH` is 500. The commit of unit 1 still has the old names; the commit of unit 2 renames them.
+- Unit 3 ran as three steps: the create functions, the two pure decisions (`matchesAnchoredCreate`, `decideEntityAnchorRefusal`), then `saveEntityRefs` with the note routes.
+- **Before the PR, one rename commit** (Pratik's proposal, 2026-12-23): "from content" no longer tells the two kinds of declared link apart, because an anchored link is in the content too. `createRelationshipsFromContent` becomes `createMentionedRelationships`, `CreateRelationshipFromContent` becomes `CreateMentionedRelationship` (with its schema), `matchesSoloCreateFromContent` becomes `matchesMentionedCreate`, and the note's `newRelationships` becomes `newMentionedRelationships`.
 - Q: limit an anchor to one paragraph? A: no. Enter inside an anchor splits it into two paragraphs, so the limit would refuse a normal edit.
 
 ## For the close-out

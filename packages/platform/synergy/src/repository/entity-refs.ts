@@ -3,20 +3,28 @@ import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { createOrReplay } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { matchesSoloCreateFromContent } from '../api/relationship-replay';
+import {
+   matchesAnchoredCreate,
+   matchesSoloCreateFromContent,
+} from '../api/relationship-replay';
 import type { EntityRefs } from '../contracts/entity-refs';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import type { CreateRelationshipFromContent } from '../contracts/relationship';
+import type {
+   CreateAnchoredRelationship,
+   CreateRelationshipFromContent,
+} from '../contracts/relationship';
 import { entityMentions } from '../db/schema/entity-mentions';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { toActorColumns, type Actor } from './actor';
+import { decideEntityAnchorRefusal } from './entity-anchor-plan';
 import {
    decideEntityMentionFlags,
    decideEntityMentionRefusal,
 } from './entity-mention-plan';
 import { SynergyError } from './errors';
 import {
+   addListMember,
    createRelationship,
    getRelationship,
    removeUnheldRelationships,
@@ -28,8 +36,10 @@ export interface SaveEntityRefsPayload {
    entityId: string;
    /** Everything the content refers to now, from extractRefs */
    refs: EntityRefs;
-   /** The links this save creates; each one's id is also in `refs` */
+   /** The links this save creates from the entity; each one's id is also in `refs.mentions` */
    newRelationships: ReadonlyArray<CreateRelationshipFromContent>;
+   /** The links this save creates to the entity's words; each one's id is also in `refs.anchors` */
+   newAnchoredRelationships: ReadonlyArray<CreateAnchoredRelationship>;
    /** Who saved */
    actor: Actor;
    /** The registry's map of linkable types */
@@ -90,23 +100,119 @@ async function createRelationshipsFromContent(
 }
 
 /**
- * Brings Synergy in line with what an entity's content mentions, from the full
+ * Creates the links to the entity's words that a save declares (D301): a solo,
+ * or one more member of a list, attached by its source, with the text under
+ * its anchor. A link an earlier save already created is a replay and writes
+ * nothing (matchesAnchoredCreate).
+ *
+ * Throws SynergyError `relationship_not_anchored` for a link with no anchor,
+ * `id_in_use` for an id that names anything else, and what createRelationship
+ * and addListMember throw.
+ */
+async function createAnchoredRelationships(
+   tx: RlsTx,
+   payload: SaveEntityRefsPayload,
+): Promise<void> {
+   const {
+      entityId,
+      refs,
+      newAnchoredRelationships,
+      actor,
+      linkableTypes,
+      enabledFeatures,
+   } = payload;
+
+   const anchoredTexts = new Map(
+      refs.anchors.map(({ relationshipId, anchoredText }) => [
+         relationshipId,
+         anchoredText,
+      ]),
+   );
+
+   // One at a time: an id sent twice must find the row its first copy created
+   for (const request of newAnchoredRelationships) {
+      const anchoredText = anchoredTexts.get(request.id);
+      if (anchoredText === undefined) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.RELATIONSHIP_NOT_ANCHORED);
+      }
+
+      const target = {
+         toId: entityId,
+         anchoredText,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+      };
+      const result = await createOrReplay({
+         find: () => getRelationship(tx, request.id),
+         matches: (existing) =>
+            matchesAnchoredCreate(existing, entityId, request),
+         create: () =>
+            request.role === 'solo'
+               ? createRelationship(tx, {
+                    ...request,
+                    ...target,
+                    holder: 'attached',
+                 })
+               : addListMember(tx, { ...request, ...target }),
+      });
+
+      if (!result.ok) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
+      }
+   }
+}
+
+/**
+ * Refuses a save whose content has an anchor that no link to this entity's
+ * words stands behind. Throws SynergyError `anchor_not_allowed`.
+ */
+async function requireAllowedAnchors(
+   tx: RlsTx,
+   { entityId, refs }: SaveEntityRefsPayload,
+): Promise<void> {
+   const anchorRelationshipIds = refs.anchors.map(
+      ({ relationshipId }) => relationshipId,
+   );
+   const found = await tx
+      .select({
+         id: relationships.id,
+         toId: relationships.toId,
+         anchoredText: relationships.anchoredText,
+      })
+      .from(relationships)
+      .where(inArray(relationships.id, anchorRelationshipIds));
+
+   const refusalErrorCode = decideEntityAnchorRefusal(
+      entityId,
+      anchorRelationshipIds,
+      found,
+   );
+   if (refusalErrorCode) {
+      throw new SynergyError(refusalErrorCode);
+   }
+}
+
+/**
+ * Brings Synergy in line with what an entity's content refers to, from the full
  * set of its marks (not the changes), so a repeated save changes nothing and a
  * lost one is repaired by the next. The provider calls it after registerEntity
  * or saveEntityContent, in the same transaction:
  *
- * 1. Creates the links the save declares (createRelationshipsFromContent), so
- *    that their marks name rows that exist.
- * 2. Refuses marks it must refuse (decideEntityMentionRefusal). The error
- *    response rolls back the links of step 1 (D268).
+ * 1. Creates the links the save declares, from the entity
+ *    (createRelationshipsFromContent) and to its words
+ *    (createAnchoredRelationships), so that their marks name rows that exist.
+ * 2. Refuses marks it must refuse (requireAllowedAnchors,
+ *    decideEntityMentionRefusal). The error response rolls back the links of
+ *    step 1 (D268).
  * 3. Makes `entity_mentions` equal the marks: inserts the new, deletes the gone.
  * 4. Sets `mentioned` on the entity's own live relationships (D291); one that
  *    ends with no holder becomes a tombstone (removeUnheldRelationships).
  *
  * A mark on a tombstone is kept in `entity_mentions` and changes nothing on it.
  *
- * Throws SynergyError `mention_not_allowed`, `member_not_mentionable`, or what
- * createRelationshipsFromContent throws.
+ * Throws SynergyError `anchor_not_allowed`, `mention_not_allowed`,
+ * `member_not_mentionable`, or what the two create functions throw.
  */
 export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    tx: RlsTx,
@@ -118,6 +224,8 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    );
 
    await createRelationshipsFromContent(tx, payload);
+   await createAnchoredRelationships(tx, payload);
+   await requireAllowedAnchors(tx, payload);
 
    const mentionedRelationships = await tx
       .select({

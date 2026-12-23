@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+   createAnchoredRelationshipSchema,
    createRelationshipFromContentSchema,
    entityRefsSchema,
    extractRefs,
@@ -18,8 +19,8 @@ export const noteBodySchema = z
       type: z.literal('doc'),
       content: z.array(z.looseObject({ type: z.string() })).optional(),
    })
-   // Every relationship mark names a relationship by its uuid, so a bad mark
-   // answers 400 before Synergy reads anything
+   // Every relationship and anchor mark names a relationship by its uuid, so a
+   // bad mark answers 400 before Synergy reads anything
    .refine((body) => entityRefsSchema.safeParse(extractRefs(body)).success);
 
 /** A note's body: a Tiptap document as JSON */
@@ -34,6 +35,10 @@ export const createNoteRequestSchema = z.object({
    // The links this save creates from the body's marks (D292). The marks
    // themselves are read from the body on the server, never sent apart.
    newRelationships: z.array(createRelationshipFromContentSchema).default([]),
+   // The links this save creates to the words under the body's anchors (D301)
+   newAnchoredRelationships: z
+      .array(createAnchoredRelationshipSchema)
+      .default([]),
 });
 
 /** What `POST /api/sandbox/notes` accepts */
@@ -69,6 +74,10 @@ export const saveNoteRequestSchema = z.object({
    changeNote: z.string().trim().max(500).optional(),
    // The links this save creates from the body's marks (D292)
    newRelationships: z.array(createRelationshipFromContentSchema).default([]),
+   // The links this save creates to the words under the body's anchors (D301)
+   newAnchoredRelationships: z
+      .array(createAnchoredRelationshipSchema)
+      .default([]),
 });
 
 /** What `PUT /api/sandbox/notes/:id` accepts */
