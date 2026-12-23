@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-23
 kind: spec
-version: 1.19.0
+version: 1.20.0
 tags:
    - system-design
    - synergy
@@ -206,8 +206,8 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 - **Supersede:** a solo `superseded-by` link (`POST /relationships` with `type: 'superseded-by'`), stored from the old entity to each replacement, kind reference. An entity may have any number of successors. Creating the first one, while the source is not superseded, answers 409 `confirmation_required` with `referencedBy` (the number of distinct entities with a live reference to the source) until the request sends `confirm: true` ([[D288]]); then it marks the source superseded in the same transaction. The checks (ends, type, cycle) run first, so a loop of `superseded-by` links answers `cycle`; a loop that mixes it with other references is allowed ([[D295]]). Every client supersedes with this one call; a list, a retype and a save's declared links refuse the type ([[D293]]). Removing the last one (`DELETE`, or `PATCH { attached: false }`) sets the source back to active. While superseded, only these links move the source's status ([[D289]]). A `superseded-by` list is refused (400).
 - **Lists:** `POST /relationships` with `role: 'list'` creates the list row and its members in one transaction (source, type, then each member's target and cycle check, in request order); `role: 'member'` adds one member after `after`. `PATCH /relationships/:id { after }` moves a member with one write; a member already in place writes nothing. Deleting or detaching a list tombstones its live members under its `deletion_batch_id`. A type change on a list or a member answers `type_fixed`.
 - **Status, tags, cite and uncite:** metadata writes that bump no counter.
-- **Delete:** refused with `delete_blocked` while a live reference points at the entity; otherwise soft-delete, which tombstones its outgoing links under one `deletion_batch_id`. Erasure overrides.
-- **Restore and undo** (restore an entity, undo an unlink): bring back the same rows, but only after re-running the delete block and the cycle check under the lock, because the graph may have changed since. A restored reference into a tombstone, or one that would close a cycle, is refused with `restore_conflict`, naming each edge.
+- **Delete:** refused with `delete_blocked` while a live reference points at the entity; otherwise soft-delete, which tombstones the entity and its outgoing links under one `deletion_batch_id` ([[D308]]). An association into the entity does not block: it stays live and shows the entity's name with the state `deleted`. Erasure overrides, and is built later ([[D311]]).
+- **Restore and undo** (restore an entity, undo an unlink): bring back the same rows, but only after re-running the delete block and the cycle check under the lock, because the graph may have changed since. What can come back does, and the answer lists the rest ([[D306]]). Which links one restore covers is [[D315]]; which columns it works out again is [[D312]].
 - **Relink** ([[D98]]): not a restore. When a source makes a new link to the same target after the old one became a tombstone, the target's marks still carry the old id and show "No longer linked". The target's author is offered the live links between the same two entities; picking one rewrites the mark to the new id in the target's own save, under the save's rules (lesson 9: a mark must name a link with one end at this entity). Synergy never rewrites the mark itself and never guesses: the same pair can have more than one link. The old link stays a tombstone; to bring it back with its id and snapshot, use undo or restore.
 
 **D203** `decision` #synergy #save: A save reports the current sets of anchors and mentioned relationship ids, and Synergy works out what changed, so the call heals itself after a missed save and is safe to retry. derived-from [[D61]] derived-from [[D67]]
@@ -220,7 +220,17 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 
 **D281** `rule` #synergy #security: A write that adds or changes a relationship needs both ends live and unlocked (`locked` is 403); a write that only removes (`DELETE`, or `PATCH` with only `attached: false`) needs no entitlement and reads no end (Pratik, 2026-12-04, revised; Synergy lesson 6). Restore (lesson 11) and a mention added by a save (lesson 9) are adds and check. Reads stay open and report `locked`. The check lives only in Synergy (`requireLiveEnd`); a feature package only registers its `LINKABLE_TYPES`. A malformed path id answers `not_found`. derived-from [[D209]]
 
-**D207** `decision` #synergy #restore: Restore and undo re-run the delete block and the cycle check under the lock, and are refused with `restore_conflict` naming each edge. derived-from [[D119]] derived-from [[D98]]
+**D207** `decision` #synergy #restore: Restore and undo re-run the delete block and the cycle check under the lock, and are refused with `restore_conflict` naming each edge. Replaced 2026-12-23 by [[D306]], before it was built: the checks stay, but one dead link no longer refuses a whole entity. derived-from [[D119]] derived-from [[D98]]
+
+**D306** `decision` #synergy #restore: A restore brings back what can still be true and reports the rest (Pratik, 2026-12-23, planning of Synergy lesson 11). The rules run again under the user lock. Restoring an entity is never refused because of its links: a link that can't come back stays a tombstone, and the answer lists it in `notRestored: [{ relationshipId, toId, reason }]`. Undoing one link answers 409 `restore_conflict` with `conflicts: [{ relationshipId, reason }]` when nothing can come back. The reasons are `target_deleted` (references only), `cycle`, `anchor_removed` (associations only), `source_deleted` and `list_deleted`. Example: A references T; delete A, delete T, restore A. A comes back, and the answer says that its link to T did not. supersedes [[D207]] derived-from [[D119]] derived-from [[D98]]
+
+**D307** `rule` #synergy #restore #security: Undoing one link needs both ends unlocked, as every write that adds a link does. Restoring an entity does not check the entitlement of its targets: the links were there before the delete, and a link into a disabled module stays, shown as locked (Pratik, 2026-12-23, planning of Synergy lesson 11). exception-to [[D281]] derived-from [[D121]]
+
+**D308** `decision` #synergy #api #restore: A refused delete answers 409 `delete_blocked` with `referencedBy`, the number of distinct entities with a live reference to this one (Pratik, 2026-12-23, planning of Synergy lesson 11). Associations don't block and are not counted. The links themselves are read with `GET /entities/:id/relationships?direction=in`, which stays as it is; its length is not the count, because it is paged, includes associations and lists two links from one entity as two. derived-from [[D117]]
+
+**D309** `rule` #synergy #api #restore: A repeated delete or restore answers 200, writes nothing and records no event (Pratik, 2026-12-23, planning of Synergy lesson 11). A repeated restore of an entity still lists the links of its delete that are not back, so a client that lost the first answer can still tell the user. A delete and a restore never move `version`, `revision` or `content_seq`. derived-from [[D272]] derived-from [[D119]]
+
+**D310** `decision` #synergy #outbox #restore: Deletes and restores have three event kinds of their own, `entity.deleted`, `entity.restored` and `relationship.restored`, and each link that goes with its entity also records its `relationship.deleted` (Pratik, 2026-12-23, planning of Synergy lesson 11). An event that is not written when it happens can't be made later. derived-from [[D119]]
 
 ## Read path
 
@@ -315,7 +325,7 @@ const link = await synergy.resolve(request); // MessageRefs, keys only
 
 Integration tests through the guarded API are the main seam; the component is tested in Vitest browser mode with MSW ([[03-system-design/non-functional/testing/testing-layers|Testing layers]]). Synergy adds:
 
-- **Race tests with two database connections:** a save of the target while it is open elsewhere (the stale save gets 409, and the passage link it declares is not made), a delete and a new reference into the same target (one fails), and a restore after the graph changed (`restore_conflict`).
+- **Race tests with two database connections:** a save of the target while it is open elsewhere (the stale save gets 409, and the passage link it declares is not made), a delete and a new reference into the same target (one fails), and a restore after the graph changed (the entity comes back, and the link that can't is in `notRestored`, [[D306]]).
 - A test pinning spec story 71 ("dep wor" finds "deep work"), tuning trigram `word_similarity` until it passes.
 
 ## Design Decisions
@@ -333,6 +343,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 
 ## Decision History
 
+- 2026-12-23 · accepted · A restore brings back what it can and reports the rest ([[D306]], replaces [[D207]]); entitlements ([[D307]]), the count on a refused delete ([[D308]]), repeats ([[D309]]) and outbox kinds ([[D310]]) (planning of Synergy lesson 11)
 - 2026-12-22 · accepted · Anchors work like mentions: no `addAnchor`, `entity_anchors` or anchor receipt; the target's save declares a link into its passage ([[D299]] to [[D302]]); no link from an entity to itself ([[D303]]) (planning of Synergy lesson 10)
 - 2026-12-22 · accepted · The save call's mention part built (Synergy lesson 9): a mark on a tombstone changes nothing ([[D296]]), one tombstone rule ([[D297]]), repeat-safe declared links ([[D298]]), three new 422 codes
 - 2026-12-20 · accepted · `is_system` only keeps a type out of the picker; write rules stay in code by key, with a revisit trigger ([[D294]]); supersede is one create call ([[D293]]) and the cycle check walks two graphs ([[D295]]) (design session before Synergy lesson 9)

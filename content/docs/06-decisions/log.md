@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-22
+updated: 2026-12-23
 kind: log
-version: 1.17.0
+version: 1.18.0
 tags:
    - decision
 ---
@@ -16,6 +16,19 @@ The ID column links to each decision's line in its page. Rules, requirements and
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | [[D318]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | A restored reference whose anchor is gone shows `anchor_removed`; an association does not come back (D318). |
+| 2026-12-23 | [[D317]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A restored entity is superseded only if a `superseded-by` link came back with it (D317). |
+| 2026-12-23 | [[D316]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A restored link with no mark in the source becomes attached (D316). |
+| 2026-12-23 | [[D315]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | A restore has the scope of the action it undoes: one link, a list with its members, or the links an entity's delete removed (D315). |
+| 2026-12-23 | [[D314]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | No table for mentions or anchors; a restore reads the marks from the content, and `entity_mentions` is dropped (D314). |
+| 2026-12-23 | [[D313]] | [[03-system-design/functional-design/04-synergy/tombstone-visibility\|Tombstone Visibility]] | accepted | One restore-aware trigger in core for every table that restores; the sandbox tables keep visible tombstones (D313). |
+| 2026-12-23 | [[D312]] | [[03-system-design/functional-design/04-synergy/tombstone-visibility\|Tombstone Visibility]] | accepted | A restore keeps what a person wrote and works out the derived columns again (D312). |
+| 2026-12-23 | [[D311]] | [[03-system-design/non-functional/database/delete-models\|Delete Models]] | accepted | Delete and erase are two operations; erasure is backlog B1 and a prerequisite for the commercial launch (D311). |
+| 2026-12-23 | [[D310]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | Outbox kinds `entity.deleted`, `entity.restored` and `relationship.restored` (D310). |
+| 2026-12-23 | [[D309]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A repeated delete or restore answers 200 and writes nothing; a repeated restore still lists the links not back (D309). |
+| 2026-12-23 | [[D308]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | `delete_blocked` carries the number of distinct referencers; the existing endpoint lists the links (D308). |
+| 2026-12-23 | [[D307]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | Undoing one link needs both ends unlocked; restoring an entity does not check its targets (D307). |
+| 2026-12-23 | [[D306]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A restore brings back what it can and reports the rest in `notRestored`; replaces [[D207]] (D306). |
 | 2026-12-22 | [[D305]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | "Anchor" is the term for the target's side of a link to words, in every name in code; "passage" is a plain word for any text (D305). |
 | 2026-12-22 | [[D304]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | accepted | The stored text follows the anchor, so a link can move to another passage of the same target in a normal save (D304). |
 | 2026-12-22 | [[D303]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | An entity can't link to itself, with any type: 422 `self_relationship` (D303). |

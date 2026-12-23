@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.anchors-in-content
 title: Anchors in Content
 created: 2026-10-30
-updated: 2026-12-22
+updated: 2026-12-23
 kind: spec
-version: 2.1.0
+version: 2.2.0
 tags:
    - system-design
    - synergy
@@ -27,7 +27,9 @@ status: accepted
 
 **D305** `decision` #synergy #anchors: "Anchor" is the term for the target's side of a link to words, in code, columns, codes and events (`anchoredText`, `anchor_referenced`, `anchor_removed`). "Passage" is a plain English word for any text, and never names a thing in code (Pratik, 2026-12-22, Synergy lesson 10). derived-from [[D300]] derived-from [[D277]]
 
-[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|Synergy lesson 10]] builds this page.
+**D318** `rule` #synergy #anchors #restore: When the anchor is gone, a restored reference comes back with the mark `anchor_removed`, as if it had stayed live, and an association does not come back (Pratik, 2026-12-23, planning of Synergy lesson 11). When the anchor is there, `anchored_text` takes the words under it now. derived-from [[D302]] derived-from [[D306]]
+
+[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|Synergy lesson 10]] builds this page, and lesson 11 builds [[D318]].
 
 ## What
 
@@ -91,6 +93,7 @@ Each save of B reports the anchors its content still has (`extractRefs`). Synerg
 
 ## Decision History
 
+- 2026-12-23 · accepted · What a restore does when the anchor is gone ([[D318]]) (planning of Synergy lesson 11)
 - 2026-12-22 · accepted · "Anchor" replaces "passage" in every name in code; `quote` becomes `anchoredText` ([[D305]]) (Synergy lesson 10)
 - 2026-12-22 · accepted · The stored text follows the anchor, so a link can move within its target ([[D304]]) (Synergy lesson 10)
 - 2026-12-22 · accepted · Anchors work like mentions: a passage is chosen on its own page ([[D299]]), the mark holds the relationship's id ([[D300]]), the target's save declares the link ([[D301]]), and one rule for a passage that goes or comes back ([[D302]]); replaces `addAnchor`, block ids, `entity_anchors` and the anchor receipt (planning of Synergy lesson 10)

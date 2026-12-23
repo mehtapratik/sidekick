@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.row-level-security
 title: Row-Level Security
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-23
 kind: spec
-version: 2.3.0
+version: 2.3.1
 tags:
    - system-design
    - security
@@ -55,7 +55,7 @@ USING (
 WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-`WITH CHECK` leaves out `deleted_at` so an update may set it: that update is the soft delete. Nothing can clear it again, because the row is invisible to `USING` from then on and `block_update_on_deleted` refuses any update to it. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
+**This template can't soft-delete through the app** (checked on PostgreSQL 16, 2026-12-23). `WITH CHECK` leaves out `deleted_at`, but PostgreSQL also applies `USING` to the new version of a row when the `UPDATE` has to read the table, as any `UPDATE … WHERE id = …` does. Setting `deleted_at` as `app_runtime` therefore fails with "new row violates row-level security policy". The two sandbox tables use this policy until Synergy lesson 11 moves them to "tombstones visible" ([[D313]]). Don't use it for a new table that the app deletes from: use the policy above and filter `deleted_at IS NULL` in each query. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
 
 ## Insert-only, with a reader role
 
@@ -113,5 +113,6 @@ export async function withRLS<T>(
 
 ## Decision History
 
+- 2026-12-23 · corrected · The "tombstones hidden" policy refuses the soft delete itself (planning of Synergy lesson 11)
 - 2026-11-17 · deferred · A central ownership function for every policy ([[D267]]), Synergy lesson 4
 - 2026-11-24 · accepted · Insert-only with a reader role, for the outbox (Synergy lesson 5)

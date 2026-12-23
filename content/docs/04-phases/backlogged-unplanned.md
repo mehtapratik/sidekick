@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-23
 kind: plan
-version: 1.14.0
+version: 1.15.0
 status: deferred
 tags:
    - plan
@@ -42,7 +42,9 @@ These items are known, intentional gaps — deferred, not forgotten.
 - **Edge Function with privileged connection** — invoked on-demand via a secure internal endpoint, direct database access
 - **Dedicated admin Drizzle client** in `packages/core` scoped exclusively to erasure operations, distinct from the runtime `db` instance
 
-**When to implement:** When onboarding external users, or when a compliance review requires a documented erasure process.
+**Erasing one entity** (from the planning of Synergy lesson 11, 2026-12-23): the same pathway must also erase a single entity, for example a note that held a password (spec story 48, [[D120]]). It needs its own design. Erasing the index row removes its links by cascade, and a mark in another note then names a link that does not exist, so that note's next save answers 422 `mention_not_allowed`. Something must stay behind so that the mark can say "permanently removed".
+
+**When to implement:** Before the commercial launch: it is a prerequisite ([[D311]]; Pratik, 2026-12-23). Earlier if external users arrive first, or when a compliance review requires a documented erasure process.
 
 ### B2 — Zinsser AI Coach (after Phase 6)
 
