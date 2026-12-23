@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
 import {
+   anchorReferencedBodySchema,
    relationshipsPageSchema,
    TIPTAP_MARK_TYPE_FOR_ANCHOR,
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
@@ -12,6 +13,7 @@ import {
    buildLinkableTypeKey,
    createCreateRelationshipHandler,
    createListRelationshipsHandler,
+   deleteRelationshipHandler,
    type LinkableTypes,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
@@ -65,6 +67,9 @@ const POST_RELATIONSHIP = withApiGuard(
 const LIST_RELATIONSHIPS = withApiGuard(
    createListRelationshipsHandler(LINKABLE),
 );
+const DELETE_RELATIONSHIP = withApiGuard(deleteRelationshipHandler, {
+   lockUser: true,
+});
 
 /** Text under the anchor of one or more links */
 const anchored = (text: string, ...relationshipIds: string[]) => ({
@@ -204,7 +209,8 @@ async function storedRelationship(id: string) {
       SELECT
          role, from_id, to_id, parent_id, type, attached, mentioned,
          anchored_text, anchor_removed_in_version, to_version, to_revision,
-         deleted_at IS NOT NULL AS deleted
+         deleted_at IS NOT NULL AS deleted, deletion_batch_id,
+         actor_kind, reason
       FROM relationships
       WHERE id = ${id}
    `;
@@ -214,7 +220,7 @@ async function storedRelationship(id: string) {
 
 async function storedCounters(entityId: string) {
    const [row] = await testAdminDb`
-      SELECT version, revision, content_seq FROM entity_index
+      SELECT version, revision, content_seq, updated_at FROM entity_index
       WHERE id = ${entityId}
    `;
 
@@ -492,5 +498,202 @@ describe('a note save refuses an anchor it may not have', () => {
 
       const badId = await save(b, bodyOf(anchored('words', 'not-a-uuid')));
       expect(badId.status).toBe(400);
+   });
+});
+
+describe('a note save protects the words a reference relies on', () => {
+   it('refuses a revision that drops them, names the link, and writes nothing', async () => {
+      signInAs(owner);
+      const a = await createNote();
+      const b = await createNote();
+      const id = await anchorLink(a, b);
+      const before = await storedCounters(b.id);
+
+      const response = await save(b, bodyOf());
+
+      expect(response.status).toBe(409);
+      expect(anchorReferencedBodySchema.parse(await response.json())).toEqual({
+         code: 'anchor_referenced',
+         anchors: [
+            { relationshipId: id, fromId: a.id, anchoredText: 'ships in May' },
+         ],
+      });
+      expect(await storedCounters(b.id)).toEqual(before);
+   });
+
+   it('follows the anchor when its words change, or when it moves to other words', async () => {
+      signInAs(owner);
+      const b = await createNote();
+      const id = await anchorLink(await createNote(), b);
+
+      for (const text of ['ships in June', 'release date: May 12']) {
+         const response = await save(b, bodyOf(anchored(text, id)));
+         expect(response.status).toBe(200);
+         expect(await storedRelationship(id)).toMatchObject({
+            anchored_text: text,
+            anchor_removed_in_version: null,
+         });
+      }
+      expect(await relationshipEventKinds(id)).toEqual([
+         'relationship.created',
+      ]);
+   });
+
+   it('lets a new version remove them once, and restores the link when they come back', async () => {
+      signInAs(owner);
+      const b = await createNote();
+      const id = await anchorLink(await createNote(), b);
+
+      expect((await save(b, bodyOf(), { bump: 'version' })).status).toBe(200);
+      const removedIn = (await storedCounters(b.id))?.version;
+      expect(await storedRelationship(id)).toMatchObject({
+         deleted: false,
+         anchored_text: 'ships in May',
+         anchor_removed_in_version: removedIn,
+      });
+
+      // Later saves of either kind are not refused and don't move the version
+      expect((await save(b, bodyOf())).status).toBe(200);
+      expect((await save(b, bodyOf(), { bump: 'version' })).status).toBe(200);
+      expect(await storedRelationship(id)).toMatchObject({
+         anchor_removed_in_version: removedIn,
+      });
+
+      const back = bodyOf(anchored('ships in June', id));
+      expect((await save(b, back)).status).toBe(200);
+      expect((await save(b, back)).status).toBe(200);
+      expect(await storedRelationship(id)).toMatchObject({
+         anchored_text: 'ships in June',
+         anchor_removed_in_version: null,
+      });
+      expect(await relationshipEventKinds(id)).toEqual([
+         'relationship.created',
+         'relationship.anchor_removed',
+         'relationship.anchor_restored',
+      ]);
+   });
+
+   it('lets a revision drop them after the source unlinks', async () => {
+      signInAs(owner);
+      const b = await createNote();
+      const id = await anchorLink(await createNote(), b);
+
+      const deleted = await DELETE_RELATIONSHIP(
+         new Request(`http://localhost/api/synergy/relationships/${id}`, {
+            method: 'DELETE',
+         }),
+         { params: Promise.resolve({ id }) },
+      );
+      expect(deleted.status).toBe(200);
+
+      expect((await save(b, bodyOf())).status).toBe(200);
+   });
+});
+
+describe('a note save drops the words an association points at', () => {
+   it.each(['revision', 'version'] as const)(
+      'tombstones the association in a new %s, as the system, and changes only the date of its source',
+      async (bump) => {
+         signInAs(owner);
+         const a = await createNote();
+         const b = await createNote();
+         const id = await anchorLink(a, b, 'ships in May', 'related-to');
+         await save(a, bodyOf(mentioning('the date', id)));
+         const before = await storedCounters(a.id);
+
+         expect((await save(b, bodyOf(), { bump })).status).toBe(200);
+
+         expect(await storedRelationship(id)).toMatchObject({
+            deleted: true,
+            attached: true,
+            mentioned: true,
+            actor_kind: 'system',
+            reason: 'anchor_removed',
+            anchor_removed_in_version: null,
+         });
+         expect(await relationshipEventKinds(id)).toEqual([
+            'relationship.created',
+            'relationship.deleted',
+         ]);
+         expect(await listOutgoing(a.id)).toEqual([]);
+
+         const after = await storedCounters(a.id);
+         expect(after).toEqual({ ...before, updated_at: after?.updated_at });
+         expect(after?.updated_at.getTime()).toBeGreaterThan(
+            before?.updated_at.getTime(),
+         );
+      },
+   );
+
+   it('does not bring the association back when the anchor comes back', async () => {
+      signInAs(owner);
+      const b = await createNote();
+      const id = await anchorLink(
+         await createNote(),
+         b,
+         'ships in May',
+         'related-to',
+      );
+      await save(b, bodyOf());
+
+      const back = await save(b, bodyOf(anchored('ships in May', id)));
+
+      expect(back.status).toBe(200);
+      expect(await storedRelationship(id)).toMatchObject({ deleted: true });
+   });
+
+   it('removes nothing when the same save would break a reference', async () => {
+      signInAs(owner);
+      const a = await createNote();
+      const b = await createNote();
+      const association = randomUUID();
+      const reference = randomUUID();
+      await save(b, bodyOf(anchored('ships in May', association, reference)), {
+         newAnchoredRelationships: [
+            {
+               role: 'solo',
+               id: association,
+               fromId: a.id,
+               type: 'related-to',
+            },
+            { role: 'solo', id: reference, fromId: a.id, type: 'cites' },
+         ],
+      });
+
+      expect((await save(b, bodyOf())).status).toBe(409);
+      expect(await storedRelationship(association)).toMatchObject({
+         deleted: false,
+      });
+   });
+
+   it('puts everything one save removes in one batch', async () => {
+      signInAs(owner);
+      const a = await createNote();
+      const b = await createNote();
+      const incoming = randomUUID();
+      const outgoing = randomUUID();
+      await save(
+         b,
+         bodyOf(
+            anchored('ships in May', incoming),
+            mentioning('see also', outgoing),
+         ),
+         {
+            newRelationships: [
+               { id: outgoing, toId: a.id, type: 'related-to' },
+            ],
+            newAnchoredRelationships: [
+               { role: 'solo', id: incoming, fromId: a.id, type: 'related-to' },
+            ],
+         },
+      );
+
+      expect((await save(b, bodyOf())).status).toBe(200);
+
+      const rows = await Promise.all(
+         [incoming, outgoing].map(storedRelationship),
+      );
+      expect(rows.map((row) => row?.deleted)).toEqual([true, true]);
+      expect(rows[0]?.deletion_batch_id).toBe(rows[1]?.deletion_batch_id);
    });
 });

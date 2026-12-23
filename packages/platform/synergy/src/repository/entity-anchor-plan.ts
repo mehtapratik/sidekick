@@ -1,4 +1,10 @@
-import { SYNERGY_ERROR_CODE, type SynergyErrorCode } from '../contracts/errors';
+import type { EntityAnchor } from '../contracts/entity-refs';
+import {
+   SYNERGY_ERROR_CODE,
+   type AnchorReferencedBody,
+   type SynergyErrorCode,
+} from '../contracts/errors';
+import type { RelationshipKind } from '../contracts/relationship-type';
 import type { RelationshipRow } from './relationships';
 
 /** What decideEntityAnchorRefusal reads of a relationship an anchor names */
@@ -31,4 +37,109 @@ export function decideEntityAnchorRefusal(
    return reportedRelationshipIds.every((id) => allowedRelationshipIds.has(id))
       ? undefined
       : SYNERGY_ERROR_CODE.ANCHOR_NOT_ALLOWED;
+}
+
+/** What decideAnchorChanges reads of a live relationship to words of the saved entity */
+export interface LiveAnchoredRelationship {
+   id: string;
+   fromId: string;
+   kind: RelationshipKind;
+   anchoredText: string;
+   anchorRemovedInVersion: number | null;
+}
+
+/** What one save does to the live relationships that point at its entity's words */
+export interface EntityAnchorPlan {
+   /** References whose anchor is gone, in a save that may not remove it: the save is refused */
+   refusedAnchors: AnchorReferencedBody['anchors'];
+   /** References whose anchor this new version removes */
+   anchorRemovedIds: string[];
+   /** References whose removed anchor is back */
+   anchorRestoredIds: string[];
+   /** Relationships whose anchor now covers other words */
+   changedAnchors: EntityAnchor[];
+   /** Associations whose anchor is gone: tombstones */
+   tombstoneIds: string[];
+}
+
+/**
+ * Decides, with no database access, what a save does to the live relationships
+ * that point at its entity's words (D302, D304). A repeated save plans nothing.
+ *
+ * | The anchor | A reference                                      | An association |
+ * | ---------- | ------------------------------------------------ | -------------- |
+ * | is gone    | refuses the save, or is removed by a new version | is tombstoned  |
+ * | is there   | is restored if it was removed                    | nothing        |
+ *
+ * A reference that an earlier version already removed never refuses a save.
+ */
+export function decideAnchorChanges(
+   relationships: ReadonlyArray<LiveAnchoredRelationship>,
+   reportedAnchors: ReadonlyArray<EntityAnchor>,
+   isNewVersion: boolean,
+): EntityAnchorPlan {
+   const relationshipIdsInAnchors = new Set(
+      reportedAnchors.map(({ relationshipId }) => relationshipId),
+   );
+
+   const isPresentInReportedAnchors = ({ id }: LiveAnchoredRelationship) =>
+      relationshipIdsInAnchors.has(id);
+   const isAnchorRemoved = ({
+      anchorRemovedInVersion,
+   }: LiveAnchoredRelationship) => anchorRemovedInVersion !== null;
+   const isReference = ({ kind }: LiveAnchoredRelationship) =>
+      kind === 'reference';
+   const getId = ({ id }: LiveAnchoredRelationship) => id;
+
+   const presentInReportedAnchors = relationships.filter(
+      isPresentInReportedAnchors,
+   );
+   const missingInReportedAnchors = relationships.filter(
+      (relationship) => !isPresentInReportedAnchors(relationship),
+   );
+   const referencesLosingAnchor = missingInReportedAnchors.filter(
+      (relationship) =>
+         isReference(relationship) && !isAnchorRemoved(relationship),
+   );
+   const presentAnchoredTexts = new Map(
+      presentInReportedAnchors.map(({ id, anchoredText }) => [
+         id,
+         anchoredText,
+      ]),
+   );
+
+   const refusedAnchors = isNewVersion
+      ? []
+      : referencesLosingAnchor.map(
+           ({ id: relationshipId, fromId, anchoredText }) => ({
+              relationshipId,
+              fromId,
+              anchoredText,
+           }),
+        );
+   const anchorRemovedIds = isNewVersion
+      ? referencesLosingAnchor.map(getId)
+      : [];
+
+   const anchorRestoredIds = presentInReportedAnchors
+      .filter(isAnchorRemoved)
+      .map(getId);
+
+   const changedAnchors = reportedAnchors.filter(
+      ({ relationshipId, anchoredText }) =>
+         presentAnchoredTexts.has(relationshipId) &&
+         presentAnchoredTexts.get(relationshipId) !== anchoredText,
+   );
+
+   const tombstoneIds = missingInReportedAnchors
+      .filter((relationship) => !isReference(relationship))
+      .map(getId);
+
+   return {
+      refusedAnchors,
+      anchorRemovedIds,
+      anchorRestoredIds,
+      changedAnchors,
+      tombstoneIds,
+   };
 }

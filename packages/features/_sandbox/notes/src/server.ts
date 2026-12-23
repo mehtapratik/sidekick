@@ -199,6 +199,7 @@ export function createCreateNoteHandler(
             actor: identifyActor(caller),
             linkableTypes,
             enabledFeatures: await readEnabledFeatures(),
+            isNewVersion: false,
          });
 
          return Response.json(result.row, { status: HTTP_STATUS.CREATED });
@@ -246,7 +247,8 @@ export function createSaveNoteHandler(
          return parsed.response;
       }
 
-      const { body, newRelationships, newAnchoredRelationships } = parsed.data;
+      const { body, newRelationships, newAnchoredRelationships, bump } =
+         parsed.data;
 
       try {
          const note = await updateNote(tx, caller, id, parsed.data);
@@ -259,6 +261,7 @@ export function createSaveNoteHandler(
             actor: identifyActor(caller),
             linkableTypes,
             enabledFeatures: await readEnabledFeatures(),
+            isNewVersion: bump === 'version',
          });
 
          return Response.json(note, { status: HTTP_STATUS.OK });

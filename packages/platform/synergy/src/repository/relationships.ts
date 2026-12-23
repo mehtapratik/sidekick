@@ -858,10 +858,10 @@ async function readMovedSnapshot(
  * The columns that turn a live relationship into a tombstone: when it was deleted,
  * and the batch it belongs to (a restore brings back one whole batch).
  */
-function createTombstone() {
+function createTombstone(deletionBatchId: string) {
    return {
       deletedAt: sql`now()`,
-      deletionBatchId: randomUUID(),
+      deletionBatchId,
    };
 }
 
@@ -980,6 +980,8 @@ const completeRelationshipRemoval = withUserLock(
 export interface RemoveUnheldRelationshipsPayload {
    /** The live relationships a save left with neither `attached` nor `mentioned` */
    relationshipIds: ReadonlyArray<string>;
+   /** The save's one deletion batch */
+   deletionBatchId: string;
    /** Who saved */
    actor: Actor;
 }
@@ -988,21 +990,21 @@ export interface RemoveUnheldRelationshipsPayload {
  * Tombstones the relationships a save of their source left unheld: the content
  * no longer mentions them and nothing attaches them. One statement writes the
  * flag and the tombstone together, because `relationships_live_check` refuses a
- * live row with neither holder. They share one deletion batch (decision 8),
- * a list's members join it, and each removal finishes like a DELETE's.
+ * live row with neither holder. They share the save's deletion batch (decision
+ * 8), a list's members join it, and each removal finishes like a DELETE's.
  */
 export const removeUnheldRelationships = withUserLock(
    async function removeUnheldRelationships(
       tx: RlsTx,
       payload: RemoveUnheldRelationshipsPayload,
    ): Promise<void> {
-      const { relationshipIds, actor } = payload;
+      const { relationshipIds, deletionBatchId, actor } = payload;
 
       const removed = await tx
          .update(relationships)
          .set({
             mentioned: false,
-            ...createTombstone(),
+            ...createTombstone(deletionBatchId),
             updatedAt: sql`now()`,
             ...toActorColumns(actor),
             reason: null,
@@ -1029,6 +1031,73 @@ export const removeUnheldRelationships = withUserLock(
    },
 );
 
+/** What removeAnchoredAssociations needs */
+export interface RemoveAnchoredAssociationsPayload {
+   /** The live associations whose anchor the target's save dropped */
+   relationshipIds: ReadonlyArray<string>;
+   /** The save's one deletion batch */
+   deletionBatchId: string;
+}
+
+/** The system removes these: the target's author changed words, and deleted no link */
+const ANCHOR_REMOVED_ACTOR: Actor = { kind: 'system' };
+
+/**
+ * Tombstones the associations whose anchored words a save of their target
+ * dropped (D302). `attached` and `mentioned` stay as they were, because the
+ * source did not change. Each source's `updated_at` moves, and nothing else of
+ * the source, so that its readers see that a link is gone.
+ */
+export const removeAnchoredAssociations = withUserLock(
+   async function removeAnchoredAssociations(
+      tx: RlsTx,
+      payload: RemoveAnchoredAssociationsPayload,
+   ): Promise<void> {
+      const { relationshipIds, deletionBatchId } = payload;
+
+      const removed = await tx
+         .update(relationships)
+         .set({
+            ...createTombstone(deletionBatchId),
+            updatedAt: sql`now()`,
+            ...toActorColumns(ANCHOR_REMOVED_ACTOR),
+            reason: 'anchor_removed',
+         })
+         .where(inArray(relationships.id, relationshipIds))
+         .returning();
+
+      await tx
+         .update(entityIndex)
+         .set({ updatedAt: sql`now()` })
+         .where(
+            and(
+               inArray(
+                  entityIndex.id,
+                  removed.map(({ fromId }) => fromId),
+               ),
+               isNull(entityIndex.deletedAt),
+            ),
+         );
+
+      await recordEvents(
+         tx,
+         removed.map((relationship) => ({
+            subjectId: relationship.id,
+            actor: ANCHOR_REMOVED_ACTOR,
+            kind: 'relationship.deleted',
+            payload: toRelationshipEnds(relationship),
+         })),
+      );
+
+      for (const relationship of removed) {
+         await completeRelationshipRemoval(tx, {
+            removed: relationship,
+            actor: ANCHOR_REMOVED_ACTOR,
+         });
+      }
+   },
+);
+
 /** The columns one update writes, from its plan */
 function createUpdateColumns(
    plan: RelationshipUpdatePlan,
@@ -1038,7 +1107,7 @@ function createUpdateColumns(
    return {
       ...plan.next,
       ...snapshot,
-      ...(plan.becomesTombstone ? createTombstone() : {}),
+      ...(plan.becomesTombstone ? createTombstone(randomUUID()) : {}),
       updatedAt: sql`now()`,
       ...toActorColumns(actor),
       reason: null,
@@ -1267,7 +1336,7 @@ export const deleteRelationship = withUserLock(
          await tx
             .update(relationships)
             .set({
-               ...createTombstone(),
+               ...createTombstone(randomUUID()),
                updatedAt: sql`now()`,
                ...toActorColumns(actor),
                reason: null,
