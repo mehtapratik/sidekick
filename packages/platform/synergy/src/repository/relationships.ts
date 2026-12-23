@@ -257,11 +257,19 @@ async function requireActiveRelationshipType(
    return relationshipType;
 }
 
+/** Throws SynergyError `self_relationship` for a link from an entity to itself (D303) */
+function requireDifferentEnds({ fromId, toId }: ReferenceEnds): void {
+   if (fromId === toId) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.SELF_RELATIONSHIP);
+   }
+}
+
 /**
- * Checks the target of a member about to be created: the entity is live and
- * the caller may link it, and a member of a reference list closes no loop.
- * Returns the target's index row, which the member snapshots.
- * Throws SynergyError `not_found`, `locked` or `cycle`.
+ * Checks the target of a member about to be created: it is not the list's own
+ * source, the entity is live and the caller may link it, and a member of a
+ * reference list closes no loop. Returns the target's index row, which the
+ * member snapshots.
+ * Throws SynergyError `self_relationship`, `not_found`, `locked` or `cycle`.
  */
 async function requireLinkableTarget(
    tx: RlsTx,
@@ -270,6 +278,8 @@ async function requireLinkableTarget(
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<EntityIndexRow> {
+   requireDifferentEnds(ends);
+
    const target = await requireLiveEnd(
       tx,
       ends.toId,
@@ -326,6 +336,8 @@ export interface CreateRelationshipPayload {
    type: string;
    /** Optional text that says what the target answers from the source's view */
    label?: string;
+   /** The words of the target the relationship points at; left out, it points at the whole target */
+   anchoredText?: string;
    /** For `superseded-by`: the user has seen how many entities reference the source */
    confirm?: boolean;
    /** What keeps the new relationship live: attached by the user, or mentioned in the source's content */
@@ -340,17 +352,18 @@ export interface CreateRelationshipPayload {
 
 /**
  * Creates a relationship with one holder, `attached` or `mentioned`. Under the user
- * lock it checks, in this order: both ends are live and the caller may link them,
- * the type exists and is active, and a reference does not close a loop. It
- * then snapshots the target's version and revision and records the event.
+ * lock it checks, in this order: the ends are two entities, both are live and the
+ * caller may link them, the type exists and is active, and a reference does not
+ * close a loop. It then snapshots the target's version and revision and records
+ * the event.
  *
  * The first `superseded-by` from an entity that is not superseded yet waits for
  * `confirm`, then marks that entity superseded in the same transaction.
  *
- * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary`, `cycle`,
- * `confirmation_required` (with `referencedBy`) or `id_in_use` (the id is
- * taken, by any relationship of any user): the handler decides beforehand
- * whether a repeated create is a replay.
+ * Throws SynergyError `self_relationship`, `not_found`, `locked`,
+ * `deprecated_vocabulary`, `cycle`, `confirmation_required` (with
+ * `referencedBy`) or `id_in_use` (the id is taken, by any relationship of any
+ * user): the handler decides beforehand whether a repeated create is a replay.
  */
 export const createRelationship = withUserLock(
    async function createRelationship(
@@ -363,12 +376,15 @@ export const createRelationship = withUserLock(
          toId,
          type,
          label,
+         anchoredText,
          confirm,
          holder,
          actor,
          linkableTypes,
          enabledFeatures,
       } = payload;
+
+      requireDifferentEnds({ fromId, toId });
 
       const { source, target } = await requireLiveEnds(
          tx,
@@ -405,6 +421,7 @@ export const createRelationship = withUserLock(
             toId,
             type,
             label,
+            anchoredText,
             // What "the target changed since" compares against
             toVersion: target.version,
             toRevision: target.revision,
@@ -484,9 +501,9 @@ export interface RelationshipListRows {
  *    its own target and snapshot, and a key from createRelationshipPositions.
  *
  * and records one `relationship.created` per row, the list first.
- * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary`, `cycle`
- * or `id_in_use` (any id of the request is taken): the handler decides
- * beforehand whether a repeated create is a replay.
+ * Throws SynergyError `self_relationship`, `not_found`, `locked`,
+ * `deprecated_vocabulary`, `cycle` or `id_in_use` (any id of the request is
+ * taken): the handler decides beforehand whether a repeated create is a replay.
  */
 export const createRelationshipList = withUserLock(
    async function createRelationshipList(
@@ -600,6 +617,8 @@ export interface AddListMemberPayload {
    parentId: string;
    /** The entity the member points to */
    toId: string;
+   /** The words of the target the member points at; left out, it points at the whole target */
+   anchoredText?: string;
    /** Where to put it: left out, last; `null`, first; a member's id, right after it */
    after?: string | null;
    /** Who is adding the member */
@@ -618,16 +637,24 @@ export interface AddListMemberPayload {
  * It then writes one row, with a key between its two neighbours, and records
  * `relationship.created`. No other member changes.
  * Throws SynergyError `not_found` (also for a deleted list or someone else's),
- * `not_a_list`, `locked`, `deprecated_vocabulary`, `cycle`, `not_a_member`
- * or `id_in_use`: the handler decides beforehand whether a repeated create
- * is a replay.
+ * `not_a_list`, `self_relationship`, `locked`, `deprecated_vocabulary`,
+ * `cycle`, `not_a_member` or `id_in_use`: the handler decides beforehand
+ * whether a repeated create is a replay.
  */
 export const addListMember = withUserLock(async function addListMember(
    tx: RlsTx,
    payload: AddListMemberPayload,
 ): Promise<MemberRelationshipRow> {
-   const { id, parentId, toId, after, actor, linkableTypes, enabledFeatures } =
-      payload;
+   const {
+      id,
+      parentId,
+      toId,
+      anchoredText,
+      after,
+      actor,
+      linkableTypes,
+      enabledFeatures,
+   } = payload;
 
    const list = await requireLiveRelationship(tx, parentId);
    if (list.role !== 'list') {
@@ -666,6 +693,7 @@ export const addListMember = withUserLock(async function addListMember(
             neighbours.after,
          ),
          type,
+         anchoredText,
          // What "the target changed since" compares against
          toVersion: target.version,
          toRevision: target.revision,
@@ -830,10 +858,10 @@ async function readMovedSnapshot(
  * The columns that turn a live relationship into a tombstone: when it was deleted,
  * and the batch it belongs to (a restore brings back one whole batch).
  */
-function createTombstone() {
+function createTombstone(deletionBatchId: string) {
    return {
       deletedAt: sql`now()`,
-      deletionBatchId: randomUUID(),
+      deletionBatchId,
    };
 }
 
@@ -952,6 +980,8 @@ const completeRelationshipRemoval = withUserLock(
 export interface RemoveUnheldRelationshipsPayload {
    /** The live relationships a save left with neither `attached` nor `mentioned` */
    relationshipIds: ReadonlyArray<string>;
+   /** The save's one deletion batch */
+   deletionBatchId: string;
    /** Who saved */
    actor: Actor;
 }
@@ -960,21 +990,21 @@ export interface RemoveUnheldRelationshipsPayload {
  * Tombstones the relationships a save of their source left unheld: the content
  * no longer mentions them and nothing attaches them. One statement writes the
  * flag and the tombstone together, because `relationships_live_check` refuses a
- * live row with neither holder. They share one deletion batch (decision 8),
- * a list's members join it, and each removal finishes like a DELETE's.
+ * live row with neither holder. They share the save's deletion batch (decision
+ * 8), a list's members join it, and each removal finishes like a DELETE's.
  */
 export const removeUnheldRelationships = withUserLock(
    async function removeUnheldRelationships(
       tx: RlsTx,
       payload: RemoveUnheldRelationshipsPayload,
    ): Promise<void> {
-      const { relationshipIds, actor } = payload;
+      const { relationshipIds, deletionBatchId, actor } = payload;
 
       const removed = await tx
          .update(relationships)
          .set({
             mentioned: false,
-            ...createTombstone(),
+            ...createTombstone(deletionBatchId),
             updatedAt: sql`now()`,
             ...toActorColumns(actor),
             reason: null,
@@ -1001,6 +1031,73 @@ export const removeUnheldRelationships = withUserLock(
    },
 );
 
+/** What removeAnchoredAssociations needs */
+export interface RemoveAnchoredAssociationsPayload {
+   /** The live associations whose anchor the target's save dropped */
+   relationshipIds: ReadonlyArray<string>;
+   /** The save's one deletion batch */
+   deletionBatchId: string;
+}
+
+/** The system removes these: the target's author changed words, and deleted no link */
+const ANCHOR_REMOVED_ACTOR: Actor = { kind: 'system' };
+
+/**
+ * Tombstones the associations whose anchored words a save of their target
+ * dropped (D302). `attached` and `mentioned` stay as they were, because the
+ * source did not change. Each source's `updated_at` moves, and nothing else of
+ * the source, so that its readers see that a link is gone.
+ */
+export const removeAnchoredAssociations = withUserLock(
+   async function removeAnchoredAssociations(
+      tx: RlsTx,
+      payload: RemoveAnchoredAssociationsPayload,
+   ): Promise<void> {
+      const { relationshipIds, deletionBatchId } = payload;
+
+      const removed = await tx
+         .update(relationships)
+         .set({
+            ...createTombstone(deletionBatchId),
+            updatedAt: sql`now()`,
+            ...toActorColumns(ANCHOR_REMOVED_ACTOR),
+            reason: 'anchor_removed',
+         })
+         .where(inArray(relationships.id, relationshipIds))
+         .returning();
+
+      await tx
+         .update(entityIndex)
+         .set({ updatedAt: sql`now()` })
+         .where(
+            and(
+               inArray(
+                  entityIndex.id,
+                  removed.map(({ fromId }) => fromId),
+               ),
+               isNull(entityIndex.deletedAt),
+            ),
+         );
+
+      await recordEvents(
+         tx,
+         removed.map((relationship) => ({
+            subjectId: relationship.id,
+            actor: ANCHOR_REMOVED_ACTOR,
+            kind: 'relationship.deleted',
+            payload: toRelationshipEnds(relationship),
+         })),
+      );
+
+      for (const relationship of removed) {
+         await completeRelationshipRemoval(tx, {
+            removed: relationship,
+            actor: ANCHOR_REMOVED_ACTOR,
+         });
+      }
+   },
+);
+
 /** The columns one update writes, from its plan */
 function createUpdateColumns(
    plan: RelationshipUpdatePlan,
@@ -1010,7 +1107,7 @@ function createUpdateColumns(
    return {
       ...plan.next,
       ...snapshot,
-      ...(plan.becomesTombstone ? createTombstone() : {}),
+      ...(plan.becomesTombstone ? createTombstone(randomUUID()) : {}),
       updatedAt: sql`now()`,
       ...toActorColumns(actor),
       reason: null,
@@ -1239,7 +1336,7 @@ export const deleteRelationship = withUserLock(
          await tx
             .update(relationships)
             .set({
-               ...createTombstone(),
+               ...createTombstone(randomUUID()),
                updatedAt: sql`now()`,
                ...toActorColumns(actor),
                reason: null,

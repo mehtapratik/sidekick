@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-   decideEntityMentionFlags,
+   decideEntityMentionChanges,
    decideEntityMentionRefusal,
 } from './entity-mention-plan';
 
@@ -68,7 +68,7 @@ describe('decideEntityMentionRefusal', () => {
    });
 });
 
-describe('decideEntityMentionFlags', () => {
+describe('decideEntityMentionChanges', () => {
    it('flips a held link and tombstones one nothing holds any more', () => {
       const own = [
          { id: 'new-mark', attached: true, mentioned: false },
@@ -76,7 +76,7 @@ describe('decideEntityMentionFlags', () => {
          { id: 'mark-gone-unheld', attached: false, mentioned: true },
       ];
 
-      expect(decideEntityMentionFlags(own, ['new-mark'])).toEqual({
+      expect(decideEntityMentionChanges(own, ['new-mark'])).toEqual({
          flipIds: ['new-mark', 'mark-gone-attached'],
          tombstoneIds: ['mark-gone-unheld'],
       });
@@ -88,7 +88,7 @@ describe('decideEntityMentionFlags', () => {
          { id: 'never-marked', attached: true, mentioned: false },
       ];
 
-      expect(decideEntityMentionFlags(own, ['still-marked'])).toEqual({
+      expect(decideEntityMentionChanges(own, ['still-marked'])).toEqual({
          flipIds: [],
          tombstoneIds: [],
       });

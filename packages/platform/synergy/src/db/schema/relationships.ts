@@ -76,6 +76,12 @@ export const relationships = pgTable(
       // confirmed: what "the target changed since" compares against.
       toVersion: integer('to_version'),
       toRevision: integer('to_revision'),
+      // The words of the target that the relationship points at. Null: it points
+      // at the whole target. Kept here because the target's body no longer has
+      // them once the anchor is removed.
+      anchoredText: text('anchored_text'),
+      // The target's version that removed the anchor. Null: it is still there.
+      anchorRemovedInVersion: integer('anchor_removed_in_version'),
       // Held by a field, the relationships panel or the API.
       attached: boolean('attached').notNull().default(false),
       // Held by a mark in the source's content. Only a save of that content
@@ -142,6 +148,16 @@ export const relationships = pgTable(
       check(
          'relationships_snapshot_check',
          sql`${self.toVersion} > 0 AND ${self.toRevision} >= 0`,
+      ),
+      // Only a relationship with a target can have an anchor in it, and only
+      // an anchor can be removed.
+      check(
+         'relationships_anchor_check',
+         sql`(
+            (${self.anchoredText} IS NULL OR ${self.toId} IS NOT NULL)
+            AND
+            (${self.anchorRemovedInVersion} IS NULL OR ${self.anchoredText} IS NOT NULL)
+         )`,
       ),
       // A live relationship needs a holder: the source attaches it, or the
       // source's content mentions it.

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-   createRelationshipFromContentSchema,
+   createAnchoredRelationshipSchema,
+   createMentionedRelationshipSchema,
    createRelationshipRequestSchema,
    relationshipWithMembersSchema,
    updateRelationshipRequestSchema,
@@ -80,9 +81,9 @@ describe('createRelationshipRequestSchema', () => {
    });
 });
 
-describe('createRelationshipFromContentSchema', () => {
+describe('createMentionedRelationshipSchema', () => {
    const parseNew = (body: unknown) =>
-      createRelationshipFromContentSchema.safeParse(body);
+      createMentionedRelationshipSchema.safeParse(body);
 
    it('gives a link without a type the type `untyped`', () => {
       expect(parseNew({ id, toId }).data).toEqual({
@@ -98,6 +99,43 @@ describe('createRelationshipFromContentSchema', () => {
 
    it('refuses `superseded-by`: a supersede is never a mark', () => {
       expect(parseNew({ id, toId, type: 'superseded-by' }).success).toBe(false);
+   });
+});
+
+describe('createAnchoredRelationshipSchema', () => {
+   const parseAnchored = (body: unknown) =>
+      createAnchoredRelationshipSchema.safeParse(body);
+   const solo = { role: 'solo', id, fromId };
+   const member = { role: 'member', id, parentId };
+
+   it('gives a solo without a type the type `untyped`', () => {
+      expect(parseAnchored(solo).data).toEqual({ ...solo, type: 'untyped' });
+   });
+
+   it('reads a member, with `after` left out, null or a member id', () => {
+      expect(parseAnchored(member).data).toEqual(member);
+      for (const after of [null, memberId]) {
+         const body = { ...member, after };
+         expect(parseAnchored(body).data).toEqual(body);
+      }
+   });
+
+   it('refuses a `toId`: the target is always the saved entity', () => {
+      expect(parseAnchored({ ...solo, toId }).success).toBe(false);
+      expect(parseAnchored({ ...member, toId }).success).toBe(false);
+   });
+
+   it('refuses a member that sends the `fromId` or `type` of its list', () => {
+      expect(parseAnchored({ ...member, fromId }).success).toBe(false);
+      expect(parseAnchored({ ...member, type: 'cites' }).success).toBe(false);
+   });
+
+   it('refuses `superseded-by`, a list, and a body without a role', () => {
+      expect(parseAnchored({ ...solo, type: 'superseded-by' }).success).toBe(
+         false,
+      );
+      expect(parseAnchored({ ...solo, role: 'list' }).success).toBe(false);
+      expect(parseAnchored({ id, fromId }).success).toBe(false);
    });
 });
 

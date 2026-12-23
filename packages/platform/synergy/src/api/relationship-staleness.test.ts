@@ -11,6 +11,7 @@ const fresh: RelationshipStalenessInput = {
    kind: 'reference',
    state: 'live',
    snapshot: { version: 2, revision: 3 },
+   isAnchorRemoved: false,
    target: { version: 2, revision: 3, status: 'active' },
 };
 
@@ -54,6 +55,24 @@ describe('decideRelationshipStaleness', () => {
    it('is changed, not edited, when both are ahead', () => {
       expect(decide({ target: { version: 3, revision: 4 } }).mark).toBe(
          'changed',
+      );
+   });
+
+   it('is anchor_removed and urgent whatever the counters say', () => {
+      const expected = { mark: 'anchor_removed', attention: 'urgent' };
+
+      expect(decide({ isAnchorRemoved: true })).toEqual(expected);
+      expect(
+         decide({
+            isAnchorRemoved: true,
+            target: { version: 3, revision: 4 },
+         }),
+      ).toEqual(expected);
+   });
+
+   it('gives an association no mark for a removed anchor', () => {
+      expect(decide({ kind: 'association', isAnchorRemoved: true })).toEqual(
+         {},
       );
    });
 

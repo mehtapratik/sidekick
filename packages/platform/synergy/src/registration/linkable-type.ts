@@ -2,7 +2,8 @@
  * The server half of a linkable type's registration (D200). The package that
  * provides the type writes one; the features registry collects them into a
  * map and hands it to Synergy as data, so Synergy never imports a provider.
- * `resolve` arrives in part 3b and `addAnchor` in lesson 10.
+ * `resolve` arrives in part 3b. An anchor needs nothing from the provider here:
+ * the provider's own save carries it (D301).
  */
 export interface LinkableTypeServer {
    /** The registering package's key, as in `entity_index.provider`: 'sandbox-notes' */

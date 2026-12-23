@@ -3,7 +3,7 @@ publish: true
 id: plan.phase-3.lesson-11-delete-and-restore
 title: "Synergy Lesson 11: Delete and Restore"
 created: 2026-11-01
-updated: 2026-12-22
+updated: 2026-12-23
 kind: plan
 version: 1.4.0
 tags:
@@ -31,7 +31,7 @@ status: planned
 - **Erasure and cascades:** deleting a profile cascades into `entity_index` and `version_log`, and the cascade fires `enforce_soft_delete`. Erasure must set `SET LOCAL app.allow_hard_delete = 'true'` first.
 
 - **Lists (design session, 2026-12-19, [[D290]]):** a member has no lifetime of its own. Restoring a list restores its whole batch; restoring one member while its list is a tombstone answers 409 with its own code (for example `list_deleted`).
-- **Passages (planning of lesson 10, 2026-12-22, [[D302]]):** an association becomes a tombstone when its passage goes. Decide what a restore of a link does when its passage is still gone. Recommended: refuse with `restore_conflict`, because a restored association would be removed again by the target's next save.
+- **Passages (planning of lesson 10, 2026-12-22, [[D302]]):** an association becomes a tombstone when its passage goes. Decide what a restore of a link does when its passage is still gone. Recommended: refuse with `restore_conflict`, because a restored association would be removed again by the target's next save. **Open: how does the restore know?** (Pratik's question on `entity_anchors`, 2026-12-23.) A tombstone can't be updated, so a save of the target can't record on it that the anchor went or came back. Example: A's author unlinks, B drops the words in a revision, then A's author restores. The live reference would show no mark, and B's next revision would be refused. A small `entity_anchors` table, written like `entity_mentions` with tombstones included, answers it. Decide it when this lesson is planned; [[D300]] refused the table when nothing needed it.
 
 ## Steps
 

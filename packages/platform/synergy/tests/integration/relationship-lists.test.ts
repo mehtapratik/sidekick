@@ -234,6 +234,20 @@ describe('createRelationshipList', () => {
       expect(created.members).toHaveLength(1);
    });
 
+   it('refuses the source as a member, in a new list and in an existing one', async () => {
+      const note = await newEntity();
+      const refused = { code: SYNERGY_ERROR_CODE.SELF_RELATIONSHIP };
+
+      await expect(
+         createList(note, [note], { type: 'related-to' }),
+      ).rejects.toMatchObject(refused);
+
+      const { list } = await createList(note, [await newEntity()], {
+         type: 'related-to',
+      });
+      await expect(addMember(list.id, note)).rejects.toMatchObject(refused);
+   });
+
    it('answers locked for a target of a type the caller lacks, and writes nothing', async () => {
       const note = await newEntity();
       const task = await newEntity(TASKS, 'task');

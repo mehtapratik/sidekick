@@ -19,4 +19,18 @@ describe('createErrorResponse', () => {
 
       expect(await response.json()).toEqual({ code: 'cycle', count: 2 });
    });
+
+   it('answers a list of items beside the code', async () => {
+      const items = [{ id: 'a', count: 1 }];
+      const response = createErrorResponse(
+         'anchor_referenced',
+         HTTP_STATUS.CONFLICT,
+         { items },
+      );
+
+      expect(await response.json()).toEqual({
+         code: 'anchor_referenced',
+         items,
+      });
+   });
 });

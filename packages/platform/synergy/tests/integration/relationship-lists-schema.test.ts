@@ -242,3 +242,36 @@ describe('relationships table: lists and members', () => {
       );
    });
 });
+
+describe('relationships table: anchors', () => {
+   it('accepts an anchor on a solo, and the version that removed it', async () => {
+      const fromId = await registerNewEntity();
+      const toId = await registerNewEntity();
+      const anchored: Parameters<typeof insertRow>[0] = {
+         role: 'solo',
+         fromId,
+         ...pointAt(toId),
+         anchoredText: 'ships in May',
+      };
+
+      await insertRow(anchored);
+      await insertRow({ ...anchored, anchorRemovedInVersion: 2 });
+   });
+
+   it('refuses an anchor on a list, and a removed version without an anchor', async () => {
+      const fromId = await registerNewEntity();
+      const toId = await registerNewEntity();
+
+      await expect(
+         insertRow({ role: 'list', fromId, anchoredText: 'ships in May' }),
+      ).rejects.toMatchObject(refusedBy('relationships_anchor_check'));
+      await expect(
+         insertRow({
+            role: 'solo',
+            fromId,
+            ...pointAt(toId),
+            anchorRemovedInVersion: 2,
+         }),
+      ).rejects.toMatchObject(refusedBy('relationships_anchor_check'));
+   });
+});

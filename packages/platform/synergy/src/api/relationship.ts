@@ -29,6 +29,7 @@ export function toRelationship(row: RelationshipRow): Relationship {
       label: row.label ?? undefined,
       toVersion: row.toVersion ?? undefined,
       toRevision: row.toRevision ?? undefined,
+      anchoredText: row.anchoredText ?? undefined,
       attached: row.attached,
       mentioned: row.mentioned,
       createdAt: row.createdAt.toISOString(),
@@ -65,6 +66,7 @@ export function toRelationshipListItem(
          version: relationship.toVersion,
          revision: relationship.toRevision,
       },
+      isAnchorRemoved: relationship.anchorRemovedInVersion !== null,
       target,
    });
    return {
@@ -109,6 +111,7 @@ export function toRollUpItem(
             version: relationship.toVersion,
             revision: relationship.toRevision,
          },
+         isAnchorRemoved: relationship.anchorRemovedInVersion !== null,
          target,
       }),
    };

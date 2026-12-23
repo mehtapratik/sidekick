@@ -261,18 +261,18 @@ describe('POST /api/synergy/relationships', () => {
       expect(again.status).toBe(201);
    });
 
-   it('refuses a reference from an entity to itself', async () => {
-      signInAs(owner);
-      const note = await newEntity(owner);
+   it.each(['cites', 'related-to'])(
+      'refuses a link of type %s from an entity to itself',
+      async (type) => {
+         signInAs(owner);
+         const note = await newEntity(owner);
 
-      const response = await create({
-         fromId: note,
-         toId: note,
-         type: 'cites',
-      });
+         const response = await create({ fromId: note, toId: note, type });
 
-      expect(response.status).toBe(409);
-   });
+         expect(response.status).toBe(422);
+         expect(await response.json()).toEqual({ code: 'self_relationship' });
+      },
+   );
 
    it('refuses a deprecated type', async () => {
       signInAs(owner);

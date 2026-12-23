@@ -54,6 +54,10 @@ interface OutboxPayloads {
       from: Snapshot;
       to: Snapshot;
    };
+   // A new version of the target removed the anchor the relationship relies
+   // on, or a later save brought it back
+   'relationship.anchor_removed': RelationshipEnds;
+   'relationship.anchor_restored': RelationshipEnds;
 }
 
 interface OutboxEventBase {
