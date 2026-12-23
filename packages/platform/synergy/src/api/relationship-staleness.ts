@@ -20,6 +20,8 @@ export interface RelationshipStalenessInput {
    state: RelationshipState;
    // The reference's `to_version` and `to_revision`
    snapshot: Counter;
+   // Whether a new version of the target removed the words it points at
+   isAnchorRemoved: boolean;
    // The target's index row
    target: Counter & { status: EntityStatus };
 }
@@ -44,9 +46,9 @@ const ENTITY_STATUSES_TO_MARK_URGENT: ReadonlyArray<EntityStatus> = [
 
 /**
  * Decides a relationship's mark and attention by comparing its snapshot with
- * the target's current counters. Pure: no database. The two counters are
- * independent (a version save keeps `revision`), so the version is checked
- * first and `changed` wins over `edited`.
+ * the target's current counters. Pure: no database. A removed anchor wins over
+ * both counters. The two counters are independent (a version save keeps
+ * `revision`), so the version is checked first and `changed` wins over `edited`.
  *
  * An association, and a `locked` or `unknown` target, get no marks: an urgent dot
  * on a locked target would tell the caller it changed or was deleted.
@@ -54,7 +56,7 @@ const ENTITY_STATUSES_TO_MARK_URGENT: ReadonlyArray<EntityStatus> = [
 export function decideRelationshipStaleness(
    input: RelationshipStalenessInput,
 ): RelationshipStaleness {
-   const { kind, state: relationshipState, snapshot, target } = input;
+   const { kind, state: relationshipState, target } = input;
 
    if (
       kind !== 'reference' ||
@@ -63,7 +65,7 @@ export function decideRelationshipStaleness(
       return {};
    }
 
-   const mark = decideMark(snapshot, target);
+   const mark = decideMark(input);
    const attention = decideAttention(mark, target.status, relationshipState);
 
    return {
@@ -72,17 +74,19 @@ export function decideRelationshipStaleness(
    };
 }
 
-function decideMark(
-   relationshipSnapshot: Counter,
-   targetSnapshot: Counter,
-): RelationshipMark | undefined {
-   if (targetSnapshot.version > relationshipSnapshot.version) {
+function decideMark({
+   isAnchorRemoved,
+   snapshot,
+   target,
+}: RelationshipStalenessInput): RelationshipMark | undefined {
+   if (isAnchorRemoved) {
+      return 'anchor_removed';
+   }
+   if (target.version > snapshot.version) {
       return 'changed';
    }
 
-   return targetSnapshot.revision > relationshipSnapshot.revision
-      ? 'edited'
-      : undefined;
+   return target.revision > snapshot.revision ? 'edited' : undefined;
 }
 
 function decideAttention(
@@ -91,6 +95,7 @@ function decideAttention(
    relationshipState: RelationshipState,
 ): RelationshipAttentionLevel | undefined {
    if (
+      mark === 'anchor_removed' ||
       mark === 'changed' ||
       relationshipState === 'deleted' ||
       ENTITY_STATUSES_TO_MARK_URGENT.includes(targetStatus)

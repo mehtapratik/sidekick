@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withApiGuard } from '@sidekick/core/api';
 import {
    anchorReferencedBodySchema,
+   entityReadSchema,
    relationshipsPageSchema,
    TIPTAP_MARK_TYPE_FOR_ANCHOR,
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
@@ -13,6 +14,8 @@ import {
    buildLinkableTypeKey,
    createCreateRelationshipHandler,
    createListRelationshipsHandler,
+   createMoveRelationshipSnapshotHandler,
+   createReadEntityHandler,
    deleteRelationshipHandler,
    type LinkableTypes,
 } from '@sidekick/synergy/server';
@@ -66,6 +69,11 @@ const POST_RELATIONSHIP = withApiGuard(
 );
 const LIST_RELATIONSHIPS = withApiGuard(
    createListRelationshipsHandler(LINKABLE),
+);
+const READ_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE));
+const MOVE_SNAPSHOT = withApiGuard(
+   createMoveRelationshipSnapshotHandler(LINKABLE),
+   { lockUser: true },
 );
 const DELETE_RELATIONSHIP = withApiGuard(deleteRelationshipHandler, {
    lockUser: true,
@@ -695,5 +703,82 @@ describe('a note save drops the words an association points at', () => {
       );
       expect(rows.map((row) => row?.deleted)).toEqual([true, true]);
       expect(rows[0]?.deletion_batch_id).toBe(rows[1]?.deletion_batch_id);
+   });
+});
+
+describe('a reader of the source sees that the words are gone', () => {
+   async function rollUpOf(entityId: string) {
+      const response = await READ_ENTITY(
+         new Request(`http://localhost/api/synergy/entities/${entityId}`),
+         { params: Promise.resolve({ id: entityId }) },
+      );
+      expect(response.status).toBe(200);
+
+      return entityReadSchema.parse(await response.json()).rollUp;
+   }
+
+   it('marks the reference in the list and the roll-up until the words come back', async () => {
+      signInAs(owner);
+      const a = await createNote();
+      const b = await createNote();
+      const id = await anchorLink(a, b);
+      const removed = { mark: 'anchor_removed', attention: 'urgent' };
+
+      await save(b, bodyOf(), { bump: 'version' });
+      expect(await listOutgoing(a.id)).toMatchObject([{ id, ...removed }]);
+      expect(await rollUpOf(a.id)).toEqual({
+         attention: 'urgent',
+         relationshipIds: [id],
+      });
+
+      // "Still holds" accepts B's new version, but the words are still gone
+      const counters = await storedCounters(b.id);
+      const confirmed = await MOVE_SNAPSHOT(
+         new Request(
+            `http://localhost/api/synergy/relationships/${id}/snapshot`,
+            {
+               method: 'PATCH',
+               body: JSON.stringify({
+                  toVersion: counters?.version,
+                  toRevision: counters?.revision,
+               }),
+            },
+         ),
+         { params: Promise.resolve({ id }) },
+      );
+      expect(confirmed.status).toBe(200);
+      expect(await listOutgoing(a.id)).toMatchObject([{ id, ...removed }]);
+
+      // The words are back: only the edit that brought them back shows
+      await save(b, bodyOf(anchored('ships in May', id)));
+      expect(await listOutgoing(a.id)).toMatchObject([
+         { id, mark: 'edited', attention: 'standard' },
+      ]);
+   });
+
+   it('keeps a list and its other members when one association in it goes', async () => {
+      signInAs(owner);
+      const a = await createNote();
+      const b = await createNote();
+      const listId = randomUUID();
+      const otherMember = randomUUID();
+      await postRelationship({
+         role: 'list',
+         id: listId,
+         fromId: a.id,
+         type: 'related-to',
+         members: [{ id: otherMember, toId: (await createNote()).id }],
+      });
+      const id = randomUUID();
+      await save(b, bodyOf(anchored('ships in May', id)), {
+         newAnchoredRelationships: [{ role: 'member', id, parentId: listId }],
+      });
+
+      expect((await save(b, bodyOf())).status).toBe(200);
+
+      const rows = await Promise.all(
+         [id, listId, otherMember].map(storedRelationship),
+      );
+      expect(rows.map((row) => row?.deleted)).toEqual([true, false, false]);
    });
 });

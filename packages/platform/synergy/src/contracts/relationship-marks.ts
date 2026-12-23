@@ -1,11 +1,19 @@
 import z from 'zod';
 
 /**
- * What moved in a reference's target since the snapshot: `changed` (the
- * author flagged a new version) or `edited` (any other save). Never both:
- * `changed` wins.
+ * What happened to a reference's target, strongest first; only the strongest
+ * one shows:
+ *
+ * - `anchor_removed`: a new version removed the words the reference points at.
+ *   Confirming "still holds" does not clear it; only the words coming back do.
+ * - `changed`: the author flagged a new version since the snapshot.
+ * - `edited`: any other save since the snapshot.
  */
-export const RELATIONSHIP_MARKS = ['changed', 'edited'] as const;
+export const RELATIONSHIP_MARKS = [
+   'anchor_removed',
+   'changed',
+   'edited',
+] as const;
 
 /** A reference's state. One of `RELATIONSHIP_MARKS` values. */
 export type RelationshipMark = (typeof RELATIONSHIP_MARKS)[number];

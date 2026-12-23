@@ -212,6 +212,12 @@ async function requireAllowedAnchors(
    }
 }
 
+/** What updateAnchoredRelationships needs: the save, and the batch saveEntityRefs made for it */
+interface UpdateAnchoredRelationshipsPayload extends SaveEntityRefsPayload {
+   /** The save's one deletion batch */
+   deletionBatchId: string;
+}
+
 /**
  * Brings the live links to the entity's words in line with the anchors its
  * content still has (decideAnchorChanges). It runs before the save's own new
@@ -223,9 +229,10 @@ async function requireAllowedAnchors(
 const updateAnchoredRelationships = withUserLock(
    async function updateAnchoredRelationships(
       tx: RlsTx,
-      { entityId, refs, isNewVersion, actor }: SaveEntityRefsPayload,
-      deletionBatchId: string,
+      payload: UpdateAnchoredRelationshipsPayload,
    ): Promise<void> {
+      const { entityId, refs, isNewVersion, actor, deletionBatchId } = payload;
+
       const anchoredRelationships = await tx
          .select({
             id: relationships.id,
@@ -349,7 +356,7 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    // Everything this save removes shares one batch, whichever step removes it
    const deletionBatchId = randomUUID();
 
-   await updateAnchoredRelationships(tx, payload, deletionBatchId);
+   await updateAnchoredRelationships(tx, { ...payload, deletionBatchId });
    await createRelationshipsFromContent(tx, payload);
    await createAnchoredRelationships(tx, payload);
    await requireAllowedAnchors(tx, payload);

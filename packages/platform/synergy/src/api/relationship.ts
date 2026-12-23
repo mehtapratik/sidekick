@@ -66,6 +66,7 @@ export function toRelationshipListItem(
          version: relationship.toVersion,
          revision: relationship.toRevision,
       },
+      isAnchorRemoved: relationship.anchorRemovedInVersion !== null,
       target,
    });
    return {
@@ -110,6 +111,7 @@ export function toRollUpItem(
             version: relationship.toVersion,
             revision: relationship.toRevision,
          },
+         isAnchorRemoved: relationship.anchorRemovedInVersion !== null,
          target,
       }),
    };
