@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.app-runtime-for-drizzle
 title: App Runtime for Drizzle
 created: 2026-09-19
-updated: 2026-11-01
+updated: 2026-12-24
 kind: spec
-version: 1.2.0
+version: 1.2.1
 tags:
    - system-design
    - database
@@ -63,11 +63,18 @@ GRANT USAGE ON SCHEMA public TO app_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE
 	ON ALL TABLES
 	IN SCHEMA public TO app_runtime;
+GRANT USAGE, SELECT
+	ON ALL SEQUENCES
+	IN SCHEMA public TO app_runtime;
 
 ALTER DEFAULT PRIVILEGES
 	IN SCHEMA public
 	GRANT SELECT, INSERT, UPDATE, DELETE ON
 	TABLES TO app_runtime;
+ALTER DEFAULT PRIVILEGES
+	IN SCHEMA public
+	GRANT USAGE, SELECT ON
+	SEQUENCES TO app_runtime;
 ```
 
 `ALTER DEFAULT PRIVILEGES` means every new table created by future migrations is automatically accessible to `app_runtime` — no per-table GRANT needed when adding feature packages.

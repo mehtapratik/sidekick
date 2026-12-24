@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.code-quality-checks.typescript.module-resolution-bundler
 title: "Module Resolution: Bundler"
 created: 2026-09-19
-updated: 2026-11-01
+updated: 2026-12-24
 kind: spec
-version: 1.1.0
+version: 1.1.1
 tags:
    - system-design
    - code-quality-check
@@ -18,7 +18,7 @@ tags:
 
 **Why:** There are several moduleResolution strategies in TypeScript:
 
-- `"node"` — the classic Node.js resolution (requires file extensions, doesn't support `exports` field in package.json). Old and increasingly incompatible with modern packages.
+- `"node"` — the classic Node.js resolution, for CommonJS (needs no file extensions, but doesn't support the `exports` field in package.json). Old and increasingly incompatible with modern packages.
 - `"node16"` / `"nodenext"` — strict ES module resolution. Requires `.js` extensions on all imports, even for TypeScript files. Very pedantic, lots of friction.
 - `"bundler"` — designed for code that runs through a bundler (Next.js, Vite, etc.). No extension requirements, supports `exports` field, matches how bundlers actually resolve modules.
 

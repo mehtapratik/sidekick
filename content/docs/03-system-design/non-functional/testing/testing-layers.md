@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.testing.testing-layers
 title: Testing Layers
 created: 2026-10-30
-updated: 2026-11-22
+updated: 2026-12-24
 kind: spec
-version: 1.4.0
+version: 1.4.1
 tags:
    - system-design
    - testing
@@ -96,11 +96,7 @@ A playground page (such as Synergy's, behind the sandbox entitlements) is for lo
 ### Beyond unit and integration tests
 
 - **End-to-end:** async Server Components and full user flows cannot be rendered by any unit-test runner. Use Playwright when there are flows worth testing that way. This is a separate layer, not a second unit-test framework.
-- **Visual regression (planned):** Sidekick will have visual regression tests. The tool is not chosen yet. Candidates to evaluate:
-   - Vitest browser mode screenshot assertions — component level, same framework as unit tests.
-   - Playwright `toHaveScreenshot` — page level, shared with end-to-end tests.
-
-   Whichever is chosen, baselines must be captured and compared in one pinned environment — same OS, browser version, and fonts, typically CI or a container — or screenshots will differ by machine.
+- **Visual regression (planned):** the tools and the rule for baselines are in [4. Visual regression](#4-visual-regression) above: Vitest browser mode for components, Playwright for pages.
 
 ## Why These Layers
 

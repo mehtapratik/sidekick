@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.code-quality-checks.eslint.eslint-plugin-boundaries
 title: ESLint Plugin Boundaries
 created: 2026-09-19
-updated: 2026-11-11
+updated: 2026-12-24
 kind: spec
-version: 2.4.0
+version: 2.4.1
 tags:
    - system-design
    - code-quality-check
@@ -14,7 +14,7 @@ tags:
 
 To enforce [[dependency-flow]], `eslint-plugin-boundaries` (v7, `boundaries/dependencies` rule) makes sure dependencies flow only in one direction, from apps down to the foundation: a layer may import any layer below it, never one above it or a sibling in its own layer (diagram in [[dependency-flow]]).
 
-Element types since Phase 3a lesson 1, which moved the foundation packages into `packages/foundation/` and added the first platform package. Every layer and singleton has an explicit pattern, and there is no catch-all:
+Element types since Phase 3a lesson 1, which moved the foundation packages into `packages/foundation/` and added the first platform package. Lesson 2 added `test-utils`, and lesson 4 the sandbox pattern. Every layer and singleton has an explicit pattern, and there is no catch-all:
 
 ```js
 // Patterns match relative to the repo root. `pnpm lint` runs ESLint inside each
@@ -24,11 +24,14 @@ Element types since Phase 3a lesson 1, which moved the foundation packages into 
 	{ type: "site", pattern: "apps/www" }, // before "app": the first match wins
 	{ type: "app", pattern: "apps/*" },
 	{ type: "registry", pattern: "packages/features-registry" },
+	// each sandbox provider is its own feature; listed first, because features/* also matches _sandbox
+	{ type: "feature", pattern: "packages/features/_sandbox/*" },
 	{ type: "feature", pattern: "packages/features/*" },
 	{ type: "platform", pattern: "packages/platform/*" },
 	// core, ui, i18n (copy until I1); `package` captures the folder name
 	{ type: "foundation", pattern: "packages/foundation/*", capture: ["package"] },
 	{ type: "tooling", pattern: "packages/eslint-plugin-sidekick" },
+	{ type: "test-utils", pattern: "packages/test-utils" },
 	{ type: "ops", pattern: "packages/ops" },
 ]
 ```
@@ -45,8 +48,9 @@ Allowed dependencies (`policies` with `{ element: { type } }` selectors; everyth
 | `platform`   | foundation — not other platform packages until a rule allows it  |
 | `foundation` | nothing; loosen deliberately with an explicit rule               |
 | `tooling`    | nothing; nothing imports it                                      |
+| `test-utils` | nothing; the tests of every layer may import it, except the site's and `ops`' ([[D261]]) |
 
-The import resolver's `project` list (the `import/resolver` setting, which boundaries reads) must include every layer folder (`packages/foundation/*/tsconfig.json`, `packages/platform/*/tsconfig.json`, `packages/features/*/tsconfig.json`) and the singletons; otherwise imports inside those packages cannot be resolved and classified. `boundaries/no-unknown-dependencies` (renamed from `no-unknown` in v7) reports imports of unclassifiable files, and the unknown-files rule reports files in no element, so a package created outside the layer folders fails lint instead of silently counting as foundation.
+The import resolver's `project` list (the `import/resolver` setting, which boundaries reads) must include every layer folder (`packages/foundation/*/tsconfig.json`, `packages/platform/*/tsconfig.json`, `packages/features/*/tsconfig.json`, `packages/features/_sandbox/*/tsconfig.json`) and the singletons; otherwise imports inside those packages cannot be resolved and classified. `boundaries/no-unknown-dependencies` (renamed from `no-unknown` in v7) reports imports of unclassifiable files, and the unknown-files rule reports files in no element, so a package created outside the layer folders fails lint instead of silently counting as foundation.
 
 The site's rule is two policies: an `allow` to `foundation`, then a `disallow` to `{ type: "foundation", captured: { package: "core" } }`. When policies conflict the later one wins, and the error names the denying policy ("Denied by policy at index 6"). `core` is itself a foundation package, so the `allow` alone would let the site import it; lesson 1's probe caught that.
 

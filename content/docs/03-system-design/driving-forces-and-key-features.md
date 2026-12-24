@@ -3,8 +3,9 @@ publish: true
 id: system-design.driving-forces-and-key-features
 title: Driving Forces and Key Features
 created: 2026-09-19
+updated: 2026-12-24
 kind: spec
-version: 1.0.0
+version: 1.0.1
 tags:
    - system-design
    - api
@@ -17,4 +18,3 @@ tags:
 4. [[many-clients-and-many-consumers]]
 5. [[api-first]]
 6. [[public-api-only]]
-7. [Google](https://www.google.com)

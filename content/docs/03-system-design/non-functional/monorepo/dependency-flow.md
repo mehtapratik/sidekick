@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.monorepo.dependency-flow
 title: Dependency Flow
 created: 2026-09-19
-updated: 2026-11-21
+updated: 2026-12-24
 kind: spec
-version: 1.9.0
+version: 1.9.1
 tags:
    - system-design
    - monorepo
@@ -34,7 +34,7 @@ To place a new package, ask in order:
 2. Does it own shared domain data or rules? Then it is a platform package.
 3. Otherwise it is pure mechanism: a foundation package.
 
-Every layer has its own folder, so the path tells you the layer: `packages/foundation/*`, `packages/platform/*`, `packages/features/*`. `core`, `ui` and `copy` moved into `packages/foundation/` in Phase 3a lesson 1 (decided by Pratik, 2026-10-31); their package names (`@sidekick/core` and so on) don't change, so no import changes. The registry, tooling (`packages/eslint-plugin-sidekick`) and ops (`packages/ops`) are singletons and stay at the root of `packages/`.
+Every layer has its own folder, so the path tells you the layer: `packages/foundation/*`, `packages/platform/*`, `packages/features/*`. `core`, `ui` and `copy` moved into `packages/foundation/` in Phase 3a lesson 1 (decided by Pratik, 2026-10-31); their package names (`@sidekick/core` and so on) don't change, so no import changes. The registry, tooling (`packages/eslint-plugin-sidekick`), ops (`packages/ops`) and the shared test helpers (`packages/test-utils`, [[D261]]) are singletons and stay at the root of `packages/`.
 
 Lesson 1 moves `copy` into `packages/foundation/` with the others, and lesson I1 deletes it a few weeks later for `packages/foundation/i18n` ([[03-system-design/non-functional/content/internationalization|Internationalization]]). The short-lived move is expected: lesson 1 moves every foundation package so the boundaries config can drop its catch-all, and skipping `copy` would need a temporary pattern for it.
 
@@ -74,7 +74,7 @@ The questions this note used to leave open are settled: features live in `packag
 
 ### What
 
-A platform layer sits between features and the foundation: `packages/platform/*`, one package per shared service. Synergy is the first, `packages/platform/synergy` (`@sidekick/synergy`). It owns the entity index, version log, relationships, relation vocabulary, tags, outbox and their rules, the resolver and renderer contracts, and the Sneak Peek Link component. `packages/core` keeps the DB client and RLS, auth, the API guard, entitlements and logging.
+A platform layer sits between features and the foundation: `packages/platform/*`, one package per shared service. Synergy is the first, `packages/platform/synergy` (`@sidekick/synergy`). It owns the entity index, version log, relationships, relation vocabulary, tags, outbox and their rules, the resolver and renderer contracts, and the Sneak Peek Link component. `packages/foundation/core` keeps the DB client and RLS, auth, the API guard, entitlements and logging.
 
 Foundation says _how_, platform says _what_, features say _which_. **Each layer has its own folder** (Pratik, 2026-10-31): `packages/foundation/*` (`core`, `ui`, `copy`, moved there in Phase 3a), `packages/platform/*` and `packages/features/*`. The registry, tooling and ops stay at the root of `packages/` as singletons. The placement rule is in [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]].
 
@@ -100,7 +100,7 @@ Foundation says _how_, platform says _what_, features say _which_. **Each layer 
 - Phase 3a lesson 1 moved `core`, `ui` and `copy` into `packages/foundation/` with `git mv`.
 - `eslint.config.js` gets a `platform` element type (`packages/platform/*`) and a `foundation` element type (`packages/foundation/*`), loses the `packages/*` catch-all, and reports files in no element. Apps, the registry, features and ops may import platform packages, and platform packages may import only foundation packages. Platform packages may not import each other until a rule allows it.
 - `pnpm-workspace.yaml` globs `packages/foundation/*`, `packages/platform/*` and `packages/features/*`, and keeps `packages/*` for the singletons.
-- `pnpm db:migrate` runs each package's migrations in dependency order: `core`, then platform, then features and ops.
+- `pnpm db:migrate` runs each package's migrations in dependency order: `core`, then platform, then features.
 - **Overrides the PRD and spec:** the Sneak Peek Link component lives in `@sidekick/synergy`, not in `packages/ui`. It knows resolved links, states and dots, and `ui` (foundation) can't import Synergy's types. It builds on `ui` primitives.
 - **Overrides the PRD and spec:** "module" is renamed **provider**: the package that registered an entity type. Resolver and renderer calls are batched per provider. Each type registration names the feature whose entitlement gates it (the mock notes and tasks: providers `sandbox-notes` and `sandbox-tasks`, each gated by the feature of the same key); the mapping lives in code, not in rows. Feature flags (rollout gating) are a separate foundation package, built when something first needs one.
 - **The mock providers are feature packages** (Phase 3 planning, 2026-11-01): `packages/features/_sandbox/notes` and `packages/features/_sandbox/tasks`, not `packages/ops`, because nothing may import `ops`, so neither the app nor the registry could use them there. Two packages, so revoking one feature locks links into it while the other stays readable. The underscore marks them dev-only. See the [[04-phases/03-synergy/00-plan#Decisions made while planning|Phase 3 plan]].
@@ -111,6 +111,8 @@ Foundation says _how_, platform says _what_, features say _which_. **Each layer 
 **D58** `decision` #react #dependencies: Packages that use React list it as a peer dependency, and each app that renders React (`apps/app`, and `apps/www` for its content components) installs it from the pnpm catalog.
 
 ### What
+
+**Not built yet:** the catalog comes in Phase 3b with the first React package beyond `ui` ([[04-phases/03-synergy/00-plan|Synergy plan]], "One React"). Until then `apps/app` alone installs React, at an exact version.
 
 Every workspace package that uses React (`@sidekick/ui`, the `/react` entry of `@sidekick/synergy`, feature packages later) lists `react` (and `react-dom`, if it imports it) as a **peer dependency**. The apps own the installed version (Pratik, 2026-10-31): `apps/app`, and `apps/www`, which renders content components with `renderToStaticMarkup` ([[D227]]). Both take it from the catalog, so they can't drift apart (revised 2026-11-06).
 

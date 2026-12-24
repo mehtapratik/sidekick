@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-2.contracts
 title: Gatekeeper Build Rules and Target Design
 created: 2026-10-18
-updated: 2026-11-19
+updated: 2026-12-24
 kind: plan
-version: 2.8.2
+version: 2.8.3
 tags:
    - plan
    - phase-2
@@ -61,6 +61,14 @@ From lesson 4, Pratik prefers speed over probing: the coach gives the exact code
 | Apply migrations to dev Supabase  | `pnpm db:migrate` (needs `.env.local`)                                            |
 
 ## Target design
+
+> **Post note (2026-12-24).** This section is the design as Phase 2 built it. What changed since:
+>
+> - The foundation packages live in `packages/foundation/*`, and the App in `apps/app` (Synergy lessons 0 and 1). `tests/with-test-db.sh` is now `scripts/test-db/with-test-db.sh` (lesson 2).
+> - `GuardOptions` has `lockUser` (lesson 4). A handler gets `params` and `readEnabledFeatures` instead of `ctx` ([sidekick#75](https://github.com/mehtapratik/sidekick/pull/75)). An error response rolls back ([[D268]]).
+> - `ops` may import platform packages too (lesson 1), and `ALL_FEATURES` lists the two sandbox features (lesson 4).
+>
+> The current guard is in [[with-api-guard]].
 
 The coach builds pieces from this design. In "Pratik writes it" steps it's the answer key, so the coach doesn't show it up front. When Pratik's design differs and both agree to keep Pratik's version, update this section and bump `version`.
 

@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.css.cssmodules
 title: CSS Modules
 created: 2026-09-19
-updated: 2026-11-06
+updated: 2026-12-24
 kind: spec
-version: 2.0.0
+version: 2.0.1
 tags:
    - system-design
    - css
@@ -27,6 +27,8 @@ Some CSS is global by nature, and the list is short and explicit:
 Anything else goes in a module. The public site, `apps/www`, is outside this rule: it is temporary and uses global stylesheets only, with no CSS modules at all ([[D256]], Pratik, 2026-11-06). Its successor follows D47.
 
 ## Enforcement
+
+The Stylelint part of this list is the target, not the code. Today `stylelint.config.js` has one rule (camelCase class names), `pnpm lint:styles` covers only `*.module.css`, and CI does not run it. `stylelint-use-logical` comes in lesson I2 ([[04-phases/03-synergy/00-plan#i18n lessons|plan]]); no lesson has the other changes yet.
 
 - **Stylelint**, one config with two blocks: `*.module.css` keeps camelCase classes (`styles.myClass` is a plain, type-checked property access; `styles['my-class']` is not); the named global files use kebab-case. Both blocks run `stylelint-use-logical` ([[D246]]).
 - **`lint:styles` globs every `.css` file** in `apps/app` and `packages/`, so a new global file outside the list matches no block and fails, the same "explicit list, fail on the unknown" pattern as the boundaries rule.

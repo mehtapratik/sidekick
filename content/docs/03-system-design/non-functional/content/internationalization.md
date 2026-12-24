@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.content.internationalization
 title: Internationalization
 created: 2026-11-05
-updated: 2026-11-06
+updated: 2026-12-24
 kind: spec
-version: 1.1.0
+version: 1.1.1
 tags:
    - system-design
    - content
@@ -15,7 +15,7 @@ status: accepted
 
 **D240** `decision` #i18n: Sidekick ships in English only but stays i18n-ready: adding a language means adding catalogs and an entry in the locale config, with no other code change.
 
-Sidekick has one locale today and no plan for a second. Being ready costs little now and a lot later: a sentence glued together from pieces, a hand-written thousands separator or a `padding-left` has to be found and rewritten in every screen once a second language arrives. So the App and the site are built as if more languages were coming, and the [[04-phases/03-synergy/00-plan#i18n lessons|i18n lessons]] prove it with a mock locale (Pratik, 2026-11-05). This page replaces [[03-system-design/non-functional/content/centralized-copy|Centralized Copy]] once lesson I1 lands.
+Sidekick has one locale today and no plan for a second. Being ready costs little now and a lot later: a sentence glued together from pieces, a hand-written thousands separator or a `padding-left` has to be found and rewritten in every screen once a second language arrives. So the App is built as if more languages were coming (the public site is temporary and stays out of it, [[D256]]), and the [[04-phases/03-synergy/00-plan#i18n lessons|i18n lessons]] prove it with a mock locale (Pratik, 2026-11-05). This page replaces [[03-system-design/non-functional/content/centralized-copy|Centralized Copy]] once lesson I1 lands.
 
 ## Library
 
@@ -42,8 +42,8 @@ No profile columns yet (Pratik, 2026-11-06): the device already knows both. A st
 **D244** `rule` #i18n: A message is a whole sentence in ICU syntax, with plurals and selects inside it; code never builds a sentence by joining messages or changing their case. derived-from [[D240]]
 
 - **`@sidekick/i18n`** holds what every app shares: the `common` catalog (the app name, generic errors, words like Sign in once two packages use them), the locale config (supported locales, the default, each locale's direction, and which are mock), the named formats, the `AppConfig` types that make `t('auth.signIn')` type-checked, and `mergeCatalogs`, which throws on a duplicate namespace.
-- **Each package** ships `messages/<locale>.json` with one top-level key, its namespace (`synergy`, `app`, `www`). There is no `defineMessages`: catalogs are data, not code (Pratik, 2026-11-05).
-- **Each app assembles** its catalogs for the locale, the way the feature registry collects manifests: the App in `i18n/request.ts`, the site in its translator helper.
+- **Each package** ships `messages/<locale>.json` with one top-level key, its namespace (`synergy`, `app`, `sandbox-notes`). There is no `defineMessages`: catalogs are data, not code (Pratik, 2026-11-05).
+- **Each app assembles** its catalogs for the locale, the way the feature registry collects manifests: the App in `i18n/request.ts`. A later public face does the same in its own translator helper.
 - **Why colocate:** a feature's words change with the feature, and deleting a feature deletes its words. The `common` catalog keeps shared words from drifting apart, which is what [[D36]] was for.
 
 **D249** `rule` #i18n #ui: `@sidekick/ui` holds no words and imports no i18n library; every word in a primitive is a required `string` prop named `<purpose>Label` (`closeLabel`, `loadingLabel`), which the caller fills from its own catalog. derived-from [[D243]]
@@ -76,7 +76,7 @@ In right-to-left text ArrowLeft means next, a "back" arrow points right, and `in
 
 **D247** `rule` #i18n: Arabic (`ar`) is a mock locale for the test pages only: marked `mock` in the locale config, never offered to people, and required only of the catalogs the test pages read. derived-from [[D240]]
 
-Each app has one dev-only test page (the App's `/dev/i18n` returns 404 in production) that renders the same sample twice, side by side, in English and in Arabic: a form with validation messages, a count that needs plurals, a price, a date, a relative time and a list. Arabic exercises everything at once: right-to-left, Arabic-Indic digits, its own separators, currency placement and six plural forms. Its text is machine-written; the English column is how it is checked.
+The App has one dev-only test page (`/dev/i18n`, which returns 404 in production) that renders the same sample twice, side by side, in English and in Arabic: a form with validation messages, a count that needs plurals, a price, a date, a relative time and a list. Arabic exercises everything at once: right-to-left, Arabic-Indic digits, its own separators, currency placement and six plural forms. Its text is machine-written; the English column is how it is checked.
 
 **D248** `rule` #i18n: Lint keeps the catalogs and direction honest: `eslint-plugin-i18next`'s `no-literal-string` on user-facing code, `stylelint-use-logical` on CSS, `sidekick/catalog-namespace` on catalogs, and a catalog check that fails on the same English text in two catalogs or a missing catalog for a supported locale. derived-from [[D243]] derived-from [[D246]]
 

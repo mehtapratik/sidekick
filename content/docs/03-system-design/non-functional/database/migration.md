@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.migration
 title: Migration
 created: 2026-09-19
-updated: 2026-12-09
+updated: 2026-12-24
 kind: spec
-version: 1.4.0
+version: 1.4.1
 tags:
    - system-design
    - database
@@ -13,9 +13,9 @@ tags:
    - pnpm
 ---
 
-1. Every feature (aka. package) will have its own `schema.ts`, `drizzle.config.ts`, and `migration` scripts There is NO global `drizzle-orm` config.
+1. Every feature (aka. package) will have its own `schema.ts`, `drizzle.config.ts`, and `migration` scripts. There is NO global `drizzle-orm` config.
    1. This is to support [[isolation|feature level isolation]] and to support independent feature deployments in future.
-2. With help of [[corepack]], `pnpm db:migrate` will orchestrate package (feature) discovery, running migration scripts in right order and failing fast on errors.
+2. With help of [[turborepo]], `pnpm db:migrate` will orchestrate package (feature) discovery, running migration scripts in right order and failing fast on errors.
 3. Having each package own its own database migration config eliminates the issues of schema drift, inconsistent environments, and hidden migration dependencies.
 
 ## How it works (Synergy lesson 2)
