@@ -223,7 +223,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B24 — Outbox bookmarks, pruning and a lag alert
 
-**What:** Each outbox reader's bookmark (the last `(xact_id, id)` it processed), reads bounded by `pg_snapshot_xmin`, a job that deletes events behind every bookmark and older than 90 days, an alert when a reader's oldest unprocessed event gets too old, and a deliberate step to retire a reader. `outbox_reader` has no login yet.
+**What:** Each outbox reader's bookmark (the last `(xact_id, id)` it processed), reads bounded by `pg_snapshot_xmin`, a job that deletes events behind every bookmark and older than 90 days, an alert when a reader's oldest unprocessed event gets too old, and a deliberate step to retire a reader. `outbox_reader` has no login yet. Old `idempotency_keys` rows wait for the same first pruning job ([[03-system-design/non-functional/api/idempotent-api|Idempotent API]]).
 
 **Why deferred:** Nothing reads the outbox in Phase 3, and one user's events are small ([[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]], Synergy lesson 5, 2026-11-23).
 

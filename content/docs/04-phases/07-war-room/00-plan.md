@@ -26,6 +26,7 @@ depends_on:
 > **Milestone:** Planning and push-button execution. Tasks exist; one click on a configured button (e.g., "School+Car") creates tomorrow's pickup task without typing a word.
 > **Learning payoff:** Workflow/action modeling, form-defaults configuration, composing features through Synergy.
 > **Prerequisites:** War Room and Factory PRDs in `content/docs/02-prd/`.
+> **From the Synergy PRD:** this phase also links plans to datums and scheduled jobs, which proves links and locked states between two real modules ([[02-prd/03-features/01-synergy/08.prd.features.synergy.scope-and-phases#Rest of the MVP (lands with the modules that need it)|its list]]). The tasks below do not have it yet.
 > **Context note:** War Room and Factory own **Tier 2 situational state** (current projects, priorities, goals, calendar, daily briefs — [[03-system-design/functional-design/01-core-drive/00-tiered-context-model|tiered context model]]). Once their entities exist, wire them into the Context Assembler as structured-query sources (task 7A.5). Boundary rule: they store state, never values — values live in Core Drive.
 
 ### 7A — War Room

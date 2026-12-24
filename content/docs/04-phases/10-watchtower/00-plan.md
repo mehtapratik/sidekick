@@ -35,7 +35,7 @@ depends_on:
 | 10.5  | Audit API error responses — every error is `{ code }` with any details beside it, never words ([[D201]]). Handlers already answer that way; the guard's own `{ error, code }` is brought in line earlier, by backlog B15 | 🟡         | 🧩       |
 | 10.6  | Review and audit all API routes — confirm every route uses `withApiGuard`                | 🟢         | 🔐       |
 | 10.7  | Audit all queries — confirm `where(isNull(table.deletedAt))` on soft-delete tables, unless a query asks for tombstones on purpose ([[D11]])          | 🟢         | 🗄️       |
-| 10.8  | Add basic rate limiting on auth routes and AI chat endpoint                              | 🟡         | 🔐       |
+| 10.8  | Add basic rate limiting on auth routes, the AI chat endpoint, and creates refused because the id is taken, the defence against probing ids ([[03-system-design/non-functional/api/idempotent-api\|Idempotent API]]) | 🟡         | 🔐       |
 | 10.9  | Run a manual penetration test of your own app — try to access another user's data        | 🔴         | 🔐       |
 | 10.10 | Audit input validation — every route handler validates with zod (`parseRequestBody`, in place since Synergy lesson 4)                                     | 🟡         | 🧩       |
 

@@ -28,6 +28,7 @@ depends_on:
 > **Milestone:** Sidekick gets its mind. Core Drive holds your principles, values, and mental models; your content is semantically searchable; and Alter Ego — grounded in Core Drive + Taxila — answers as the version of you who sees clearly.
 > **Learning payoff:** pgvector, HNSW indexes, semantic chunking, provider-agnostic AI routing, streaming structured responses, RAG pipeline design.
 > **Prerequisites:** Write the Core Drive and Alter Ego PRDs in `content/docs/02-prd/`. The Alter Ego PRD must specify the source-attribution contract (internal vs. web source classes, color coding, footnotes — see [[02-prd/02-ai/prd.ai.source-attribution|Source Attribution]] and [[03-system-design/functional-design/03-ai/structured-response-attribution|Structured Response Attribution]]).
+> **From the Synergy PRD:** this phase also gets AI tag suggestions that wait for approval, AI-generated narratives that link their sources, and AI advice on whether a change deserves a new version ([[02-prd/03-features/01-synergy/08.prd.features.synergy.scope-and-phases#Rest of the MVP (lands with the modules that need it)|its list]]). The tasks below do not have them yet.
 
 ### 6A — Core Drive (context layer)
 

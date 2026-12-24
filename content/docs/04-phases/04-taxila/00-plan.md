@@ -26,6 +26,7 @@ depends_on:
 > **Milestone:** The first product module, end-to-end: atomic notes and knowledge sources you can create, enrich with metadata, link, and browse — reached through the command-palette shell. Every future module follows this pattern.
 > **Learning payoff:** The complete feature loop: PRD → schema → migration → API → repository → UI. Polymorphic content design. Command-palette UX.
 > **Prerequisite:** Write the Taxila PRD in `content/docs/02-prd/` before starting (new convention).
+> **From the Synergy PRD:** this phase also gets `derived-from` links between narratives and datums, the supersede confirmation, and anchors in Taxila's editor ([[02-prd/03-features/01-synergy/08.prd.features.synergy.scope-and-phases#Rest of the MVP (lands with the modules that need it)|its list]]). The tasks below do not have them yet.
 
 | #    | Task                                                                                                                                                                             | Complexity | Learning |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
