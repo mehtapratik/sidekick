@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-23
+updated: 2026-12-24
 kind: plan
-version: 1.15.0
+version: 1.16.0
 status: deferred
 tags:
    - plan
@@ -43,6 +43,8 @@ These items are known, intentional gaps — deferred, not forgotten.
 - **Dedicated admin Drizzle client** in `packages/core` scoped exclusively to erasure operations, distinct from the runtime `db` instance
 
 **Erasing one entity** (from the planning of Synergy lesson 11, 2026-12-23): the same pathway must also erase a single entity, for example a note that held a password (spec story 48, [[D120]]). It needs its own design. Erasing the index row removes its links by cascade, and a mark in another note then names a link that does not exist, so that note's next save answers 422 `mention_not_allowed`. Something must stay behind so that the mark can say "permanently removed".
+
+**Old tombstones** (review of the lesson 11 plan, 2026-12-24): when every table keeps its tombstones visible, deleted rows stay forever. The same job should also purge tombstones after a fixed age.
 
 **When to implement:** Before the commercial launch: it is a prerequisite ([[D311]]; Pratik, 2026-12-23). Earlier if external users arrive first, or when a compliance review requires a documented erasure process.
 
@@ -318,3 +320,13 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** No screen shows links yet, and a restore of one link arrives in lesson 11 (Pratik's question in Synergy lesson 10, 2026-12-23). To keep the association live with a mark was rejected: an association never asks for attention, and each dropped text would leave a broken link that someone must remove by hand.
 
 **When to implement:** With the 3b links panel, after lesson 11's restore.
+
+### B35 — Links that did not come back after a restore
+
+**What:** A read of a source's links that a restore left behind, each with its reason now, and a place on the source's page that shows them with an "Undo" action: an alert card or a lasting notification. Example: note A is restored without its link to task T, because T is deleted. The author closes the message, restores T, and then wants the link back. The undo exists ([[D306]]), but nothing lists the link: `GET` on a tombstone is 404, and the lists show live links only.
+
+**What is already there:** the tombstones keep the entity's `deletion_batch_id` ([[D315]]), and `entity.restored` records what did not come back ([[D310]]), so this needs no migration.
+
+**Why deferred:** It is a user experience question, and no screen restores an entity yet (Pratik, 2026-12-24).
+
+**When to implement:** Phase 3b, with the links panel and B34.

@@ -4,8 +4,8 @@ title: "Synergy - Feature Specifications"
 created: 2026-10-28
 kind: prd
 audience: everyone
-updated: 2026-12-23
-version: 1.8.0
+updated: 2026-12-24
+version: 1.9.0
 status: accepted
 tags:
    - prd
@@ -88,7 +88,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 42. **D114** `requirement` #synergy #staleness: (source's author) Mark a changed link "still holds" to clear its dot. derived-from [[D70]]
 43. **D115** `requirement` #synergy #staleness: (source's author) Point a link at one of the entries that superseded its target. derived-from [[D70]]
 44. **D116** `requirement` #synergy #staleness: (source's author) Unlink a stale link. derived-from [[D70]]
-45. **D117** `requirement` #synergy #staleness: Deleting an entity that others reference is refused with the referencer count. Deprecate or supersede it instead. derived-from [[D70]]
+45. **D117** `requirement` #synergy #staleness: Deleting an entity that others reference with a typed link is refused with the referencer count. Deprecate or supersede it instead. An untyped link, such as a plain mention, does not block the delete ([[D319]]). derived-from [[D70]]
 46. **D118** `requirement` #synergy #staleness: Deleting a source removes its outgoing links, which can free its targets. derived-from [[D70]]
 47. **D119** `requirement` #synergy #staleness: Restore brings back what a delete removed, except a link that can no longer be true, which it names. It never touches the version. derived-from [[D70]]
 48. **D120** `requirement` #synergy #staleness: Permanent erasure overrides the delete block and leaves referencers a "permanently removed" placeholder. derived-from [[D70]]

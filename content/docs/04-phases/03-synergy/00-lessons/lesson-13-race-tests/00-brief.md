@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-13-race-tests
 title: "Synergy Lesson 13: Race Tests"
 created: 2026-11-01
-updated: 2026-12-23
+updated: 2026-12-24
 kind: plan
-version: 1.2.0
+version: 1.3.0
 tags:
    - plan
    - phase-3
@@ -32,8 +32,8 @@ status: planned
 
 1. **A two-connection harness.** A test helper that opens two transactions for the same user and lets a test step them in a chosen order.
 2. **A passage link on an old copy.** Connections A and B read the same note (its `content_seq`); B saves it; A saves on its old base with an anchor and its declared link. A gets 409 `stale_content`, and the link does not exist ([[D301]]).
-3. **Delete racing a new reference.** A starts deleting a task; B creates a reference into it; exactly one of them commits, and the other fails with `delete_blocked` or `not_found`, never both succeeding.
-4. **Restore after the graph changed.** A deleted note references a task. A starts restoring the note; B deletes the task. If A is first, B fails with `delete_blocked`. If B is first, the note comes back without the link, and the answer lists it with `target_deleted`. A live reference to a deleted task never exists. Then the cycle: a reference is unlinked; A undoes it while B creates the reverse reference; exactly one commits. (Corrected 2026-12-23: restoring an entity can't close a cycle, because nothing can reference a deleted entity.)
+3. **Delete racing a new reference.** A starts deleting a task; B creates a typed reference into it (an `untyped` one does not block, [[D319]]); exactly one of them commits, and the other fails with `delete_blocked` or `not_found`, never both succeeding.
+4. **Restore after the graph changed.** A deleted note cites a task (a typed reference). A starts restoring the note; B deletes the task. If A is first, B fails with `delete_blocked`. If B is first, the note comes back without the link, and the answer lists it with `target_deleted`. A live typed reference to a deleted task never exists. Then the cycle: a reference is unlinked; A undoes it while B creates the reverse reference; exactly one commits. (Corrected 2026-12-24: restoring an entity can close a cycle too, through an `untyped` link that stayed live into it; lesson 11 tests that case.)
 5. **Cycle-check timing.** Generate a large synthetic graph for one user (sizes decided in the lesson, from realistic to far beyond MVP), time the cycle check on create, and record the numbers in the walkthrough and in the store-choices decision. They decide whether a closure table is ever needed.
 6. **Break it.** Remove the lock call from one write and watch the delete race let both commit; put it back.
 
