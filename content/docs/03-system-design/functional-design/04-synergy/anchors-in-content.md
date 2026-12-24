@@ -5,7 +5,7 @@ title: Anchors in Content
 created: 2026-10-30
 updated: 2026-12-24
 kind: spec
-version: 2.3.0
+version: 2.4.0
 tags:
    - system-design
    - synergy
@@ -27,9 +27,9 @@ status: accepted
 
 **D305** `decision` #synergy #anchors: "Anchor" is the term for the target's side of a link to words, in code, columns, codes and events (`anchoredText`, `anchor_referenced`, `anchor_removed`). "Passage" is a plain English word for any text, and never names a thing in code (Pratik, 2026-12-22, Synergy lesson 10). derived-from [[D300]] derived-from [[D277]]
 
-**D318** `rule` #synergy #anchors #restore: When the anchor is gone, a restored reference comes back marked `anchor_removed`, and an association does not come back (Pratik, 2026-12-23, planning of Synergy lesson 11; revised 2026-12-24 after the plan review). `anchor_removed_in_version` keeps the version it had, or takes the target's version at the restore when it had none. While the link was a tombstone, any save of the target could drop the words, a revision too, so there may be no version that removed them. When the anchor is there, `anchored_text` takes the words under it now. derived-from [[D302]] derived-from [[D306]]
+**D318** `rule` #synergy #anchors #restore: Deferred 2026-12-24 by [[D323]] to backlog B36, before it was built. When the anchor is gone, a restored reference comes back marked `anchor_removed`, and an association does not come back (Pratik, 2026-12-23, planning of Synergy lesson 11; revised 2026-12-24 after the plan review). `anchor_removed_in_version` keeps the version it had, or takes the target's version at the restore when it had none. While the link was a tombstone, any save of the target could drop the words, a revision too, so there may be no version that removed them. When the anchor is there, `anchored_text` takes the words under it now. derived-from [[D302]] derived-from [[D306]]
 
-[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|Synergy lesson 10]] builds this page, and lesson 11 builds [[D318]].
+[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|Synergy lesson 10]] builds this page. [[D318]] waits in backlog B36.
 
 ## What
 
@@ -55,7 +55,7 @@ Each save of B reports the anchors its content still has (`extractRefs`). Synerg
 | ------------------------- | ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | is gone                   | is a revision      | the save is refused, 409 `anchor_referenced`          | becomes a tombstone; only its source's `updated_at` moves (actor `system`, with the reason) |
 | is gone                   | is a new version   | stays live and shows "passage removed"                 | becomes a tombstone, as above                                                               |
-| comes back                | is of either kind  | "passage removed" goes away                            | stays a tombstone; only an explicit restore brings it back (lesson 11)                      |
+| comes back                | is of either kind  | "passage removed" goes away                            | stays a tombstone; the MVP has no restore ([[D323]])                      |
 
 - **The refusal names each link** with its source and its anchored text: `anchors: [{ relationshipId, fromId, anchoredText }]`. The editor shows the list, and a bot repairs its document from it.
 - **Editing the words inside the anchor is allowed.** The passage is still there, and the stored text is updated ([[D304]]).
@@ -82,7 +82,10 @@ Each save of B reports the anchors its content still has (`extractRefs`). Synerg
 - Passages need Tiptap. The plans put Tiptap in Phase 5 and Taxila's passages in Phase 4; [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]] resolves the order.
 - Markdown export drops anchors; importing re-attaches them by quote. The quote re-matcher asks the user when the best match is weak. The words around a quote (prefix and suffix) are not stored: while the anchor is in the content, they can be read there.
 - A bot that drops an anchor mark gets `anchor_referenced` with the quotes, never silent loss.
-- Cut and paste as two separate saves looks like a removal in between; the editor holds the save until the paste lands.
+- **Pasted text loses its links in the MVP** ([[D326]]): the editor strips `relationship` and `anchor` marks on paste, and the author links again. Cutting words that a typed reference points at is a removal, so the save is refused until the author undoes it or saves a new version.
+- **Undo after an autosave:** the author deletes a paragraph, autosave removes its links, and Ctrl+Z brings the marks back with dead ids ([[D296]]). In the MVP the editor makes those links again with new ids, through the links a save declares (Pratik, 2026-12-24). That is the editor lesson's work and needs no change in Synergy.
+- **Why the two columns stay** when `entity_mentions` goes ([[D314]], reviewed 2026-12-24). `anchored_text` and `anchor_removed_in_version` can't be worked out from the content. The words are in the target's content, which only its provider can read, and after a removal they are nowhere else. The column also tells a save which live links must still have an anchor. Without the second column, a reference whose words version 5 removed would refuse every later revision, because Synergy could not know that the removal was accepted.
+- **An anchor whose link its source removed** shows as plain text in the MVP: the editor hides an anchor mark that no live link uses, and drops it at the next save ([[D326]]).
 - For the editor: the `anchor` mark needs `inclusive: false` (typing at its edge does not extend it) and `excludes: ''` (two links on the same words).
 
 ## Options not taken
@@ -93,6 +96,7 @@ Each save of B reports the anchors its content still has (`extractRefs`). Synerg
 
 ## Decision History
 
+- 2026-12-24 · accepted · Anchors stay in the MVP; pasted text loses its links ([[D326]]); [[D318]] deferred with restore (scope review)
 - 2026-12-24 · revised · Which version a restored reference names ([[D318]]) (review of the lesson 11 plan)
 - 2026-12-23 · accepted · What a restore does when the anchor is gone ([[D318]]) (planning of Synergy lesson 11)
 - 2026-12-22 · accepted · "Anchor" replaces "passage" in every name in code; `quote` becomes `anchoredText` ([[D305]]) (Synergy lesson 10)

@@ -5,7 +5,7 @@ created: 2026-10-28
 kind: prd
 audience: everyone
 updated: 2026-12-24
-version: 1.9.0
+version: 1.10.0
 status: accepted
 tags:
    - prd
@@ -57,13 +57,13 @@ A prefix in brackets names the only actors a story applies to. A story without o
 17. **D89** `requirement` #synergy #links: Link the same pair more than once, in the same direction, with different labels. derived-from [[D69]]
 18. **D90** `requirement` #synergy #links: Make a list link: several ordered targets under one label ("Why? guilt, new ideas, perfectionism"). derived-from [[D69]]
 19. **D91** `requirement` #synergy #links: Reorder the members of a list link. derived-from [[D69]]
-20. **D92** `requirement` #synergy #links: Tag a relationship. derived-from [[D69]]
+20. **D92** `requirement` #synergy #links: Tag a relationship (after the MVP, [[D326]]). derived-from [[D69]]
 21. **D93** `requirement` #synergy #links: Delete a link at any time. derived-from [[D69]]
 22. **D94** `requirement` #synergy #links: The link picker greys out entries that would close a reference loop ("would create a loop") and offers to mention the existing link instead. derived-from [[D70]]
 23. **D95** `requirement` #synergy #links: (bot, agent) A request that would close a reference loop is refused with the chain named. derived-from [[D70]] derived-from [[D3]]
 24. **D96** `requirement` #synergy #links: Mention one link from both of its entities, as often as needed. It stays one relationship. derived-from [[D69]]
-25. **D97** `requirement` #synergy #links: (target's author) Mentions of a link its source removed show "No longer linked" until dismissed or relinked. derived-from [[D69]]
-26. **D98** `requirement` #synergy #links: Undoing an unlink restores the same link. Linking the pair again later creates a new one, and old mentions can be relinked to it. derived-from [[D69]]
+25. **D97** `requirement` #synergy #links: (target's author) Mentions of a link its source removed show "No longer linked" until dismissed. Relinking them comes after the MVP ([[D326]]). derived-from [[D69]]
+26. **D98** `requirement` #synergy #links: Undoing an unlink restores the same link (after the MVP, [[D323]]). Linking the pair again later creates a new one, and old mentions can be relinked to it (after the MVP, [[D326]]). derived-from [[D69]]
 27. **D99** `requirement` #synergy #links: Linking into a module the account doesn't have is refused. derived-from [[D69]]
 28. **D100** `requirement` #synergy #links: Define a term in the Lexicon (Taxila): an entity of type `term` with a short definition or acronym expansion, aliases and abbreviations. derived-from [[D69]]
 29. **D101** `requirement` #synergy #links: Link any word to a term with a `defined-by` association. It renders as a minimal link: hovering shows the definition in the browser's native tooltip (an abbreviation element for acronyms), and clicking opens the term in Taxila. derived-from [[D69]]
@@ -74,8 +74,8 @@ A prefix in brackets names the only actors a story applies to. A story without o
 31. **D103** `requirement` #synergy #tags: Tags are lowercased automatically. Anything else is rejected with a hint. derived-from [[D72]]
 32. **D104** `requirement` #synergy #tags: Autocomplete suggests the keys already in use and the keys Sidekick ships. derived-from [[D72]]
 33. **D105** `requirement` #synergy #tags: Rename a tag once; it changes everywhere. derived-from [[D72]]
-34. **D106** `requirement` #synergy #tags: Merge one tag into another. The old name then suggests and applies the merged tag. derived-from [[D72]]
-35. **D107** `requirement` #synergy #tags: Deprecate a tag or a relationship type. Existing uses stay; new ones are refused. derived-from [[D72]]
+34. **D106** `requirement` #synergy #tags: Merge one tag into another. The old name then suggests and applies the merged tag (after the MVP, [[D326]]). derived-from [[D72]]
+35. **D107** `requirement` #synergy #tags: Deprecate a tag or a relationship type (after the MVP, [[D326]]). Existing uses stay; new ones are refused. derived-from [[D72]]
 36. **D108** `requirement` #synergy #tags: (agent) Suggest tags. They wait for approval unless the user turns on auto-accept. derived-from [[D72]] derived-from [[D1]]
 
 **Keeping links true**
@@ -88,9 +88,9 @@ A prefix in brackets names the only actors a story applies to. A story without o
 42. **D114** `requirement` #synergy #staleness: (source's author) Mark a changed link "still holds" to clear its dot. derived-from [[D70]]
 43. **D115** `requirement` #synergy #staleness: (source's author) Point a link at one of the entries that superseded its target. derived-from [[D70]]
 44. **D116** `requirement` #synergy #staleness: (source's author) Unlink a stale link. derived-from [[D70]]
-45. **D117** `requirement` #synergy #staleness: Deleting an entity that others reference with a typed link is refused with the referencer count. Deprecate or supersede it instead. An untyped link, such as a plain mention, does not block the delete ([[D319]]). derived-from [[D70]]
+45. **D117** `requirement` #synergy #staleness: Deleting an entity that others reference with a typed link is refused with the referencer count. Deprecate or supersede it instead. An untyped link, such as a plain mention, is an association and does not block the delete ([[D325]]). derived-from [[D70]]
 46. **D118** `requirement` #synergy #staleness: Deleting a source removes its outgoing links, which can free its targets. derived-from [[D70]]
-47. **D119** `requirement` #synergy #staleness: Restore brings back what a delete removed, except a link that can no longer be true, which it names. It never touches the version. derived-from [[D70]]
+47. **D119** `requirement` #synergy #staleness: Restore brings back what a delete removed, except a link that can no longer be true, which it names (after the MVP, [[D323]]). It never touches the version. derived-from [[D70]]
 48. **D120** `requirement` #synergy #staleness: Permanent erasure overrides the delete block and leaves referencers a "permanently removed" placeholder. derived-from [[D70]]
 49. **D121** `requirement` #synergy #staleness: Links into a disabled module stay as they are until it is re-enabled or the link is removed. derived-from [[D70]]
 
@@ -158,7 +158,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 91. **D163** `requirement` #synergy #violations: Resolve a violation by unlinking it. derived-from [[D70]]
 92. **D164** `requirement` #synergy #violations: Waive a violation by changing its type to `exception-to`. It stays the same link, with a fresh snapshot of the rule. derived-from [[D70]]
 93. **D165** `requirement` #synergy #violations: Filter an entity's links or backlinks by type: "what violates this rule?" derived-from [[D72]]
-94. **D166** `requirement` #synergy #violations: List links of one type across every module: every open violation in one list. derived-from [[D72]]
+94. **D166** `requirement` #synergy #violations: List links of one type across every module: every open violation in one list (after the MVP, [[D326]]). derived-from [[D72]]
 
 ## Implementation Decisions
 
@@ -177,7 +177,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 - Version log: entity, version, optional change note, actor, time.
 - Relationships: id, owner, from, to (empty on a list row), parent (list members), position, optional label, optional type, version and revision snapshot, a quote of the passage and the version that removed it (both empty for a whole-entity target), `attached`, `mentioned`, actor, timestamps, soft delete with actor, reason and `deletion_batch_id` (a tombstone, so mentions can explain why a link is gone and undo or restore brings back exactly what one delete removed). `type` is never empty: untyped links use the seeded system type `untyped`. A `role` (`solo`, `list`, `member`) and fractional positions with a unique `(parent, position)`. Every row with a `to` is a complete `from → to` edge: list members repeat their list row's `from` and `type`, and a composite foreign key, `(parent_id, from_id, type, parent_role)` referencing `(id, from_id, type, role)`, makes a mismatch or a nested list impossible. `from` never changes after creation.
 - Relationship types: source key (how the source reads it, the type's identity), target key (how the target reads it), kind (reference or association), status (active or deprecated), system flag. Their labels, like every label Synergy shows (type names, statuses, states, error messages), come from `packages/copy`; Synergy stores and returns keys only. Seeded with the starter vocabulary: `derived-from`/`source-of`, `cites`/`cited-by`, `supported-by`/`evidence-for`, `explained-by`/`explains`, `inspired-by`/`inspiration-for`, `next`/`previous`, `related-to`, `contradicts`, `defined-by`/`defines`, `violates`/`violated-by` (an association from the offender to the rule it breaks), `exception-to`/`has-exception` (a reference from an exception to the rule it limits), `superseded-by`/`supersedes` (a reference, stored from the old entity to each replacement), and the system type `untyped`.
-- Tags: id, owner, name (one optional `key:` prefix), description, status, alias-of. A check constraint enforces lowercase ASCII letters, digits, dashes and at most one colon. Tag applications link a tag to an entity or a relationship.
+- Tags: id, owner, name (one optional `key:` prefix), description. Status, alias-of and tags on relationships come after the MVP ([[D326]]). A check constraint enforces lowercase ASCII letters, digits, dashes and at most one colon. Tag applications link a tag to an entity or a relationship.
 - Outbox: event type, subject, actor, time, payload and transaction id (`pg_current_xact_id()`, so readers can follow commit order). Written in the same transaction as the change. The event types are listed in the [[03-system-design/functional-design/04-synergy/00-overview|system design]]. Read by a dedicated read-only role outside RLS. Nothing consumes it in Phase 3.
 - Every table: client-generated UUIDs, `updated_at`, actor on writes, and RLS comparing the uuid column directly to `nullif(current_setting('app.current_user_id', true), '')::uuid`, and nothing else: the repository filters tombstones per query, and the update trigger lets a restore through ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]). Syncable tables soft-delete, and their unique indexes are partial on live rows. The outbox and idempotency keys are non-syncable and hard-deleted. Phase 3 also rewrites the existing policies in migrations 0002 and 0007, which cast the column to text.
 - Indexes on `to` (backlinks and the passage check), `from`, (`parent`, `position`), tag applications by tag, index rows by owner and status, and trigram and full-text indexes on display names that lead with the owner (`btree_gin`).
@@ -190,12 +190,12 @@ A prefix in brackets names the only actors a story applies to. A story without o
 - Delete is refused while any reference points at the entity. Associations don't count. Erasure overrides and leaves a placeholder.
 - Every Synergy write takes the per-user lock first, before reading anything, so the delete block and the cycle check can't race and there is one lock order.
 - A reference may not close a cycle. The server checks reachability under that lock in the same transaction as the insert. A recursive query (with Postgres's `CYCLE` clause) is the starting point; the closure table waits for measurements.
-- Restore and undo re-run the delete block and the cycle check. Restoring an entity brings back what it can and lists each link that could not come back, with the reason; undoing one link is refused with `restore_conflict` when that link can't come back ([[D306]]).
+- After the MVP ([[D323]]): restore and undo re-run the delete block and the cycle check. Restoring an entity brings back what it can and lists each link that could not come back, with the reason; undoing one link is refused with `restore_conflict` when that link can't come back ([[D306]]).
 - An open violation is a live `violates` link; there is no status. Resolving it unlinks it, and waiving it changes its type to `exception-to`. A type change from an association to a reference takes a fresh snapshot of the target and runs the cycle check. See [[02-prd/03-features/01-synergy/02.prd.features.synergy.relationships#Violations and exceptions|Violations and exceptions]].
 - `superseded-by` is a reference stored from the old entity to each of its replacements, any number of them. Creating the first one marks the source superseded after a confirmation step that reports the referencer count; removing the last one sets it back to active.
 - Locked, redacted and deleted are decided on the server, before any resolver runs, using the same entitlement check as `withApiGuard`.
 - A mention is a place in an entity that shows a relationship: direct (the link itself, with its own display type), alias (the author's words carry it) or attached (held in a field or links panel). A relationship may have any number of mentions, in its source and in its target; mentions in the target read with the inverse name. Staleness, the delete block and the cycle check follow the stored direction only. Unlinking, or removing the source's last mention of any kind, soft-deletes the relationship; removing the target's mentions never does. On each save the provider reports the current set of relationship ids its content mentions, and Synergy works out what changed; a mention of a relationship with neither end at that entity is refused. A link made from selected text is declared by the save that carries its mark, so it starts mentioned, not attached. See [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]].
-- Mentions of a soft-deleted relationship resolve to the state "No longer linked": the text stays, the link is disabled, and the copy is neutral about why. Synergy never edits the target's content or counters; its author dismisses (plain text stays) or relinks. Undo restores the same relationship id. Linking the pair again later creates a new relationship, and old mentions can be relinked to it.
+- Mentions of a soft-deleted relationship resolve to the state "No longer linked": the text stays, the link is disabled, and the copy is neutral about why. Synergy never edits the target's content or counters; its author dismisses (plain text stays) or relinks. Linking the pair again later creates a new relationship, and old mentions can be relinked to it.
 - A save that removes a passage with incoming references is refused with `anchor_referenced` unless it is a new version. The provider reports the anchors its content still has; Synergy compares them with the live links into the entity's passages, so the database work stays small. Associations don't protect passages; they are removed with them.
 - Updates carry the `content_seq` they started from, and stale writes get a conflict error (`stale_content`). A link into a passage is declared in the target's save, so a stale save makes no link either ([[D301]]). The check is per entity, not per user, so it already covers two people saving in parallel or one after another; merging instead of refusing waits for collaboration.
 
@@ -232,7 +232,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 }
 ```
 
-- Stable error codes: `delete_blocked` (with the referencer count), `anchor_referenced` (with the links), `cycle` (with the chain), `locked`, `stale_content`, `restore_conflict`, `confirmation_required`, `not_found` (also for another user's ids, so a response never reveals whether one exists), `invalid_tag`, `deprecated_vocabulary`.
+- Stable error codes: `delete_blocked` (with the referencer count), `anchor_referenced` (with the links), `cycle` (with the chain), `locked`, `stale_content`, `save_conflict`, `confirmation_required`, `not_found` (also for another user's ids, so a response never reveals whether one exists), `invalid_tag`, `deprecated_vocabulary`.
 - Every create accepts an idempotency key.
 - Every list (backlinks, search, tags, version log, list-link members) pages by cursor.
 - The render cache is keyed by entity, `content_seq` and display type, holds render data only (states are read fresh, including those of links inside a preview), sits behind a plain get/set interface with in-process storage, and responses carry an ETag that is a hash of the whole response, not `content_seq` ([[D271]]).
@@ -253,12 +253,12 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
    - a reference cycle is refused with `cycle`
    - `key:value` tags work, and invalid tags are refused
    - search finds entities by title and metadata
-   - turning a module's entitlement off makes its links locked, with no content in the response
+   - turning a module's entitlement off makes its links locked, with no content in the response, and its own entities answer 403 ([[D324]])
    - another user's entities never appear in any response
-- Further cases at the same seam: list links keep their order, restore brings back what delete removed, erasure leaves a placeholder, removing a referenced passage is refused with `anchor_referenced` unless the save is a new version (then the reference shows the red dot and "passage removed"), deleting a passage removes associations into it and moves only the source's `updated_at`, a stale-content update is refused, and so is the passage link it declares, after the graph changed a restore lists the links that could not come back and an undo is refused with `restore_conflict`, a retried create with the same idempotency key links once, backlinks page correctly, a relationship mentioned from both ends stays one relationship and creates no cycle, removing the source's last mention leaves the target's mentions "No longer linked", undoing an unlink restores the same relationship id, a `violates` link neither goes stale nor blocks deleting the rule, and retyping it to `exception-to` keeps its id, takes a fresh snapshot and then blocks the rule's delete.
+- Further cases at the same seam: list links keep their order, erasure leaves a placeholder, removing a referenced passage is refused with `anchor_referenced` unless the save is a new version (then the reference shows the red dot and "passage removed"), deleting a passage removes associations into it and moves only the source's `updated_at`, a stale-content update is refused, and so is the passage link it declares, a retried create with the same idempotency key links once, backlinks page correctly, a relationship mentioned from both ends stays one relationship and creates no cycle, removing the source's last mention leaves the target's mentions "No longer linked", a `violates` link neither goes stale nor blocks deleting the rule, and retyping it to `exception-to` keeps its id, takes a fresh snapshot and then blocks the rule's delete.
 - **Second seam: the Sneak Peek Link component.** Component tests render it with a fake renderer registry and stubbed resolved links, and assert what a reader perceives (text, link roles, text equivalents of the marks) for each display type and state. Sidekick has no component tests yet. They run in Vitest browser mode with Testing Library and MSW ([[03-system-design/non-functional/testing/testing-layers|Testing layers]]).
 - **The playground is for eyes, not assertions.** It lets the owner check the outcome by hand and doubles as the natural target for end-to-end or visual regression tests later.
-- Race tests open two database connections: a save of the target while it is open elsewhere, a delete racing a new reference into the same target, and a restore after the graph changed.
+- Race tests open two database connections: a save of the target while it is open elsewhere, a delete racing a new reference into the same target, and two references that would close a loop.
 - A test pins story 71 ("dep wor" finds "deep work"), tuning trigram `word_similarity` until it passes.
 - Each bug fixed later gets a regression test at the seam where it showed up.
 

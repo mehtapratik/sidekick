@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-24
 kind: plan
-version: 1.16.0
+version: 1.17.0
 status: deferred
 tags:
    - plan
@@ -323,6 +323,8 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 ### B35 — Links that did not come back after a restore
 
+**Waits for B36** ([[D323]], 2026-12-24): the MVP has no restore.
+
 **What:** A read of a source's links that a restore left behind, each with its reason now, and a place on the source's page that shows them with an "Undo" action: an alert card or a lasting notification. Example: note A is restored without its link to task T, because T is deleted. The author closes the message, restores T, and then wants the link back. The undo exists ([[D306]]), but nothing lists the link: `GET` on a tombstone is 404, and the lists show live links only.
 
 **What is already there:** the tombstones keep the entity's `deletion_batch_id` ([[D315]]), and `entity.restored` records what did not come back ([[D310]]), so this needs no migration.
@@ -330,3 +332,41 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** It is a user experience question, and no screen restores an entity yet (Pratik, 2026-12-24).
 
 **When to implement:** Phase 3b, with the links panel and B34.
+
+### B36 — Restore
+
+**What:** Two levels. **Recover the content:** open a deleted entry's text and save it as a new entry, active and with no links. **Full restore:** bring back the entity, its status and its links with their ids, and undo one unlink.
+
+**What is already there:** a tombstone keeps its content, its links keep the deletion batch and the reason `entity_deleted`, and the update trigger allows a strict restore ([[D263]]), so neither level needs a data migration. The full design is done: [[D306]], [[D307]], [[D312]], [[D313]], [[D315]] to [[D318]], and the lesson plan in git history (`git show 8a8238e:content/docs/04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief.md`). `untyped` links are associations since then ([[D325]]), so read `untyped` as an association there.
+
+**Why deferred:** One user rarely needs it, and the full restore was the larger part of lesson 11 (Pratik, 2026-12-24, [[D323]]).
+
+**When to implement:** The first level when Pratik first misses a deleted entry. The second only when recovered text without its links proves too little.
+
+### B38 — The rest of tags
+
+**What:** Aliases, merging one tag into another, deprecating a tag, and tags on relationships ([[D92]], [[D106]], [[D107]]). Each is a new column or a new route; no existing row changes.
+
+**Why deferred:** A single user has few tags and can rename or remove one by hand (Pratik, 2026-12-24, [[D326]]).
+
+**When to implement:** When Pratik has duplicate tags that a rename can't fix.
+
+### B39 — Phase 3b features left out of the MVP
+
+**What** ([[D326]]):
+
+- **A mention of an incoming link in a target's text**, for display only. The API accepts it; the editor does not offer it. Without it, relink has no use.
+- **Relink:** a target's text that says "No longer linked" offers the live link between the same two entities, and the target's save rewrites the mark ([[D98]]).
+- **A dot on a mention of a list** when one of its members needs attention.
+- **The render cache** for card and live preview data ([[D208]]).
+- **Links by type across the graph** ([[D166]]): `GET /api/synergy/relationships?type=violates`, on the `(user_id, type)` index, which migration `0014` already made.
+
+**Considered for relink: make the old tombstone live again when the pair is linked again** (Pratik, 2026-12-24). Not in the MVP. It is the "undo one unlink" half of restore (B36), and three things are missing:
+
+1. The client chooses a link's id and writes it into the mark before the save, so the server can't answer with the old id without a rewrite of the source's content.
+2. A link that lived only in the text becomes a tombstone with no holder. The update trigger lets a restore change only `deleted_at` and the provenance columns, and `relationships_live_check` refuses a live row with no holder. So the reuse needs a migration of the trigger function ([[D313]]).
+3. One pair can have several old links, of different types. The server would have to guess which one the target's text means.
+
+**Also considered: a mark that finds its link by the two entities, not by the link's id** (Pratik, 2026-12-24), so that a new link between the same pair repairs old marks by itself. The first proposal was the key (`from_id`, `to_id`, `type`, `to_version`, `to_revision`). That key does not work: it is not unique (one note can link twice to one task with the same type), and three of its parts change on a live link (a retype, and "Still holds", which moves both counters), so each change would break the marks. What can work: the mark keeps the id and also stores the other entity's id. When the id is dead, the reader looks for a live link between the two entities. This is the better design if mentions of incoming links come back, because it needs neither a relink button nor a tombstone made live.
+
+**When to implement:** Links by type when a violations page is wanted. The render cache with the first card. The others when Pratik misses them.

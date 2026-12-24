@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.delete-models
 title: Delete Models
 created: 2026-11-14
-updated: 2026-12-23
+updated: 2026-12-24
 kind: spec
-version: 1.5.0
+version: 1.6.0
 tags:
    - system-design
    - database
@@ -38,7 +38,7 @@ Ask in order:
 
 A soft-deleted row under either soft model is never hard-deleted by the app. Erasure (account deletion, GDPR) removes it on purpose, with `SET LOCAL app.allow_hard_delete = 'true'`, and that also applies to rows reached through `ON DELETE CASCADE`, which fire the same `BEFORE DELETE` trigger.
 
-**D311** `decision` #database #soft-delete #gdpr: Delete and erase are two operations. A delete sets `deleted_at` and can be undone; an erase removes the row for good. Lesson 11 builds the delete, and erasure waits in backlog B1, as a prerequisite for the commercial launch (Pratik, 2026-12-23, planning of Synergy lesson 11). A soft delete does not satisfy a user's right to have their data removed. derived-from [[D264]] derived-from [[D120]]
+**D311** `decision` #database #soft-delete #gdpr: Delete and erase are two operations. A delete sets `deleted_at` and keeps the content; an erase removes the row for good. Lesson 11 builds the delete, and erasure waits in backlog B1, as a prerequisite for the commercial launch (Pratik, 2026-12-23, planning of Synergy lesson 11). A soft delete does not satisfy a user's right to have their data removed. derived-from [[D264]] derived-from [[D120]]
 
 ## Every table
 
@@ -46,7 +46,7 @@ A soft-deleted row under either soft model is never hard-deleted by the app. Era
 | ----- | ------- | ----- | --- |
 | `profiles` | core | Hard delete | Goes with its auth user (`ON DELETE CASCADE`); nothing syncs it offline or restores it. |
 | `user_feature_entitlements` | core | Hard delete | Revoking a feature deletes its row; only ops scripts write it. |
-| `entity_index` | Synergy | Tombstones visible | A link to a deleted entity still shows its name and status, and lesson 11 restores entities ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]). |
+| `entity_index` | Synergy | Tombstones visible | A link to a deleted entity still shows its name and status ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]). |
 | `version_log` | Synergy | Append-only | Each row records one version bump; a later change is a new row, never an edit (Pratik, 2026-11-14). |
 | `outbox` | Synergy | Hard delete | Non-syncable: no device reads it, and the pruning job (with the first reader) deletes events every reader has processed. `app_runtime` only inserts: an insert-only policy and a `REVOKE` of `SELECT`, `UPDATE` and `DELETE` (Synergy lesson 5). |
 | `idempotency_keys` | Synergy | Hard delete | [[03-system-design/non-functional/database/non-syncable-tables\|Non-syncable]]: no device reads it, and a pruning job (with the first one) deletes old keys ([[03-system-design/non-functional/api/idempotent-api\|Idempotent API]]). |
@@ -62,6 +62,7 @@ Under tombstones visible, a restore changes only `deleted_at`, the provenance co
 
 ## Decision History
 
+- 2026-12-24 · revised · The MVP restores nothing ([[D323]]); the sandbox tables stay "tombstones hidden", and lesson 11 corrects that model's policy (scope review)
 - 2026-12-23 · accepted · Delete and erase are two operations; erasure is a prerequisite for the commercial launch ([[D311]]) (planning of Synergy lesson 11)
 - 2026-11-14 · accepted · Delete Models (Synergy lesson 3)
 - 2026-11-14 · accepted · A fourth model, append-only, for logs; `version_log` moves to it (D264 revised)
