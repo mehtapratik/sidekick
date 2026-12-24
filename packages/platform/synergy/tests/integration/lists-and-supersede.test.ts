@@ -11,7 +11,7 @@ import { createCreateRelationshipHandler } from '../../src/api/create-relationsh
 import { deleteRelationshipHandler } from '../../src/api/delete-relationship';
 import { createListRelationshipsHandler } from '../../src/api/list-relationships';
 import { createReadEntityHandler } from '../../src/api/read-entity';
-import { readRelationshipHandler } from '../../src/api/read-relationship';
+import { createReadRelationshipHandler } from '../../src/api/read-relationship';
 import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
 import { entityReadSchema } from '../../src/contracts/entity';
 import {
@@ -64,7 +64,9 @@ const UPDATE = withApiGuard(createUpdateRelationshipHandler(LINKABLE_TYPES), {
    lockUser: true,
 });
 const DELETE = withApiGuard(deleteRelationshipHandler, { lockUser: true });
-const READ_RELATIONSHIP = withApiGuard(readRelationshipHandler);
+const READ_RELATIONSHIP = withApiGuard(
+   createReadRelationshipHandler(LINKABLE_TYPES),
+);
 const READ_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
 const LIST = withApiGuard(createListRelationshipsHandler(LINKABLE_TYPES));
 

@@ -13,7 +13,11 @@ import type { LinkableTypes } from '../registration/linkable-type';
 import { updateRelationship } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
-import { toRelationship, type RelationshipRouteParams } from './relationship';
+import {
+   createRelationshipMapper,
+   readRelationshipBody,
+   type RelationshipRouteParams,
+} from './relationship';
 
 /**
  * `PATCH /api/synergy/relationships/:id` with the end state of `label`, `type` or
@@ -49,15 +53,18 @@ export function createUpdateRelationshipHandler(
       }
 
       try {
+         const enabledFeatures = await readEnabledFeatures();
          const row = await updateRelationship(tx, {
             relationshipId: id,
             changes: parsed.data,
             actor: identifyActor(caller),
             linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
+            enabledFeatures,
          });
 
-         return Response.json(toRelationship(row));
+         return Response.json(
+            await readRelationshipBody(tx, row, linkableTypes, enabledFeatures),
+         );
       } catch (error) {
          return createSynergyErrorResponse(error);
       }

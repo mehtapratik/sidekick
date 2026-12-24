@@ -13,7 +13,11 @@ import type { LinkableTypes } from '../registration/linkable-type';
 import { moveRelationshipSnapshot } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
-import { toRelationship, type RelationshipRouteParams } from './relationship';
+import {
+   createRelationshipMapper,
+   readRelationshipBody,
+   type RelationshipRouteParams,
+} from './relationship';
 
 /**
  * `PATCH /api/synergy/relationships/:id/snapshot` with the target's `toVersion` and
@@ -50,15 +54,18 @@ export function createMoveRelationshipSnapshotHandler(
       }
 
       try {
+         const enabledFeatures = await readEnabledFeatures();
          const row = await moveRelationshipSnapshot(tx, {
             relationshipId: id,
             requested: parsed.data,
             actor: identifyActor(caller),
             linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
+            enabledFeatures,
          });
 
-         return Response.json(toRelationship(row));
+         return Response.json(
+            await readRelationshipBody(tx, row, linkableTypes, enabledFeatures),
+         );
       } catch (error) {
          return createSynergyErrorResponse(error);
       }

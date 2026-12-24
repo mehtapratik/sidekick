@@ -1,4 +1,11 @@
-import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
+import {
+   and,
+   eq,
+   inArray,
+   isNull,
+   sql,
+   type InferSelectModel,
+} from 'drizzle-orm';
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
@@ -351,6 +358,18 @@ export async function getEntity(
       );
    return entity;
 }
+
+/** Reads the index rows of these entities, tombstones included, in no fixed order */
+export async function listEntitiesByIds(
+   tx: RlsTx,
+   ids: ReadonlyArray<string>,
+): Promise<EntityIndexRow[]> {
+   return tx
+      .select()
+      .from(entityIndex)
+      .where(inArray(entityIndex.id, [...ids]));
+}
+
 /**
  * Reads a live entity that the caller may open or link. This is the one check of
  * an entity's own entitlement (D324): one Synergy route serves every module, so

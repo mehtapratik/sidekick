@@ -6,7 +6,7 @@ import {
 } from '../registration/linkable-type';
 import {
    decideRelationshipState,
-   type RelationshipTarget,
+   type LinkableEntity,
 } from './relationship-state';
 
 const linkableTypes: LinkableTypes = new Map([
@@ -20,7 +20,7 @@ const linkableTypes: LinkableTypes = new Map([
    ],
 ]);
 
-const note: RelationshipTarget = {
+const note: LinkableEntity = {
    provider: 'sandbox-notes',
    type: 'note',
    deletedAt: null,

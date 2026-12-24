@@ -30,7 +30,7 @@ import {
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
-import { toRelationship, toRelationshipWithMembers } from './relationship';
+import { createRelationshipMapper, readRelationshipBody } from './relationship';
 import {
    matchesListCreate,
    matchesMemberCreate,
@@ -194,7 +194,19 @@ async function createSoloOrReplay(
          }),
    });
 
-   return result.ok ? { ok: true, body: toRelationship(result.row) } : result;
+   if (!result.ok) {
+      return result;
+   }
+
+   return {
+      ok: true,
+      body: await readRelationshipBody(
+         tx,
+         result.row,
+         linkableTypes,
+         await readEnabledFeatures(),
+      ),
+   };
 }
 
 async function createListOrReplay(
@@ -220,12 +232,25 @@ async function createListOrReplay(
          }),
    });
 
-   return result.ok
-      ? {
-           ok: true,
-           body: toRelationshipWithMembers(result.row.list, result.row.members),
-        }
-      : result;
+   if (!result.ok) {
+      return result;
+   }
+
+   const { list, members } = result.row;
+   const mapRelationship = await createRelationshipMapper(
+      tx,
+      [list, ...members],
+      linkableTypes,
+      await readEnabledFeatures(),
+   );
+
+   return {
+      ok: true,
+      body: {
+         ...mapRelationship(list),
+         members: members.map(mapRelationship),
+      },
+   };
 }
 
 async function createMemberOrReplay(
@@ -247,5 +272,17 @@ async function createMemberOrReplay(
          }),
    });
 
-   return result.ok ? { ok: true, body: toRelationship(result.row) } : result;
+   if (!result.ok) {
+      return result;
+   }
+
+   return {
+      ok: true,
+      body: await readRelationshipBody(
+         tx,
+         result.row,
+         linkableTypes,
+         await readEnabledFeatures(),
+      ),
+   };
 }

@@ -10,11 +10,18 @@ import { createChangeEntityStatusHandler } from '../../src/api/change-entity-sta
 import { createListRelationshipsHandler } from '../../src/api/list-relationships';
 import { createListEntityVersionsHandler } from '../../src/api/list-versions';
 import { createReadEntityHandler } from '../../src/api/read-entity';
+import { createReadRelationshipHandler } from '../../src/api/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
+import {
+   relationshipSchema,
+   relationshipsPageSchema,
+} from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../../src/registration/linkable-type';
 import { registerEntity } from '../../src/repository/entities';
+import { createRelationship } from '../../src/repository/relationships';
 import { signInAs } from '../helpers';
 
 // A module that is off gives no answer about its own entities (D324). The real
@@ -29,9 +36,14 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
+const NOTES = 'sandbox-notes';
 const TASKS = 'sandbox-tasks';
 
 const LINKABLE_TYPES: LinkableTypes = new Map([
+   [
+      buildLinkableTypeKey(NOTES, 'note'),
+      { provider: NOTES, type: 'note', entitlement: NOTES },
+   ],
    [
       buildLinkableTypeKey(TASKS, 'task'),
       { provider: TASKS, type: 'task', entitlement: TASKS },
@@ -49,6 +61,14 @@ const LIST_VERSIONS = withApiGuard(
 );
 const LIST_RELATIONSHIPS = withApiGuard(
    createListRelationshipsHandler(LINKABLE_TYPES),
+);
+
+const READ_RELATIONSHIP = withApiGuard(
+   createReadRelationshipHandler(LINKABLE_TYPES),
+);
+const PATCH_RELATIONSHIP = withApiGuard(
+   createUpdateRelationshipHandler(LINKABLE_TYPES),
+   { lockUser: true },
 );
 
 const urlOf = (id: string) => `http://localhost/api/synergy/entities/${id}`;
@@ -100,6 +120,59 @@ async function newTask(user: string): Promise<string> {
    return id;
 }
 
+/** A note of the owner that cites words of one of their tasks */
+async function citeTaskWords() {
+   const noteId = randomUUID();
+   const taskId = await newTask(owner);
+   const linkId = randomUUID();
+   await withRLS(owner, async (tx) => {
+      const actor = { kind: 'human', id: owner } as const;
+      await registerEntity(tx, {
+         id: noteId,
+         provider: NOTES,
+         type: 'note',
+         displayName: 'My note',
+         actor,
+      });
+      await createRelationship(tx, {
+         id: linkId,
+         fromId: noteId,
+         toId: taskId,
+         type: 'cites',
+         anchoredText: 'secret words',
+         holder: 'attached',
+         actor,
+         linkableTypes: LINKABLE_TYPES,
+         enabledFeatures: [NOTES, TASKS],
+      });
+   });
+
+   return { noteId, taskId, linkId };
+}
+
+async function listLinks(noteId: string) {
+   const response = await LIST_RELATIONSHIPS(
+      new Request(`${urlOf(noteId)}/relationships`),
+      contextOf(noteId),
+   );
+   expect(response.status).toBe(200);
+
+   return relationshipsPageSchema.parse(await response.json()).relationships;
+}
+
+const relationshipUrlOf = (id: string) =>
+   `http://localhost/api/synergy/relationships/${id}`;
+
+async function readLink(id: string) {
+   const response = await READ_RELATIONSHIP(
+      new Request(relationshipUrlOf(id)),
+      contextOf(id),
+   );
+   expect(response.status).toBe(200);
+
+   return relationshipSchema.parse(await response.json());
+}
+
 async function turnTasksOn(user: string): Promise<void> {
    await testAdminDb`
       INSERT INTO user_feature_entitlements (user_id, feature_key)
@@ -129,6 +202,10 @@ beforeAll(async () => {
       VALUES
          (${owner}, 'locked-owner@example.com'),
          (${stranger}, 'locked-stranger@example.com')
+   `;
+   await testAdminDb`
+      INSERT INTO user_feature_entitlements (user_id, feature_key)
+      VALUES (${owner}, ${NOTES})
    `;
 });
 
@@ -175,5 +252,56 @@ describe.each(ENTITY_ROUTES)('%s of a module that is off', (_name, call) => {
          expect(response.status).toBe(404);
          expect(await response.json()).toEqual({ code: 'not_found' });
       }
+   });
+});
+
+describe('a link into a module that is off', () => {
+   it('shows the name of its target but not its words, until the module is on', async () => {
+      signInAs(owner);
+      const { noteId, linkId } = await citeTaskWords();
+      await turnTasksOff(owner);
+
+      const [locked] = await listLinks(noteId);
+
+      expect(locked).toMatchObject({
+         id: linkId,
+         state: 'locked',
+         relatedEntity: { displayName: 'Secret task' },
+      });
+      expect(locked).not.toHaveProperty('anchoredText');
+      expect(await readLink(linkId)).not.toHaveProperty('anchoredText');
+
+      await turnTasksOn(owner);
+      expect((await listLinks(noteId))[0]?.anchoredText).toBe('secret words');
+      expect((await readLink(linkId)).anchoredText).toBe('secret words');
+   });
+
+   it('can still be unlinked, and the answer leaves the words out', async () => {
+      signInAs(owner);
+      const { noteId, linkId } = await citeTaskWords();
+      await turnTasksOff(owner);
+
+      const response = await PATCH_RELATIONSHIP(
+         new Request(relationshipUrlOf(linkId), {
+            method: 'PATCH',
+            body: JSON.stringify({ attached: false }),
+         }),
+         contextOf(linkId),
+      );
+
+      expect(response.status).toBe(200);
+      expect(
+         relationshipSchema.parse(await response.json()),
+      ).not.toHaveProperty('anchoredText');
+      expect(await listLinks(noteId)).toEqual([]);
+   });
+
+   it('keeps the words of a deleted target that the caller may open', async () => {
+      signInAs(owner);
+      const { taskId, linkId } = await citeTaskWords();
+      await turnTasksOn(owner);
+      await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${taskId}`;
+
+      expect((await readLink(linkId)).anchoredText).toBe('secret words');
    });
 });
