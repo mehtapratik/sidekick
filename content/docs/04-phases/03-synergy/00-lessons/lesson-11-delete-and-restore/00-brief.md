@@ -5,7 +5,7 @@ title: "Synergy Lesson 11: Delete and Restore"
 created: 2026-11-01
 updated: 2026-12-24
 kind: plan
-version: 2.3.0
+version: 2.4.0
 tags:
    - plan
    - phase-3
@@ -103,9 +103,9 @@ Pratik agreed all 14 on 2026-12-23, and the corrections of the review on 2026-12
 
 ## The session
 
-**One session.** The application code is about 800 lines with comments (an estimate; the review added about 100). Lesson 10 added about 950 lines outside its tests, in one session. If the session grows too long, stop after unit 2, where a delete works and nothing restores yet, write the Handover, and run units 3 to 6 in a fresh session.
+**Two sessions, one branch, one code PR.** Session 1 builds units 1 and 2: the tables, the delete, and the save that names the links it can't create. Session 2 builds units 3 to 6: everything that restores, then the scenario tests and the PR. The application code is about 800 lines with comments (an estimate). Lesson 10 added about 950 lines outside its tests in one session, so the size alone fits one session. The review of the plan made the restore rules and the test list longer, and unit 3 is the part that Pratik writes, so it starts with a fresh context. Session 1 ends with its own integration tests green, the work committed and pushed, and the Handover below filled in.
 
-**How to run it:** a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`), Opus 5.6, medium effort, with this prompt: "Run Synergy lesson 11. Follow lessons mode. Read the lesson 11 brief (Handover from lesson 10, What the plan found, Decisions, The session) and only the files it lists." Open with the briefing, then coach one unit at a time, each checked first in a scratch worktree. One branch, `feat/synergy/delete-and-restore`, from `main`, and one code PR. The close-out is its own session after the merge.
+**How to run it:** each time a fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`), Opus 5.6, medium effort, with this prompt: "Run Synergy lesson 11, session 1 (units 1 and 2). Follow lessons mode. Read the lesson 11 brief (Handover from lesson 10, What the plan found, Decisions, The session) and only the files it lists." For session 2, the prompt says "session 2 (units 3 to 6)" and adds the Handover from session 1 to the list. Open with the briefing, then coach one unit at a time, each checked first in a scratch worktree. One branch, `feat/synergy/delete-and-restore`, from `main`, and one code PR. The close-out is its own session after the merge.
 
 All commands run from the repo root, `~/Projects/sidekick`. **Counts at the start:** integration core 43, synergy 199, sandbox-notes 59, sandbox-tasks 11; unit synergy 190.
 
@@ -175,7 +175,9 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 - `pnpm test:integration --output-logs=errors-only`, then `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, and CI green on the PR.
 - Break it once: remove the `target_deleted` rule, and see the restore tests fail. Put it back.
 
-**Handover:** (the session fills this in)
+**Handover from session 1:** (session 1 fills this in)
+
+**Handover from session 2:** (session 2 fills this in, for the close-out)
 
 ## For the close-out
 
