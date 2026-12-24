@@ -14,7 +14,6 @@ import { updateRelationship } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import {
-   createRelationshipMapper,
    readRelationshipBody,
    type RelationshipRouteParams,
 } from './relationship';

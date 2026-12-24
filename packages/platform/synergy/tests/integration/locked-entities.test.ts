@@ -305,3 +305,34 @@ describe('a link into a module that is off', () => {
       expect((await readLink(linkId)).anchoredText).toBe('secret words');
    });
 });
+
+describe('an entity whose type nobody registers any more', () => {
+   // The same handlers after a release that no longer registers tasks
+   const WITHOUT_TASKS: LinkableTypes = new Map(
+      [...LINKABLE_TYPES].filter(([, { provider }]) => provider !== TASKS),
+   );
+
+   it('answers 404 when opened, and its links still list as unknown without its words', async () => {
+      signInAs(owner);
+      const { noteId, taskId, linkId } = await citeTaskWords();
+      await turnTasksOn(owner);
+
+      const opened = await withApiGuard(createReadEntityHandler(WITHOUT_TASKS))(
+         new Request(urlOf(taskId)),
+         contextOf(taskId),
+      );
+      expect(opened.status).toBe(404);
+
+      const listed = await withApiGuard(
+         createListRelationshipsHandler(WITHOUT_TASKS),
+      )(new Request(`${urlOf(noteId)}/relationships`), contextOf(noteId));
+      expect(listed.status).toBe(200);
+      const [item] = relationshipsPageSchema.parse(
+         await listed.json(),
+      ).relationships;
+      expect(item).toMatchObject({ id: linkId, state: 'unknown' });
+      expect(item).not.toHaveProperty('anchoredText');
+      expect(item).not.toHaveProperty('mark');
+      expect(item).not.toHaveProperty('attention');
+   });
+});
