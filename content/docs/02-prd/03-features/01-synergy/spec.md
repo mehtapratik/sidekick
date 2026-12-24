@@ -4,8 +4,8 @@ title: "Synergy - Feature Specifications"
 created: 2026-10-28
 kind: prd
 audience: everyone
-updated: 2026-12-22
-version: 1.7.0
+updated: 2026-12-24
+version: 1.9.0
 status: accepted
 tags:
    - prd
@@ -88,9 +88,9 @@ A prefix in brackets names the only actors a story applies to. A story without o
 42. **D114** `requirement` #synergy #staleness: (source's author) Mark a changed link "still holds" to clear its dot. derived-from [[D70]]
 43. **D115** `requirement` #synergy #staleness: (source's author) Point a link at one of the entries that superseded its target. derived-from [[D70]]
 44. **D116** `requirement` #synergy #staleness: (source's author) Unlink a stale link. derived-from [[D70]]
-45. **D117** `requirement` #synergy #staleness: Deleting an entity that others reference is refused with the referencer count. Deprecate or supersede it instead. derived-from [[D70]]
+45. **D117** `requirement` #synergy #staleness: Deleting an entity that others reference with a typed link is refused with the referencer count. Deprecate or supersede it instead. An untyped link, such as a plain mention, does not block the delete ([[D319]]). derived-from [[D70]]
 46. **D118** `requirement` #synergy #staleness: Deleting a source removes its outgoing links, which can free its targets. derived-from [[D70]]
-47. **D119** `requirement` #synergy #staleness: Restore brings back exactly what a delete removed and never touches the version. derived-from [[D70]]
+47. **D119** `requirement` #synergy #staleness: Restore brings back what a delete removed, except a link that can no longer be true, which it names. It never touches the version. derived-from [[D70]]
 48. **D120** `requirement` #synergy #staleness: Permanent erasure overrides the delete block and leaves referencers a "permanently removed" placeholder. derived-from [[D70]]
 49. **D121** `requirement` #synergy #staleness: Links into a disabled module stay as they are until it is re-enabled or the link is removed. derived-from [[D70]]
 
@@ -190,7 +190,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 - Delete is refused while any reference points at the entity. Associations don't count. Erasure overrides and leaves a placeholder.
 - Every Synergy write takes the per-user lock first, before reading anything, so the delete block and the cycle check can't race and there is one lock order.
 - A reference may not close a cycle. The server checks reachability under that lock in the same transaction as the insert. A recursive query (with Postgres's `CYCLE` clause) is the starting point; the closure table waits for measurements.
-- Restore and undo re-run the delete block and the cycle check, and are refused with `restore_conflict` naming each edge that now points into a tombstone or would close a cycle.
+- Restore and undo re-run the delete block and the cycle check. Restoring an entity brings back what it can and lists each link that could not come back, with the reason; undoing one link is refused with `restore_conflict` when that link can't come back ([[D306]]).
 - An open violation is a live `violates` link; there is no status. Resolving it unlinks it, and waiving it changes its type to `exception-to`. A type change from an association to a reference takes a fresh snapshot of the target and runs the cycle check. See [[02-prd/03-features/01-synergy/02.prd.features.synergy.relationships#Violations and exceptions|Violations and exceptions]].
 - `superseded-by` is a reference stored from the old entity to each of its replacements, any number of them. Creating the first one marks the source superseded after a confirmation step that reports the referencer count; removing the last one sets it back to active.
 - Locked, redacted and deleted are decided on the server, before any resolver runs, using the same entitlement check as `withApiGuard`.
@@ -255,7 +255,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
    - search finds entities by title and metadata
    - turning a module's entitlement off makes its links locked, with no content in the response
    - another user's entities never appear in any response
-- Further cases at the same seam: list links keep their order, restore brings back what delete removed, erasure leaves a placeholder, removing a referenced passage is refused with `anchor_referenced` unless the save is a new version (then the reference shows the red dot and "passage removed"), deleting a passage removes associations into it and moves only the source's `updated_at`, a stale-content update is refused, and so is the passage link it declares, restore and undo are refused with `restore_conflict` when the graph changed, a retried create with the same idempotency key links once, backlinks page correctly, a relationship mentioned from both ends stays one relationship and creates no cycle, removing the source's last mention leaves the target's mentions "No longer linked", undoing an unlink restores the same relationship id, a `violates` link neither goes stale nor blocks deleting the rule, and retyping it to `exception-to` keeps its id, takes a fresh snapshot and then blocks the rule's delete.
+- Further cases at the same seam: list links keep their order, restore brings back what delete removed, erasure leaves a placeholder, removing a referenced passage is refused with `anchor_referenced` unless the save is a new version (then the reference shows the red dot and "passage removed"), deleting a passage removes associations into it and moves only the source's `updated_at`, a stale-content update is refused, and so is the passage link it declares, after the graph changed a restore lists the links that could not come back and an undo is refused with `restore_conflict`, a retried create with the same idempotency key links once, backlinks page correctly, a relationship mentioned from both ends stays one relationship and creates no cycle, removing the source's last mention leaves the target's mentions "No longer linked", undoing an unlink restores the same relationship id, a `violates` link neither goes stale nor blocks deleting the rule, and retyping it to `exception-to` keeps its id, takes a fresh snapshot and then blocks the rule's delete.
 - **Second seam: the Sneak Peek Link component.** Component tests render it with a fake renderer registry and stubbed resolved links, and assert what a reader perceives (text, link roles, text equivalents of the marks) for each display type and state. Sidekick has no component tests yet. They run in Vitest browser mode with Testing Library and MSW ([[03-system-design/non-functional/testing/testing-layers|Testing layers]]).
 - **The playground is for eyes, not assertions.** It lets the owner check the outcome by hand and doubles as the natural target for end-to-end or visual regression tests later.
 - Race tests open two database connections: a save of the target while it is open elsewhere, a delete racing a new reference into the same target, and a restore after the graph changed.

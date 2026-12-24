@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.delete-models
 title: Delete Models
 created: 2026-11-14
-updated: 2026-12-21
+updated: 2026-12-23
 kind: spec
-version: 1.4.0
+version: 1.5.0
 tags:
    - system-design
    - database
@@ -38,6 +38,8 @@ Ask in order:
 
 A soft-deleted row under either soft model is never hard-deleted by the app. Erasure (account deletion, GDPR) removes it on purpose, with `SET LOCAL app.allow_hard_delete = 'true'`, and that also applies to rows reached through `ON DELETE CASCADE`, which fire the same `BEFORE DELETE` trigger.
 
+**D311** `decision` #database #soft-delete #gdpr: Delete and erase are two operations. A delete sets `deleted_at` and can be undone; an erase removes the row for good. Lesson 11 builds the delete, and erasure waits in backlog B1, as a prerequisite for the commercial launch (Pratik, 2026-12-23, planning of Synergy lesson 11). A soft delete does not satisfy a user's right to have their data removed. derived-from [[D264]] derived-from [[D120]]
+
 ## Every table
 
 | Table | Package | Model | Why |
@@ -56,10 +58,11 @@ Core's catalog test (`packages/foundation/core/tests/integration/catalog.test.ts
 
 ## Restores are strict
 
-Under tombstones visible, a restore changes only `deleted_at` and the provenance columns. A restore that also edits is two statements in one transaction: restore, then a normal save ([[D263]]).
+Under tombstones visible, a restore changes only `deleted_at`, the provenance columns and the columns the server derives, which the table names ([[D312]]). A restore that also edits is two statements in one transaction: restore, then a normal save ([[D263]]).
 
 ## Decision History
 
+- 2026-12-23 · accepted · Delete and erase are two operations; erasure is a prerequisite for the commercial launch ([[D311]]) (planning of Synergy lesson 11)
 - 2026-11-14 · accepted · Delete Models (Synergy lesson 3)
 - 2026-11-14 · accepted · A fourth model, append-only, for logs; `version_log` moves to it (D264 revised)
 - 2026-11-24 · accepted · `outbox` listed: hard delete, insert-only for `app_runtime` (Synergy lesson 5)

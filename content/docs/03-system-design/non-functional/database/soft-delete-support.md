@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.soft-delete-support
 title: Soft-Delete Support
 created: 2026-09-19
-updated: 2026-11-14
+updated: 2026-12-24
 kind: spec
-version: 2.1.0
+version: 2.1.2
 tags:
    - system-design
    - database
@@ -69,7 +69,7 @@ A table that restores binds a restore-aware function instead. Synergy's is `syne
 2. an update that leaves the row deleted is refused;
 3. a restore (`deleted_at` back to NULL) passes only if nothing but `deleted_at` and the provenance columns (`updated_at`, `actor_kind`, `actor_id`, `reason`) changed. The trigger compares `to_jsonb(NEW)` and `to_jsonb(OLD)` without those columns, so every column added later is protected automatically.
 
-A restore that also edits is two statements in one transaction: restore, then a normal save. Promoting this function into core with an argument (`block_update_on_deleted('allow_restore')`) waits until a second package needs restores.
+A restore that also edits is two statements in one transaction: restore, then a normal save. Synergy lesson 11 moves this function into core as `block_update_on_deleted_except_restore()`, because the sandbox tables need restores too ([[D313]]). The core function also leaves out generated columns, which are null in `NEW` in a `BEFORE` trigger. Today's function does not, so it refuses the restore of every list member.
 
 ## Append-only: refuse every update
 
