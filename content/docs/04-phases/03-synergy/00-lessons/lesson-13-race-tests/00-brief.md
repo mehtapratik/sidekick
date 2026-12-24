@@ -5,7 +5,7 @@ title: "Synergy Lesson 13: Race Tests"
 created: 2026-11-01
 updated: 2026-12-24
 kind: plan
-version: 2.0.0
+version: 2.0.1
 tags:
    - plan
    - phase-3
@@ -24,7 +24,7 @@ status: planned
 
 **Learning payoff:** why sequential tests can't catch a race; forcing an interleaving with two connections and an explicit wait (one transaction holds the lock while the other starts); what `pg_advisory_xact_lock` serialises and what the `content_seq` check catches without it; measuring a query (`EXPLAIN ANALYZE`, timing at realistic and extreme sizes) before optimising it.
 
-**Coach reads first:** the overview's Write path (the lock and the stale check), lessons 3, 10 and 11's code and tests, `packages/foundation/core/tests/helpers/db.ts` (or wherever lesson 2 put the helpers).
+**Coach reads first:** the overview's Write path (the lock and the stale check), lessons 3, 10 and 11's code and tests, the connections in `@sidekick/test-utils/db` (`packages/test-utils/src/db.ts`, [[D261]]).
 
 ## Steps
 

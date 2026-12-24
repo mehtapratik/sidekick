@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-24
 kind: plan
-version: 1.17.0
+version: 1.17.1
 status: deferred
 tags:
    - plan
@@ -85,7 +85,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 - **A dispatcher**, `pnpm ops <noun> <verb>` with `--help`, wrapping the existing scripts rather than rewriting them.
 - **A `--target` check**, so a script states which database it means to write and refuses to run against any other.
 
-**Why deferred:** Decided in Phase 2 lesson 7 (2026-10-24). One command doesn't need a dispatcher, nothing needs revoking while `ALL_FEATURES` is empty, and there's one Supabase project, so a script has no second environment to confuse with dev.
+**Why deferred:** Decided in Phase 2 lesson 7 (2026-10-24). One command doesn't need a dispatcher, nothing needed revoking while `ALL_FEATURES` was empty (it lists the two sandbox features since Synergy lesson 4), and there's one Supabase project, so a script has no second environment to confuse with dev.
 
 **When to implement:** The dispatcher with the second `ops` command (`revoke` is the likely one, once Phase 4 registers Taxila). The `--target` check before any `ops` script runs against a second environment, and with the first break-glass script at the latest.
 
@@ -221,14 +221,6 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a screen first shows a feature's name or description, or in lesson I1 when catalogs arrive, whichever comes first.
 
-### B23 — Refuse un-superseding by hand
-
-**What:** `setEntityStatus` moves an entity between `active` and `deprecated`, and the request schema refuses `superseded`. Nothing refuses moving a *superseded* entity back to `active` or `deprecated` through `PATCH /entities/:id/status`, which would leave its "replaced by" link behind.
-
-**Why deferred:** No entity can be superseded until lesson 8 builds the supersede (Synergy lesson 5, 2026-11-24).
-
-**When to implement:** In lesson 8, with the supersede: a Synergy error code for it, or undoing a supersede as its own operation.
-
 ### B24 — Outbox bookmarks, pruning and a lag alert
 
 **What:** Each outbox reader's bookmark (the last `(xact_id, id)` it processed), reads bounded by `pg_snapshot_xmin`, a job that deletes events behind every bookmark and older than 90 days, an alert when a reader's oldest unprocessed event gets too old, and a deliberate step to retire a reader. `outbox_reader` has no login yet.
@@ -311,27 +303,27 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B34 — Show the associations a target removed
 
-**What:** The links panel, and later a mention in the source's text, shows an association whose anchored words its target dropped as "removed", with the old words, until the source's author dismisses or restores it. The tombstone already keeps what it needs: the reason `anchor_removed`, the actor `system` and `anchored_text`. It needs a read that returns these tombstones, and a place to store "dismissed".
+**What:** The links panel, and later a mention in the source's text, shows an association whose anchored words its target dropped as "removed", with the old words, until the source's author dismisses it or links again. The tombstone already keeps what it needs: the reason `anchor_removed`, the actor `system` and `anchored_text`. It needs a read that returns these tombstones, and a place to store "dismissed".
 
 The same change **removes the `updated_at` write on the source** (Pratik, 2026-12-23). `removeAnchoredAssociations` moves it only because the source has no other sign that a link went; the notice is a better one, and the tombstone has its own `updated_at` for sync. Remove the `UPDATE` on `entity_index`, change the integration test that expects the new date, and correct the pages that state the rule: the PRD's relationships page and spec, the Synergy overview, and Anchors in Content.
 
 **Nothing on the source or the snapshot changes.** The snapshot (`to_version`, `to_revision`) says which state of the target a reference's author has seen, and a removed association has nothing to confirm. The notice is read from the tombstone alone.
 
-**Why deferred:** No screen shows links yet, and a restore of one link arrives in lesson 11 (Pratik's question in Synergy lesson 10, 2026-12-23). To keep the association live with a mark was rejected: an association never asks for attention, and each dropped text would leave a broken link that someone must remove by hand.
+**Why deferred:** No screen shows links yet (Pratik's question in Synergy lesson 10, 2026-12-23). A "restore" action beside "dismiss" waits for B36: the MVP has no restore ([[D323]]). To keep the association live with a mark was rejected: an association never asks for attention, and each dropped text would leave a broken link that someone must remove by hand.
 
-**When to implement:** With the 3b links panel, after lesson 11's restore.
+**When to implement:** With the 3b links panel.
 
 ### B35 — Links that did not come back after a restore
 
 **Waits for B36** ([[D323]], 2026-12-24): the MVP has no restore.
 
-**What:** A read of a source's links that a restore left behind, each with its reason now, and a place on the source's page that shows them with an "Undo" action: an alert card or a lasting notification. Example: note A is restored without its link to task T, because T is deleted. The author closes the message, restores T, and then wants the link back. The undo exists ([[D306]]), but nothing lists the link: `GET` on a tombstone is 404, and the lists show live links only.
+**What:** A read of a source's links that a restore left behind, each with its reason now, and a place on the source's page that shows them with an "Undo" action: an alert card or a lasting notification. Example: note A is restored without its link to task T, because T is deleted. The author closes the message, restores T, and then wants the link back. The undo is designed ([[D306]]), but nothing lists the link: `GET` on a tombstone is 404, and the lists show live links only.
 
 **What is already there:** the tombstones keep the entity's `deletion_batch_id` ([[D315]]), and `entity.restored` records what did not come back ([[D310]]), so this needs no migration.
 
 **Why deferred:** It is a user experience question, and no screen restores an entity yet (Pratik, 2026-12-24).
 
-**When to implement:** Phase 3b, with the links panel and B34.
+**When to implement:** With the full restore in B36, in the links panel beside B34.
 
 ### B36 — Restore
 
