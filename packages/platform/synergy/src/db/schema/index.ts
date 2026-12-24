@@ -8,4 +8,3 @@ export * from './outbox';
 export * from './relationship-types';
 export * from './relationships';
 export * from './idempotency-keys';
-export * from './entity-mentions';

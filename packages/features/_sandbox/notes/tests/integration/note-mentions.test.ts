@@ -22,8 +22,8 @@ import {
 } from '../../src/server';
 import { signInAs } from '../helpers';
 
-// A note's save reports its marks, and Synergy keeps `entity_mentions` and
-// `mentioned` equal to them (lesson 9). Every call goes through the real guard,
+// A note's save reports its marks, and Synergy keeps `mentioned` equal to the
+// source's marks (lesson 9). Every call goes through the real guard,
 // handlers and database; only the Supabase session is faked (see signInAs).
 vi.mock('@sidekick/core/supabase/server', () => ({
    createServerClient: vi.fn(),
@@ -231,14 +231,13 @@ async function entityStatus(entityId: string): Promise<string | undefined> {
    return row?.status;
 }
 
-async function mentionedIds(entityId: string): Promise<string[]> {
-   const rows = await testAdminDb`
-      SELECT relationship_id FROM entity_mentions
-      WHERE entity_id = ${entityId}
-      ORDER BY relationship_id
+/** The note's body as the save stored it, marks included */
+async function storedBody(noteId: string): Promise<object | undefined> {
+   const [row] = await testAdminDb`
+      SELECT body FROM sandbox_notes WHERE id = ${noteId}
    `;
 
-   return rows.map((row) => row.relationship_id);
+   return row?.body;
 }
 
 async function relationshipEventKinds(
@@ -312,7 +311,6 @@ describe('a note save reports its marks', () => {
          mentioned: true,
          deleted: false,
       });
-      expect(await mentionedIds(source.id)).toEqual([linkId]);
 
       expect((await save(source, markedBody())).status).toBe(200);
       expect(await storedRelationship(linkId)).toMatchObject({
@@ -320,7 +318,6 @@ describe('a note save reports its marks', () => {
          mentioned: false,
          deleted: false,
       });
-      expect(await mentionedIds(source.id)).toEqual([]);
       // A change of `mentioned` on a live link records nothing (decision 7)
       expect(await relationshipEventKinds(linkId)).toEqual([
          'relationship.created',
@@ -369,7 +366,7 @@ describe('a note save reports its marks', () => {
          expect(response.status).toBe(422);
          expect(await errorCode(response)).toBe('mention_not_allowed');
       }
-      expect(await mentionedIds(note.id)).toEqual([]);
+      expect(await storedBody(note.id)).toEqual(markedBody());
    });
 
    it('refuses a note created with a mark it may not have, and creates nothing', async () => {
@@ -428,7 +425,7 @@ describe('a note save reports its marks', () => {
 
       expect((await save(target, markedBody(memberId))).status).toBe(200);
 
-      expect(await mentionedIds(target.id)).toEqual([memberId]);
+      expect(await storedBody(target.id)).toEqual(markedBody(memberId));
       // Only the source's marks write `mentioned` (D291)
       expect(await storedRelationship(memberId)).toEqual(before);
       expect(before).toMatchObject({ mentioned: false, deleted: false });
@@ -447,9 +444,9 @@ describe('a note save reports its marks', () => {
 
       expect(await storedRelationship(linkId)).toMatchObject({ deleted: true });
       // The target still shows the mark, as "No longer linked" (decision 6)
-      expect(await mentionedIds(target.id)).toEqual([linkId]);
+      expect(await storedBody(target.id)).toEqual(markedBody(linkId));
       expect((await save(target, markedBody(linkId))).status).toBe(200);
-      expect(await mentionedIds(target.id)).toEqual([linkId]);
+      expect(await storedBody(target.id)).toEqual(markedBody(linkId));
    });
 
    it('tombstones everything one save lets go in one batch, a list with its members', async () => {
@@ -506,7 +503,6 @@ describe('a note save reports its marks', () => {
 
       expect(await storedRelationship(linkId)).toEqual(before);
       expect(await relationshipEventKinds(linkId)).toEqual(eventsBefore);
-      expect(await mentionedIds(source.id)).toEqual([linkId]);
    });
 
    it('keeps a mark on a tombstone without bringing the link back', async () => {
@@ -522,7 +518,7 @@ describe('a note save reports its marks', () => {
       expect((await save(source, markedBody(linkId))).status).toBe(200);
 
       expect(await storedRelationship(linkId)).toEqual(tombstone);
-      expect(await mentionedIds(source.id)).toEqual([linkId]);
+      expect(await storedBody(source.id)).toEqual(markedBody(linkId));
    });
 });
 
@@ -543,7 +539,6 @@ describe('a note save creates the links it declares', () => {
          mentioned: true,
          deleted: false,
       });
-      expect(await mentionedIds(source.id)).toEqual([id]);
       expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',
       ]);
@@ -569,12 +564,11 @@ describe('a note save creates the links it declares', () => {
       expect((await save(target, markedBody(id))).status).toBe(200);
 
       expect(await relationshipIdsBetween(source.id, target.id)).toEqual([id]);
-      expect(await mentionedIds(source.id)).toEqual([id]);
-      expect(await mentionedIds(target.id)).toEqual([id]);
+      expect(await storedBody(target.id)).toEqual(markedBody(id));
 
       // The target's mark is for display: dropping it does not touch the link
       expect((await save(target, markedBody())).status).toBe(200);
-      expect(await mentionedIds(target.id)).toEqual([]);
+      expect(await storedBody(target.id)).toEqual(markedBody());
       expect(await storedRelationship(id)).toEqual(before);
       expect(before).toMatchObject({ mentioned: true, deleted: false });
    });

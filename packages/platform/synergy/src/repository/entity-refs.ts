@@ -1,14 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-   and,
-   eq,
-   inArray,
-   isNotNull,
-   isNull,
-   notInArray,
-   sql,
-} from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { createOrReplay } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
@@ -24,7 +16,6 @@ import type {
    CreateMentionedRelationship,
 } from '../contracts/relationship';
 import { entityIndex } from '../db/schema/entity-index';
-import { entityMentions } from '../db/schema/entity-mentions';
 import { relationshipTypes } from '../db/schema/relationship-types';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
@@ -335,11 +326,10 @@ const updateAnchoredRelationships = withUserLock(
  * 3. Refuses marks it must refuse (requireAllowedAnchors,
  *    decideEntityMentionRefusal). The error response rolls back the links of
  *    step 2 (D268).
- * 4. Makes `entity_mentions` equal the marks: inserts the new, deletes the gone.
- * 5. Sets `mentioned` on the entity's own live relationships (D291); one that
+ * 4. Sets `mentioned` on the entity's own live relationships (D291); one that
  *    ends with no holder becomes a tombstone (removeUnheldRelationships).
  *
- * A mark on a tombstone is kept in `entity_mentions` and changes nothing on it.
+ * A mark on a tombstone stays in the content and changes nothing on the tombstone.
  *
  * Throws SynergyError `anchor_referenced`, `anchor_not_allowed`,
  * `mention_not_allowed`, `member_not_mentionable`, or what the two create
@@ -379,32 +369,6 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    if (refusalErrorCode) {
       throw new SynergyError(refusalErrorCode);
    }
-
-   // reported − stored: the primary key skips the ones already there
-   await tx
-      .insert(entityMentions)
-      .select(
-         tx
-            .select({
-               userId: relationships.userId,
-               entityId: sql<string>`${entityId}::uuid`.as('entity_id'),
-               relationshipId: relationships.id,
-               createdAt: sql<Date>`now()`.as('created_at'),
-            })
-            .from(relationships)
-            .where(inArray(relationships.id, mentionedRelationshipIds)),
-      )
-      .onConflictDoNothing();
-
-   // stored − reported
-   await tx
-      .delete(entityMentions)
-      .where(
-         and(
-            eq(entityMentions.entityId, entityId),
-            notInArray(entityMentions.relationshipId, mentionedRelationshipIds),
-         ),
-      );
 
    // The entity's own live relationships whose flag disagrees with the marks
    const sourceRelationships = await tx

@@ -57,9 +57,9 @@ describe('GET /api/synergy/relationship-types', () => {
       expect(types.map(({ sourceKey }) => sourceKey)).toEqual(
          types.map(({ sourceKey }) => sourceKey).sort(),
       );
-      expect(types.filter(({ kind }) => kind === 'reference')).toHaveLength(7);
+      expect(types.filter(({ kind }) => kind === 'reference')).toHaveLength(6);
       expect(types.filter(({ kind }) => kind === 'association')).toHaveLength(
-         6,
+         7,
       );
       expect(types.find(({ sourceKey }) => sourceKey === 'violates')).toEqual({
          sourceKey: 'violates',
@@ -68,6 +68,15 @@ describe('GET /api/synergy/relationship-types', () => {
          status: 'active',
          isSystem: false,
       });
+   });
+
+   it('makes untyped an association (D325)', async () => {
+      signInAs(user);
+      const untyped = (await list()).find(
+         ({ sourceKey }) => sourceKey === 'untyped',
+      );
+
+      expect(untyped?.kind).toBe('association');
    });
 
    it('marks untyped and superseded-by as the only system rows', async () => {
