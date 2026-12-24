@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 800" width="1060" height="800">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 822" width="1060" height="822">
   <style>
     /* Follows the reader's light or dark setting, like the rest of arkive. */
     [fill="#ffffff"] { fill: none; }
@@ -44,7 +44,7 @@
       <polygon points="0 0, 10 3.5, 0 7" fill="#1e1e1e" />
     </marker>
   </defs>
-  <rect x="0" y="0" width="1060" height="800" fill="#ffffff" />
+  <rect x="0" y="0" width="1060" height="822" fill="#ffffff" />
   <rect x="330" y="40" width="340" height="84" rx="8" ry="8" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1" />
   <rect x="330" y="184" width="340" height="84" rx="8" ry="8" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1" />
   <rect x="330" y="328" width="340" height="84" rx="8" ry="8" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1" />
@@ -66,7 +66,7 @@
   <polyline points="920,124 920,682 670,682" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
   <text x="500.0" y="77.0" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1971c2" text-anchor="middle">
     <tspan x="500.0" dy="0">Apps: apps/*</tspan>
-    <tspan x="500.0" dy="20">(app, www; later cli)</tspan>
+    <tspan x="500.0" dy="20">(app; later cli)</tspan>
   </text>
   <text x="500.0" y="221.0" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#7048e8" text-anchor="middle">
     <tspan x="500.0" dy="0">Registry: packages/features-registry</tspan>
@@ -91,4 +91,5 @@
   </text>
   <text x="530.0" y="746" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">An arrow means "may import". Packages in the same layer never import each other:</text>
   <text x="530.0" y="768" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">no feature imports another feature, and the same holds for platform and foundation.</text>
+  <text x="530.0" y="790" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">The public site, apps/www, may import foundation packages except core.</text>
 </svg>

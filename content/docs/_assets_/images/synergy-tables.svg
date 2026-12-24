@@ -49,7 +49,6 @@
   <rect x="400" y="40" width="200" height="132" rx="8" ry="8" fill="#dee2e6" stroke="#495057" stroke-width="2" opacity="1" />
   <rect x="340" y="252" width="320" height="132" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
   <rect x="40" y="464" width="240" height="108" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
-  <rect x="340" y="464" width="320" height="108" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
   <rect x="540" y="888" width="300" height="108" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
   <rect x="530" y="652" width="320" height="156" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
   <rect x="720" y="464" width="320" height="108" rx="8" ry="8" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1" />
@@ -59,9 +58,7 @@
   <rect x="900" y="52" width="200" height="108" rx="8" ry="8" fill="#ffec99" stroke="#f08c00" stroke-width="2" opacity="1" />
   <polyline points="500,172 500,252" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
   <polyline points="500,384 160,464" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
-  <polyline points="500,384 500,464" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
   <polyline points="500,384 1200,464" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
-  <polyline points="500,572 690,652" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
   <polyline points="880,572 690,652" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
   <polyline points="690,808 690,888" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
   <polyline points="1210,372 1200,464" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
@@ -82,18 +79,15 @@
     <tspan x="160" dy="0">version_log</tspan>
     <tspan x="160" dy="20">version, change note</tspan>
   </text>
-  <text x="500" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
-    <tspan x="500" dy="0">entity_anchors</tspan>
-    <tspan x="500" dy="20">anchor id, removed_in_version</tspan>
-  </text>
   <text x="690" y="938" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
     <tspan x="690" dy="0">entity_mentions</tspan>
     <tspan x="690" dy="20">entity id, relationship id</tspan>
   </text>
-  <text x="690" y="706" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
+  <text x="690" y="696" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
     <tspan x="690" dy="0">relationships</tspan>
     <tspan x="690" dy="20">from, to: entity_index ids</tspan>
-    <tspan x="690" dy="20">to_anchor, role, type, snapshot</tspan>
+    <tspan x="690" dy="20">role, type, snapshot</tspan>
+    <tspan x="690" dy="20">anchored_text</tspan>
     <tspan x="690" dy="20">attached, mentioned</tspan>
   </text>
   <text x="880" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
@@ -102,11 +96,11 @@
   </text>
   <text x="1210" y="314" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
     <tspan x="1210" dy="0">tags</tspan>
-    <tspan x="1210" dy="20">name, alias-of</tspan>
+    <tspan x="1210" dy="20">name, description</tspan>
   </text>
   <text x="1200" y="514" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e8590c" text-anchor="middle">
     <tspan x="1200" dy="0">tag_applications</tspan>
-    <tspan x="1200" dy="20">(entity or link)</tspan>
+    <tspan x="1200" dy="20">(on an entity)</tspan>
   </text>
   <text x="750" y="92" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#f08c00" text-anchor="middle">
     <tspan x="750" dy="0">outbox</tspan>

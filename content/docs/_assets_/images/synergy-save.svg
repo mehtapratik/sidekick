@@ -65,7 +65,7 @@
   </text>
   <text x="200" y="302" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#2f9e44" text-anchor="middle">
     <tspan x="200" dy="0">Provider route</tspan>
-    <tspan x="200" dy="20">(withApiGuard, withRLS)</tspan>
+    <tspan x="200" dy="20">(guard: RLS, user lock)</tspan>
   </text>
   <text x="200" y="490" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="middle">
     <tspan x="200" dy="0">Provider writes</tspan>
@@ -73,7 +73,7 @@
   </text>
   <text x="200" y="678" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#e03131" text-anchor="middle">
     <tspan x="200" dy="0">Synergy save call</tspan>
-    <tspan x="200" dy="20">take per-user lock</tspan>
+    <tspan x="200" dy="20">in the same transaction</tspan>
   </text>
   <text x="200" y="870" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#2f9e44" text-anchor="middle">
     <tspan x="200" dy="0">check content_seq</tspan>
