@@ -349,6 +349,8 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **Why deferred:** It was part of restore. It costs two statements on each save and breaks nothing (2026-12-24).
 
+**The two anchor columns stay** (reviewed with Pratik, 2026-12-24). `anchored_text` and `anchor_removed_in_version` can't be worked out from the content. The words are in the target's content, which only its provider can read, and after a removal they are nowhere else. The column also tells a save which live links must still have an anchor. Without the second column, a reference whose words version 5 removed would refuse every later revision, because Synergy could not know that the removal was accepted.
+
 **When to implement:** The next time `saveEntityRefs` changes for another reason, or when saves get slow.
 
 ### B38 — The rest of tags
@@ -359,10 +361,11 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** When Pratik has duplicate tags that a rename can't fix.
 
-### B39 — Four Phase 3b features left out of the MVP
+### B39 — Phase 3b features left out of the MVP
 
 **What** ([[D326]]):
 
+- **A mention of an incoming link in a target's text**, for display only. The API accepts it; the editor does not offer it. Without it, relink has no use.
 - **Relink:** a target's text that says "No longer linked" offers the live link between the same two entities, and the target's save rewrites the mark ([[D98]]).
 - **A dot on a mention of a list** when one of its members needs attention.
 - **The render cache** for card and live preview data ([[D208]]).
@@ -374,4 +377,6 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 2. A link that lived only in the text becomes a tombstone with no holder. The update trigger lets a restore change only `deleted_at` and the provenance columns, and `relationships_live_check` refuses a live row with no holder. So the reuse needs a migration of the trigger function ([[D313]]).
 3. One pair can have several old links, of different types. The server would have to guess which one the target's text means.
 
-**When to implement:** Links by type when a violations page is wanted. The render cache with the first card. The other two when Pratik misses them.
+**Also considered: a mark that finds its link by the two entities, not by the link's id** (Pratik, 2026-12-24), so that a new link between the same pair repairs old marks by itself. The first proposal was the key (`from_id`, `to_id`, `type`, `to_version`, `to_revision`). That key does not work: it is not unique (one note can link twice to one task with the same type), and three of its parts change on a live link (a retype, and "Still holds", which moves both counters), so each change would break the marks. What can work: the mark keeps the id and also stores the other entity's id. When the id is dead, the reader looks for a live link between the two entities. This is the better design if mentions of incoming links come back, because it needs neither a relink button nor a tombstone made live.
+
+**When to implement:** Links by type when a violations page is wanted. The render cache with the first card. The others when Pratik misses them.
