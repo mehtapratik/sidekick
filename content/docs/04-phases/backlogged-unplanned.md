@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-24
 kind: plan
-version: 1.16.0
+version: 1.17.0
 status: deferred
 tags:
    - plan
@@ -323,6 +323,8 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 ### B35 — Links that did not come back after a restore
 
+**Waits for B36** ([[D323]], 2026-12-24): the MVP has no restore.
+
 **What:** A read of a source's links that a restore left behind, each with its reason now, and a place on the source's page that shows them with an "Undo" action: an alert card or a lasting notification. Example: note A is restored without its link to task T, because T is deleted. The author closes the message, restores T, and then wants the link back. The undo exists ([[D306]]), but nothing lists the link: `GET` on a tombstone is 404, and the lists show live links only.
 
 **What is already there:** the tombstones keep the entity's `deletion_batch_id` ([[D315]]), and `entity.restored` records what did not come back ([[D310]]), so this needs no migration.
@@ -330,3 +332,29 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** It is a user experience question, and no screen restores an entity yet (Pratik, 2026-12-24).
 
 **When to implement:** Phase 3b, with the links panel and B34.
+
+### B36 — Restore
+
+**What:** Two levels. **Recover the content:** open a deleted entry's text and save it as a new entry, active and with no links. **Full restore:** bring back the entity, its status and its links with their ids, and undo one unlink.
+
+**What is already there:** a tombstone keeps its content, its links keep the deletion batch and the reason `entity_deleted`, and the update trigger allows a strict restore ([[D263]]), so neither level needs a data migration. The full design is done: [[D306]], [[D307]], [[D312]], [[D313]], [[D315]] to [[D318]], and the lesson plan in git history (`git show 8a8238e:content/docs/04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief.md`). `untyped` links are associations since then ([[D325]]), so read `untyped` as an association there.
+
+**Why deferred:** One user rarely needs it, and the full restore was the larger part of lesson 11 (Pratik, 2026-12-24, [[D323]]).
+
+**When to implement:** The first level when Pratik first misses a deleted entry. The second only when recovered text without its links proves too little.
+
+### B37 — Drop `entity_mentions`
+
+**What:** Every save writes this table and no application code reads it: `relationships.mentioned` and the marks in the content hold the same facts ([[D314]]). Remove the schema file, the writes in `saveEntityRefs`, its line in the catalog test and the test helper, with a migration that drops the table.
+
+**Why deferred:** It was part of restore. It costs two statements on each save and breaks nothing (2026-12-24).
+
+**When to implement:** The next time `saveEntityRefs` changes for another reason, or when saves get slow.
+
+### B38 — The rest of tags
+
+**What:** Aliases, merging one tag into another, deprecating a tag, and tags on relationships ([[D92]], [[D106]], [[D107]]). Each is a new column or a new route; no existing row changes.
+
+**Why deferred:** A single user has few tags and can rename or remove one by hand (Pratik, 2026-12-24, [[D326]]).
+
+**When to implement:** When Pratik has duplicate tags that a rename can't fix.

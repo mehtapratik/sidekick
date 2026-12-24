@@ -33,7 +33,7 @@ What exists today:
 - **CI and branch protection:** `main` accepts changes only through pull requests whose CI `checks` job passes.
 - **Current toolchain:** Node 24, TypeScript 6.0, ESLint 10, pnpm 12, kept up to date by Renovate.
 
-Next is Synergy lesson 11 (delete and restore). The Synergy plan is [`content/docs/04-phases/03-synergy/00-plan.md`](content/docs/04-phases/03-synergy/00-plan.md); every phase is listed in the [living plan](content/docs/04-phases/living-plan.md).
+Next is Synergy lesson 11 (delete). The Synergy plan is [`content/docs/04-phases/03-synergy/00-plan.md`](content/docs/04-phases/03-synergy/00-plan.md); every phase is listed in the [living plan](content/docs/04-phases/living-plan.md).
 
 ---
 

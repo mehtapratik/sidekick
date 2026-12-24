@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.row-level-security
 title: Row-Level Security
 created: 2026-09-19
-updated: 2026-12-23
+updated: 2026-12-24
 kind: spec
-version: 2.3.1
+version: 2.4.0
 tags:
    - system-design
    - security
@@ -55,7 +55,7 @@ USING (
 WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-**This template can't soft-delete through the app** (checked on PostgreSQL 16, 2026-12-23). `WITH CHECK` leaves out `deleted_at`, but PostgreSQL also applies `USING` to the new version of a row when the `UPDATE` has to read the table, as any `UPDATE … WHERE id = …` does. Setting `deleted_at` as `app_runtime` therefore fails with "new row violates row-level security policy". The two sandbox tables use this policy until Synergy lesson 11 moves them to "tombstones visible" ([[D313]]). Don't use it for a new table that the app deletes from: use the policy above and filter `deleted_at IS NULL` in each query. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
+**This template can't soft-delete through the app** (checked on PostgreSQL 16, 2026-12-23). `WITH CHECK` leaves out `deleted_at`, but PostgreSQL also applies `USING` to the new version of a row when the `UPDATE` has to read the table, as any `UPDATE … WHERE id = …` does. Setting `deleted_at` as `app_runtime` therefore fails with "new row violates row-level security policy". The two sandbox tables use this policy until Synergy lesson 11 removes the `deleted_at` term from it. Don't use it for a new table that the app deletes from: use the policy above and filter `deleted_at IS NULL` in each query. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
 
 ## Insert-only, with a reader role
 

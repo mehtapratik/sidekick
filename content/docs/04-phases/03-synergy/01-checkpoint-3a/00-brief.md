@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.checkpoint-3a
 title: "Synergy Checkpoint 3a: Prove the Store, Plan 3b"
 created: 2026-11-01
-updated: 2026-11-11
+updated: 2026-12-24
 kind: plan
-version: 1.2.1
+version: 1.3.0
 tags:
    - plan
    - phase-3
@@ -31,7 +31,7 @@ One document or decision at a time: the coach drafts or recommends, Pratik edits
 3. **Settle the deferred questions**, one at a time, each with a recommendation:
    - **Editor order.** Passages need Tiptap, planned for Phase 5, while Taxila's passages are in Phase 4. Move the shared editor ahead of Taxila's passages, or move the passages to Phase 5? The editor lesson also owns the 409 auto-merge and the "Page updated" banner.
    - **Retiring the sandbox providers.** Name the lessons that delete `packages/features/_sandbox/notes` and `/tasks` (for example when Taxila's notes and War Room's second real type land), and where their renderers live on as Synergy test fixtures.
-4. **Plan 3b.** Turn the plan's 3b candidate list into Lessons-table rows and one brief per lesson in this folder, in the same format as 3a's briefs, ending with a Phase 3 close-out lesson like [[04-phases/02-gatekeeper/lessons/lesson-8-close-out/00-brief|Phase 2's lesson 8]].
+4. **Plan 3b.** First ask of each candidate the three questions in [[00-principles/sidekick/principle.smallest-useful-mvp|Smallest Useful MVP]], and drop what fails. 3b ships the inline and minimal display types only ([[D326]]). Then turn the plan's 3b candidate list into Lessons-table rows and one brief per lesson in this folder, in the same format as 3a's briefs, ending with a Phase 3 close-out lesson like [[04-phases/02-gatekeeper/lessons/lesson-8-close-out/00-brief|Phase 2's lesson 8]].
 5. **Brief i18n lesson I1** from the plan's i18n lessons table and [[03-system-design/non-functional/content/internationalization|Internationalization]], since it runs next; I2 and the site lessons are briefed as each one starts.
 6. **Update the project memory** with I1 and 3b's first lesson, so a new thread can begin without asking.
 
