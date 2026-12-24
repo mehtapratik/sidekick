@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-6-core-drive-ai-layer-alter-ego
 title: Alter Ego
 created: 2026-09-19
-updated: 2026-11-08
+updated: 2026-12-24
 kind: plan
-version: 1.0.1
+version: 1.0.2
 tags:
    - plan
    - living-plan
@@ -37,10 +37,10 @@ depends_on:
 | 6A.2 | Migration, RLS, trigger bindings, feature registry entry + entity type                                                                                                                                                                                        | 🟡         | 🔐 🗄️    |
 | 6A.3 | Apply applicability metadata via Synergy's tags (`#principle`, `#domain:spending`, `#situation:planning`, …)                                                                                                                                          | 🟡         | 🗄️       |
 | 6A.4 | Repository + API routes + minimal palette-reachable UI for authoring entries (full prose + directive form)                                                                                                                                                    | 🟡         | 🧩 🎨    |
-| 6A.5 | Seed Core Drive from `docs/core-drive/` content — mark universal principles as `kernel`                                                                                                                                                                       | 🟢         |          |
+| 6A.5 | Seed Core Drive from the principles in `content/docs/00-principles/life/` (once `docs/core-drive/`) — mark universal principles as `kernel`                                                                                                                                                                       | 🟢         |          |
 
 > [!note]
-> Core Drive is a separate feature for now and may fold into Taxila later — see [[03-system-design/functional-design/01-core-drive/02-may-become-part-of-taxila|May Become Part of Taxila]] for the rationale and revisit criteria. Context is loaded via the **tiered model** (§5.2.1): kernel entries injected wholesale under a hard token budget; the rest retrieved by applicability tags. **Domain knowledge belongs in Taxila** — Core Drive entries link to it through Synergy, never store it. Hard boundary: _Core Drive never stores state; War Room/Factory never store values._
+> Core Drive is a separate feature for now and may fold into Taxila later — see [[03-system-design/functional-design/01-core-drive/02-may-become-part-of-taxila|May Become Part of Taxila]] for the rationale and revisit criteria. Context is loaded via the [[03-system-design/functional-design/01-core-drive/00-tiered-context-model|tiered model]]: kernel entries injected wholesale under a hard token budget; the rest retrieved by applicability tags. **Domain knowledge belongs in Taxila** — Core Drive entries link to it through Synergy, never store it. Hard boundary: _Core Drive never stores state; War Room/Factory never store values._
 
 ### 6B — Provider-agnostic AI foundation
 

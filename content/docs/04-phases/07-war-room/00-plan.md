@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-7-war-room-factory-v1
 title: War Room
 created: 2026-09-19
-updated: 2026-11-08
+updated: 2026-12-24
 kind: plan
-version: 1.0.1
+version: 1.0.2
 tags:
    - plan
    - living-plan
@@ -48,6 +48,6 @@ depends_on:
 | 7B.4 | UI: configure a push-button workflow; surface buttons in the command palette / toolbar                                         | 🟡         | 🧩 🎨    |
 | 7B.5 | Implement configurable input defaults — forms open pre-filled with previously typed inputs                                     | 🟡         | 🧩       |
 
-**Phase 7 Exit Criteria:** The "School+Car" flow works end-to-end: one configured button creates a task for tomorrow. Input defaults reduce repeat typing. All execution flows through guarded public APIs. (Inbox management, IoT, webhooks, and durable workflow engines remain post-MVP — see Post-MVP section.)
+**Phase 7 Exit Criteria:** The "School+Car" flow works end-to-end: one configured button creates a task for tomorrow. Input defaults reduce repeat typing. All execution flows through guarded public APIs. (Inbox management, IoT, webhooks, and durable workflow engines remain post-MVP — see [[backlogged-unplanned#B9 — Post-MVP: Factory extensions, bots and agents|B9]].)
 
 ---

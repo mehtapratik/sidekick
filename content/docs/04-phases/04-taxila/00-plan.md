@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-4-taxila-v1-knowledge-management
 title: Taxila
 created: 2026-09-19
-updated: 2026-11-08
+updated: 2026-12-24
 kind: plan
-version: 1.0.1
+version: 1.0.2
 tags:
    - plan
    - living-plan
@@ -33,34 +33,21 @@ depends_on:
 | 4.2  | Create `packages/features/taxila` with its own `package.json`, tsconfig, and Drizzle config                                                                                      | 🟡         | 📦 🗄️    |
 | 4.3  | Define `notes` table schema — `id` (client UUID), `userId`, `title`, `content`, `createdAt`, `updatedAt`, `deletedAt`, `embeddingStatus`                                         | 🔴         | 🗄️       |
 | 4.4  | Define `knowledge_sources` table — `sourceType: 'link' \| 'captured' \| 'markdown'`, `url`, `content`, same syncable + `embeddingStatus` columns (a bookmark is a `link` source) | 🔴         | 🗄️       |
-| 4.5  | Migration: RLS combined pattern + trigger bindings on both tables (template established in Phase 3)                                                                              | 🔴         | 🔐 🗄️    |
-| 4.6  | Register `taxila` feature + its entity types (`note`, `knowledge_source`) in `ALL_FEATURES`                                                                                      | 🟢         | 📦       |
+| 4.5  | Migration: RLS policy + trigger bindings on both tables, from their delete model (below)                                                                              | 🔴         | 🔐 🗄️    |
+| 4.6  | Register the `taxila` feature: its `MANIFEST` in `ALL_FEATURES`, and its entity types (`note`, `knowledge_source`) in its own `LINKABLE_TYPES`, which the registry collects ([[03-system-design/functional-design/00-feature-system/registry\|registry]])                                                                                      | 🟢         | 📦       |
 | 4.7  | Implement `TaxilaRepository` — `list()`, `getById()`, `create()`, `update()`, `softDelete()` for both entities                                                                   | 🔴         | 🗄️       |
 | 4.8  | API routes `/api/taxila/notes` and `/api/taxila/sources` (CRUD, soft-delete only) using `withApiGuard` + `taxila:read`/`taxila:write` scopes                                     | 🔴         | 🧩 🔐    |
 | 4.9  | Wire metadata enrichment: tag notes/sources and link related concepts via Synergy (Phase 3)                                                                              | 🟡         | 🗄️ 🧩    |
 | 4.10 | Build the **command-palette shell** — a single centered command box (Cmd+P style) for navigation and actions; replaces the placeholder sidebar dashboard as the primary surface  | 🔴         | 🧩 🎨    |
 | 4.11 | Build Taxila list + detail/edit pages, reachable via the palette                                                                                                                 | 🟡         | 🧩 🎨    |
 | 4.12 | "New note" / "new source" flows with client-generated UUIDs; soft-delete with confirmation                                                                                       | 🟡         | 🧩 🎨    |
-| 4.13 | Enable the `taxila` feature for your own account via seed script                                                                                                                 | 🟢         |          |
+| 4.13 | Enable the `taxila` feature for your own account with `pnpm ops:entitlements:grant`                                                                                                                 | 🟢         |          |
 | 4.14 | Manually test the full loop via both palette-driven UI and direct API calls (curl/Postman)                                                                                       | 🟢         |          |
 
 **Phase 4 Exit Criteria:** Notes and knowledge sources can be created, enriched with tags/links, edited, listed, and soft-deleted through the command-palette-driven UI. The API layer enforces auth and feature entitlement. All queries filter `where(isNull(table.deletedAt))`.
 
-**RLS template for all feature tables** (combined pattern from Phase 1.1; bind the shared trigger functions from migration `0003`):
+**Delete model and RLS for the feature tables.** Each table chooses a [[03-system-design/non-functional/database/delete-models|delete model]], names it in its schema file, and takes the policy and the triggers of that model from [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/soft-delete-support|Soft-delete support]].
 
-```sql
--- RLS (combined pattern)
-ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE notes FORCE ROW LEVEL SECURITY;
-CREATE POLICY "users_own_rows" ON notes FOR ALL
-  USING (user_id::text = current_setting('app.current_user_id', true) AND deleted_at IS NULL)
-  WITH CHECK (user_id::text = current_setting('app.current_user_id', true));
-
--- Trigger bindings (functions already exist from migration 0003)
-CREATE TRIGGER no_hard_delete_notes
-  BEFORE DELETE ON notes FOR EACH ROW EXECUTE FUNCTION enforce_soft_delete();
-CREATE TRIGGER no_update_deleted_notes
-  BEFORE UPDATE ON notes FOR EACH ROW EXECUTE FUNCTION block_update_on_deleted();
-```
+Do not use the combined policy from Phase 1.1 that this plan used to show (`user_id::text = …` with `deleted_at IS NULL` in `USING`). It has two faults: the cast to text stops PostgreSQL from using the index on `user_id` ([[D172]]), and the policy refuses the soft delete itself (planning of Synergy lesson 11, 2026-12-23).
 
 ---

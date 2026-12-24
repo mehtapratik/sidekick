@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-9-api-keys-cli
 title: Terminal
 created: 2026-09-19
-updated: 2026-10-24
+updated: 2026-12-24
 kind: plan
-version: 1.1.0
+version: 1.1.1
 tags:
    - plan
    - living-plan
@@ -28,10 +28,10 @@ depends_on:
 
 | #    | Task                                                                                             | Complexity | Learning |
 | ---- | ------------------------------------------------------------------------------------------------ | ---------- | -------- |
-| 9.1  | Create `api_keys` table in `packages/core` (see the canonical schema in [[03-system-design/non-functional/security/authentication\|Authentication]])                           | 🟡         | 🗄️ 🔐    |
+| 9.1  | Create `api_keys` table in `packages/foundation/core` (see the canonical schema in [[03-system-design/non-functional/security/authentication\|Authentication]])                           | 🟡         | 🗄️ 🔐    |
 | 9.2  | Migration + RLS for `api_keys`                                                                   | 🟡         | 🗄️ 🔐    |
 | 9.3  | Implement API key generation — secure random bytes → raw key returned once → SHA-256 hash stored | 🔴         | 🔐       |
-| 9.4  | Wire Bearer API key lookup into `resolveApiCaller()` in `packages/core`                          | 🔴         | 🔐       |
+| 9.4  | Wire Bearer API key lookup into `resolveApiCaller()` in `packages/foundation/core`                          | 🔴         | 🔐       |
 | 9.5  | Implement `POST /api/api-keys` — create key, return raw key once                                 | 🔴         | 🔐 🧩    |
 | 9.6  | Implement `GET /api/api-keys` — list keys (no raw key values, show label/scopes/last-used)       | 🟡         | 🧩       |
 | 9.7  | Implement `DELETE /api/api-keys/[id]` — revoke key by setting `revokedAt`                        | 🟡         | 🧩       |

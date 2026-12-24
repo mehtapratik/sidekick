@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-5-zinsser-v1-writing-editor-first
 title: Zinsser
 created: 2026-09-19
-updated: 2026-11-08
+updated: 2026-12-24
 kind: plan
-version: 1.0.1
+version: 1.0.2
 tags:
    - plan
    - living-plan
@@ -30,8 +30,8 @@ depends_on:
 
 | #    | Task                                                                                        | Complexity | Learning |
 | ---- | ------------------------------------------------------------------------------------------- | ---------- | -------- |
-| 5.1  | Install Tiptap dependencies in `packages/ui`                                                | 🟢         | ✍️       |
-| 5.2  | Build a `<RichTextEditor>` component in `packages/ui` using `@mantine/tiptap`               | 🟡         | ✍️ 🎨    |
+| 5.1  | Install Tiptap dependencies in `packages/foundation/ui`                                                | 🟢         | ✍️       |
+| 5.2  | Build a `<RichTextEditor>` component in `packages/foundation/ui` using `@mantine/tiptap`               | 🟡         | ✍️ 🎨    |
 | 5.3  | Configure extensions: Bold, Italic, Heading, BulletList, OrderedList, Code, Link, Image     | 🟡         | ✍️       |
 | 5.4  | Implement JSON storage — editor outputs `editor.getJSON()` for storage                      | 🔴         | ✍️       |
 | 5.5  | Implement markdown export — `editor.storage.markdown.getMarkdown()` for embedding pipeline  | 🔴         | ✍️       |
@@ -40,7 +40,7 @@ depends_on:
 | 5.8  | Create `packages/features/zinsser` with its own schema                                      | 🟡         | 📦 🗄️    |
 | 5.9  | Define `documents` table — similar shape to `notes` but with `type` (essay, journal, draft) | 🟡         | 🗄️       |
 | 5.10 | Implement full API routes for Zinsser (same pattern as Taxila)                              | 🟡         | 🧩       |
-| 5.11 | Register `zinsser` feature + `document` entity type in feature registry                     | 🟢         |          |
+| 5.11 | Register the `zinsser` feature: its `MANIFEST` in `ALL_FEATURES`, and the `document` entity type in its own `LINKABLE_TYPES`                     | 🟢         |          |
 | 5.12 | Make Zinsser reachable via the command palette (`/writing`)                                 | 🟡         | 🧩 🎨    |
 
 **Phase 5 Exit Criteria:** The rich text editor is shared, reusable, stores JSON, exports markdown. Taxila and Zinsser both use it.
