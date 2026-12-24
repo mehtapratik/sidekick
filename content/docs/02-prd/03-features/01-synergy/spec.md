@@ -62,8 +62,8 @@ A prefix in brackets names the only actors a story applies to. A story without o
 22. **D94** `requirement` #synergy #links: The link picker greys out entries that would close a reference loop ("would create a loop") and offers to mention the existing link instead. derived-from [[D70]]
 23. **D95** `requirement` #synergy #links: (bot, agent) A request that would close a reference loop is refused with the chain named. derived-from [[D70]] derived-from [[D3]]
 24. **D96** `requirement` #synergy #links: Mention one link from both of its entities, as often as needed. It stays one relationship. derived-from [[D69]]
-25. **D97** `requirement` #synergy #links: (target's author) Mentions of a link its source removed show "No longer linked" until dismissed or relinked. derived-from [[D69]]
-26. **D98** `requirement` #synergy #links: Undoing an unlink restores the same link (after the MVP, [[D323]]). Linking the pair again later creates a new one, and old mentions can be relinked to it. derived-from [[D69]]
+25. **D97** `requirement` #synergy #links: (target's author) Mentions of a link its source removed show "No longer linked" until dismissed. Relinking them comes after the MVP ([[D326]]). derived-from [[D69]]
+26. **D98** `requirement` #synergy #links: Undoing an unlink restores the same link (after the MVP, [[D323]]). Linking the pair again later creates a new one, and old mentions can be relinked to it (after the MVP, [[D326]]). derived-from [[D69]]
 27. **D99** `requirement` #synergy #links: Linking into a module the account doesn't have is refused. derived-from [[D69]]
 28. **D100** `requirement` #synergy #links: Define a term in the Lexicon (Taxila): an entity of type `term` with a short definition or acronym expansion, aliases and abbreviations. derived-from [[D69]]
 29. **D101** `requirement` #synergy #links: Link any word to a term with a `defined-by` association. It renders as a minimal link: hovering shows the definition in the browser's native tooltip (an abbreviation element for acronyms), and clicking opens the term in Taxila. derived-from [[D69]]
@@ -158,7 +158,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 91. **D163** `requirement` #synergy #violations: Resolve a violation by unlinking it. derived-from [[D70]]
 92. **D164** `requirement` #synergy #violations: Waive a violation by changing its type to `exception-to`. It stays the same link, with a fresh snapshot of the rule. derived-from [[D70]]
 93. **D165** `requirement` #synergy #violations: Filter an entity's links or backlinks by type: "what violates this rule?" derived-from [[D72]]
-94. **D166** `requirement` #synergy #violations: List links of one type across every module: every open violation in one list. derived-from [[D72]]
+94. **D166** `requirement` #synergy #violations: List links of one type across every module: every open violation in one list (after the MVP, [[D326]]). derived-from [[D72]]
 
 ## Implementation Decisions
 

@@ -358,3 +358,20 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** A single user has few tags and can rename or remove one by hand (Pratik, 2026-12-24, [[D326]]).
 
 **When to implement:** When Pratik has duplicate tags that a rename can't fix.
+
+### B39 — Four Phase 3b features left out of the MVP
+
+**What** ([[D326]]):
+
+- **Relink:** a target's text that says "No longer linked" offers the live link between the same two entities, and the target's save rewrites the mark ([[D98]]).
+- **A dot on a mention of a list** when one of its members needs attention.
+- **The render cache** for card and live preview data ([[D208]]).
+- **Links by type across the graph** ([[D166]]): `GET /api/synergy/relationships?type=violates`, on the `(user_id, type)` index, which migration `0014` already made.
+
+**Considered for relink: make the old tombstone live again when the pair is linked again** (Pratik, 2026-12-24). Not in the MVP. It is the "undo one unlink" half of restore (B36), and three things are missing:
+
+1. The client chooses a link's id and writes it into the mark before the save, so the server can't answer with the old id without a rewrite of the source's content.
+2. A link that lived only in the text becomes a tombstone with no holder. The update trigger lets a restore change only `deleted_at` and the provenance columns, and `relationships_live_check` refuses a live row with no holder. So the reuse needs a migration of the trigger function ([[D313]]).
+3. One pair can have several old links, of different types. The server would have to guess which one the target's text means.
+
+**When to implement:** Links by type when a violations page is wanted. The render cache with the first card. The other two when Pratik misses them.

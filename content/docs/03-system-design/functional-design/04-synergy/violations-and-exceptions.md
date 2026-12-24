@@ -33,13 +33,13 @@ A violation has no status. **Open** is a live `violates` link. **Resolved** is u
 - **Fresh snapshot on the change.** The author looked at the rule when they waived, so the link shouldn't open with a red dot from changes made while it was a violation.
 - **Rejected: tombstone reasons** (`resolved`, `waived`). A waived violation isn't gone. A tombstone would turn its mentions into "No longer linked" and drop it from the rule's backlinks.
 - **Rejected: a status column** (open, resolved, waived, with who, when and why). That is issue tracking, a post-MVP candidate in [[08.prd.features.synergy.scope-and-phases#Post-MVP candidates|scope and phases]]. A nullable column is cheap to add later ([[principle.cost-to-add-later|Cost to Add Later]]). With issue tracking, a waiver would still end as an `exception-to` link, with the closed violation kept beside it.
-- **The type filter in lesson 6, the graph-wide list in 3b.** The filter is one more condition on a route lesson 6 builds, covered by the `from_id` and `to_id` indexes. Violations can come from any module (plans, chats, notes), so the list of every open one is Synergy's, not one module's. It is a cross-module query like search, so it sits with search and backlinks in 3b: `GET /links?type=`, cursor-paged, with a `(user_id, type)` index. `type` is a filter, not a violations feature, so the same route lists any type (Pratik, 2026-11-01).
+- **The type filter in lesson 6, the graph-wide list after the MVP** ([[D326]]). The filter is one more condition on a route lesson 6 builds, covered by the `from_id` and `to_id` indexes. Violations can come from any module (plans, chats, notes), so the list of every open one is Synergy's, not one module's. It is a cross-module query like search, so it gets a route of its own: `GET /links?type=`, cursor-paged, with a `(user_id, type)` index. `type` is a filter, not a violations feature, so the same route lists any type (Pratik, 2026-11-01).
 - **User-defined types stay deferred.** Both gaps were closed with a seeded row each, which is all a new type costs.
 
 ## Consequences
 
 - Lesson 6 seeds both types and tests the retype (same id, fresh snapshot, cycle check) and the `type` filter. Lesson 7 tests that `violates` shows no dot and `exception-to` goes stale with its rule. Lesson 11 tests that `violates` never blocks the rule's delete and `exception-to` does.
-- 3b adds `GET /links?type=` and its `(user_id, type)` index, next to search and backlinks.
+- After the MVP ([[D326]], backlog B39; first planned for 3b), one route adds `GET /links?type=`. Its `(user_id, type)` index is already there (migration `0014`).
 - Arkive's datum markers already use both words (`apps/www/AGENTS.md` and `apps/www/src/lib/datums.mjs`), so the product and the docs that describe it share one vocabulary.
 
 ## Decision History
