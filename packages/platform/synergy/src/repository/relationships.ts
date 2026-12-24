@@ -13,7 +13,6 @@ import {
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { decideRelationshipState } from '../api/relationship-state';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type {
    MoveRelationshipSnapshotRequest,
@@ -31,9 +30,9 @@ import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { wouldCloseCycle, type ReferenceEnds } from './cycle-check';
 import {
-   getEntity,
    markEntityActive,
    markEntitySuperseded,
+   requireLiveEntity,
    type EntityIndexRow,
 } from './entities';
 import { SynergyError } from './errors';
@@ -196,43 +195,13 @@ async function requireLiveEnds(
    types: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ) {
-   const source = await requireLiveEnd(tx, fromId, types, enabledFeatures);
-   const target = await requireLiveEnd(tx, toId, types, enabledFeatures);
+   const source = await requireLiveEntity(tx, fromId, types, enabledFeatures);
+   const target = await requireLiveEntity(tx, toId, types, enabledFeatures);
 
    return {
       source,
       target,
    };
-}
-
-/**
- * Reads one end of a relationship and checks the caller may link it. Throws
- * SynergyError `locked` when the caller lacks the end's entitlement, and
- * `not_found` for an end that is missing, someone else's, deleted or of a
- * type nobody registered.
- */
-async function requireLiveEnd(
-   tx: RlsTx,
-   id: string,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
-): Promise<EntityIndexRow> {
-   const entity = await getEntity(tx, id, { includeDeleted: true });
-   const relationshipState = decideRelationshipState(
-      entity,
-      linkableTypes,
-      enabledFeatures,
-   );
-
-   if (relationshipState === 'locked') {
-      throw new SynergyError(SYNERGY_ERROR_CODE.LOCKED);
-   }
-
-   if (relationshipState !== 'live' || !entity) {
-      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
-   }
-
-   return entity;
 }
 
 /**
@@ -280,7 +249,7 @@ async function requireLinkableTarget(
 ): Promise<EntityIndexRow> {
    requireDifferentEnds(ends);
 
-   const target = await requireLiveEnd(
+   const target = await requireLiveEntity(
       tx,
       ends.toId,
       linkableTypes,
@@ -521,7 +490,7 @@ export const createRelationshipList = withUserLock(
          enabledFeatures,
       } = payload;
 
-      await requireLiveEnd(tx, fromId, linkableTypes, enabledFeatures);
+      await requireLiveEntity(tx, fromId, linkableTypes, enabledFeatures);
       const relationshipType = await requireActiveRelationshipType(tx, type);
 
       // Each member with the target counters it snapshots
@@ -662,7 +631,7 @@ export const addListMember = withUserLock(async function addListMember(
    }
 
    const { fromId, type } = list;
-   await requireLiveEnd(tx, fromId, linkableTypes, enabledFeatures);
+   await requireLiveEntity(tx, fromId, linkableTypes, enabledFeatures);
    const relationshipType = await requireActiveRelationshipType(tx, type);
    const target = await requireLinkableTarget(
       tx,
@@ -764,7 +733,12 @@ async function requireAllowedChange(
 ): Promise<AllowedChange> {
    // A list has no target: only its source can be checked
    if (!hasTarget(current)) {
-      await requireLiveEnd(tx, current.fromId, linkableTypes, enabledFeatures);
+      await requireLiveEntity(
+         tx,
+         current.fromId,
+         linkableTypes,
+         enabledFeatures,
+      );
       return { target: undefined, newType: undefined };
    }
 

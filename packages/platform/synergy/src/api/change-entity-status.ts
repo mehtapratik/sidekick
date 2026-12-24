@@ -10,7 +10,7 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 import { setEntityStatusRequestSchema } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { LinkableTypes } from '../registration/linkable-type';
-import { setEntityStatus } from '../repository/entities';
+import { requireLiveEntity, setEntityStatus } from '../repository/entities';
 import { identifyActor } from './actor';
 import {
    createEntityETag,
@@ -25,7 +25,8 @@ import { readEntityWithRollUp } from './read-entity';
  * or `"active"`: answers the entity after the change, as
  * `GET /api/synergy/entities/:id` would (roll-up included), with the same new
  * ETag. Another user's id, a deleted entity and an id that never existed all
- * answer 404 (D209).
+ * answer 404 (D209); an entity of a module the caller lacks answers 403
+ * `locked` (D324).
  */
 export function createChangeEntityStatusHandler(
    linkableTypes: LinkableTypes,
@@ -51,6 +52,9 @@ export function createChangeEntityStatusHandler(
       }
 
       try {
+         const enabledFeatures = await readEnabledFeatures();
+         await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
+
          const row = await setEntityStatus(tx, {
             id,
             status: parsed.data.status,
@@ -60,7 +64,7 @@ export function createChangeEntityStatusHandler(
             tx,
             row,
             linkableTypes,
-            await readEnabledFeatures(),
+            enabledFeatures,
          );
 
          return Response.json(entity, {

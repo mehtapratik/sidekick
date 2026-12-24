@@ -2,11 +2,13 @@ import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
+import { decideRelationshipState } from '../api/relationship-state';
 import type { EntityStatus, ExplicitEntityStatus } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import { entityIndex } from '../db/schema/entity-index';
 import { versionLog } from '../db/schema/version-log';
 import { increment } from '../db/utils';
+import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { SynergyError } from './errors';
 import { recordEvent } from './outbox';
@@ -347,5 +349,37 @@ export async function getEntity(
             ? eq(entityIndex.id, id)
             : and(eq(entityIndex.id, id), isNull(entityIndex.deletedAt)),
       );
+   return entity;
+}
+/**
+ * Reads a live entity that the caller may open or link. This is the one check of
+ * an entity's own entitlement (D324): one Synergy route serves every module, so
+ * withApiGuard cannot know which feature to ask for.
+ *
+ * Throws SynergyError `locked` when the caller lacks the entity's entitlement,
+ * deleted or not, and `not_found` for an entity that is missing, someone else's,
+ * deleted or of a type nobody registered.
+ */
+export async function requireLiveEntity(
+   tx: RlsTx,
+   id: string,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): Promise<EntityIndexRow> {
+   const entity = await getEntity(tx, id, { includeDeleted: true });
+   const state = decideRelationshipState(
+      entity,
+      linkableTypes,
+      enabledFeatures,
+   );
+
+   if (state === 'locked') {
+      throw new SynergyError(SYNERGY_ERROR_CODE.LOCKED);
+   }
+
+   if (state !== 'live' || !entity) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
    return entity;
 }

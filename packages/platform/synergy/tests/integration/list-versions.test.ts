@@ -6,11 +6,15 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { listEntityVersions } from '../../src/api/list-versions';
+import { createListEntityVersionsHandler } from '../../src/api/list-versions';
 import {
    versionsPageSchema,
    type VersionsPage,
 } from '../../src/contracts/version';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/registration/linkable-type';
 import type { Actor } from '../../src/repository/actor';
 import {
    registerEntity,
@@ -30,8 +34,17 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
+const NOTES = 'sandbox-notes';
+
+const LINKABLE_TYPES: LinkableTypes = new Map([
+   [
+      buildLinkableTypeKey(NOTES, 'note'),
+      { provider: NOTES, type: 'note', entitlement: NOTES },
+   ],
+]);
+
 // The same guard options as apps/app's route file: none
-const GET = withApiGuard(listEntityVersions);
+const GET = withApiGuard(createListEntityVersionsHandler(LINKABLE_TYPES));
 
 function list(id: string, cursor?: string) {
    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
@@ -83,6 +96,10 @@ beforeAll(async () => {
       VALUES
          (${owner}, 'owner@example.com'),
          (${stranger}, 'stranger@example.com')
+   `;
+   await testAdminDb`
+      INSERT INTO user_feature_entitlements (user_id, feature_key)
+      VALUES (${owner}, ${NOTES}), (${stranger}, ${NOTES})
    `;
 });
 

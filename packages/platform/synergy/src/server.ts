@@ -21,7 +21,7 @@ export { toEntity, type EntityRouteParams } from './api/entity';
 export { createReadEntityHandler } from './api/read-entity';
 export { type Actor } from './repository/actor';
 export { createChangeEntityStatusHandler } from './api/change-entity-status';
-export { listEntityVersions } from './api/list-versions';
+export { createListEntityVersionsHandler } from './api/list-versions';
 export { listRelationshipTypesHandler } from './api/list-relationship-types';
 export {
    buildLinkableTypeKey,
