@@ -343,16 +343,6 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** The first level when Pratik first misses a deleted entry. The second only when recovered text without its links proves too little.
 
-### B37 — Drop `entity_mentions`
-
-**What:** Every save writes this table and no application code reads it: `relationships.mentioned` and the marks in the content hold the same facts ([[D314]]). Remove the schema file, the writes in `saveEntityRefs`, its line in the catalog test and the test helper, with a migration that drops the table.
-
-**Why deferred:** It was part of restore. It costs two statements on each save and breaks nothing (2026-12-24).
-
-**The two anchor columns stay** (reviewed with Pratik, 2026-12-24). `anchored_text` and `anchor_removed_in_version` can't be worked out from the content. The words are in the target's content, which only its provider can read, and after a removal they are nowhere else. The column also tells a save which live links must still have an anchor. Without the second column, a reference whose words version 5 removed would refuse every later revision, because Synergy could not know that the removal was accepted.
-
-**When to implement:** The next time `saveEntityRefs` changes for another reason, or when saves get slow.
-
 ### B38 — The rest of tags
 
 **What:** Aliases, merging one tag into another, deprecating a tag, and tags on relationships ([[D92]], [[D106]], [[D107]]). Each is a new column or a new route; no existing row changes.

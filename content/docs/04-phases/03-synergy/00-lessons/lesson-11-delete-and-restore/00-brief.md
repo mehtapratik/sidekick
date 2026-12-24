@@ -18,7 +18,7 @@ status: planned
 
 > **Lesson 11 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]]. Next: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
-**What gets built:** three things. A plain mention stops acting like a dependency. A user without a module gets no answer about that module's entities. And an entity can be deleted, unless a live reference points at it.
+**What gets built:** three things, after one cleanup (the table `entity_mentions` goes). A plain mention stops acting like a dependency. A user without a module gets no answer about that module's entities. And an entity can be deleted, unless a live reference points at it.
 
 **Restore is not in this lesson** (Pratik, 2026-12-24, [[D323]]). The first plan (version 2.4.0 of this brief) also restored entities and links. That design is backlog B36. The folder keeps its old name so that the URL does not change.
 
@@ -59,6 +59,7 @@ Agreed with Pratik on 2026-12-23 and 2026-12-24.
 6. **Two outbox kinds** ([[D310]]): `entity.deleted`, and one `relationship.deleted` for each link that goes with the entity.
 7. **A save names the links that it can't create** ([[D320]]): 409 `save_conflict` with `conflicts: [{ relationshipId, reason }]`, for `newMentionedRelationships` and `newAnchoredRelationships`. The reasons are `locked`, `target_deleted` and `source_deleted`. The editor turns those marks into plain text and saves again. An unknown id or another user's id stays 404.
 8. **The sandbox tables keep "tombstones hidden", with a policy that works.** The policy loses its `deleted_at` term, and each query asks for live rows. The trigger stays: a deleted row is frozen. No new trigger and no change to `entity_index` is needed.
+9. **`entity_mentions` is dropped** ([[D314]]; Pratik, 2026-12-24). Lesson 9 added it to compare a save's marks with those of the save before. The comparison that was built uses `relationships.mentioned` instead, so every save writes the table and no application code reads it. The API does not change.
 
 ## The session
 
@@ -72,7 +73,11 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 
 **Units:**
 
-1. **`untyped` is an association** (decision 1). Branch first: `git switch main && git pull && git switch -c feat/synergy/delete`. Then `pnpm db:generate --filter=@sidekick/synergy -- --custom --name=untyped_association`, with one statement: `UPDATE relationship_types SET kind = 'association' WHERE source_key = 'untyped';`. The migration role bypasses RLS, as in `0012`. No application code changes, because every rule reads `kind`. Correct the comments that call `untyped` a reference, and any test that fails for the same reason.
+1. **Cleanup, then `untyped` is an association** (decisions 9, 1). Branch first: `git switch main && git pull && git switch -c feat/synergy/delete`.
+
+   **Drop `entity_mentions`:** delete `db/schema/entity-mentions.ts` and its export in `db/schema/index.ts`; in `saveEntityRefs`, delete the `insert`, the `delete` and what only they use, and correct its JSDoc (step 4 and the line on tombstones); delete its line in core's `catalog.test.ts`. Then `pnpm db:generate --filter=@sidekick/synergy -- --name=drop_entity_mentions`, and check that the migration only drops this table. In `note-mentions.test.ts`, delete the helper `mentionedIds` and correct the comment at the top. Where a test already checks `mentioned` on the row, delete the `mentionedIds` line. Where it checks a target's mark or a mark on a tombstone, check that the note's stored body still has the mark, because those marks never set `mentioned`.
+
+   **`untyped`:** `pnpm db:generate --filter=@sidekick/synergy -- --custom --name=untyped_association`, with one statement: `UPDATE relationship_types SET kind = 'association' WHERE source_key = 'untyped';`. The migration role bypasses RLS, as in `0012`. No application code changes, because every rule reads `kind`. Correct the comments that call `untyped` a reference, and any test that fails for the same reason.
 2. **A locked module does not answer** (decision 2). One helper in Synergy reads a live entity for a caller, or throws `not_found` or `locked`; it reuses `decideRelationshipState`, and `requireLiveEnd` uses it too, so there is one rule. The four handlers call it. `listEntityVersions` becomes `createListEntityVersionsHandler(linkableTypes)`, and `readRelationshipHandler` becomes a `create…Handler` too, so their route files pass `LINKABLE_TYPES`. `toRelationship` gets the target's state and leaves out `anchoredText` for a locked or unknown target; check every caller, the answers to `PATCH` and to a repeated `POST` included.
 3. **Tables that can delete** (decisions 6, 8). In each sandbox package: the policy without its `deleted_at` term (renamed to `…_own_rows`), a migration, and `isNull(deletedAt)` in every query. In `catalog.test.ts`, "tombstones hidden" keeps its two triggers and now expects no `deleted_at` in the policy. In Synergy: the kind `entity.deleted` in `db/schema/outbox.ts` and `repository/outbox.ts`, with its migration for the CHECK.
 4. **Delete an entity** (decisions 3, 4, 5). `contracts/errors.ts`: `delete_blocked` with its body schema. New `repository/entity-deletion.ts`: `deleteEntity(tx, { id, provider, type, actor })`. An entity of another provider or type is `not_found`, so a notes route can't delete a task. An entity that is already deleted returns before any `UPDATE`, because the trigger refuses a second one. `countReferencers` works as it is, because `untyped` is no longer a reference. One `UPDATE` on `from_id` covers solos, lists and members. The provider's `DELETE` handler calls it and soft-deletes its own row in the same transaction; `apps/app/src/app/api/sandbox/notes/[id]/route.ts` and the tasks one export `DELETE` with `feature` and `lockUser: true`.
@@ -98,8 +103,8 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 
 **Exit check:** the tests above green in CI. Proves "deleting a referenced target is blocked", and completes "disabling a module makes its links locked".
 
-**Out of scope:** restore and undo (B36), erasure (B1), the list of referencers behind a blocked delete (B30, B32), the race version of these tests (lesson 13), dropping `entity_mentions` (B37), and any screen.
+**Out of scope:** restore and undo (B36), erasure (B1), the list of referencers behind a blocked delete (B30, B32), the race version of these tests (lesson 13), and any screen.
 
 ## For the close-out
 
-Besides the walkthrough, the notes and the handover to lesson 12, these pages still describe the code before this lesson: [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/delete-models|Delete models]] (the "tombstones hidden" policy), and the overview's API section ("Built so far" notes, the new routes and codes). Tell the 3b and editor lessons that a delete dialog must not say "permanently" while B1 is open.
+Besides the walkthrough, the notes and the handover to lesson 12, these pages still describe the code before this lesson: [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/delete-models|Delete models]] (the "tombstones hidden" policy), `entity_mentions` in the overview (Tables with its drawing, Tombstones, Indexes, Save content), in Delete models, in [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]] and in [[03-system-design/non-functional/offline-ready|Offline ready]], and the overview's API section ("Built so far" notes, the new routes and codes). Tell the 3b and editor lessons that a delete dialog must not say "permanently" while B1 is open.
