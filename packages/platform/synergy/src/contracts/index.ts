@@ -1,6 +1,11 @@
 /**
  * Synergy's contracts: what the server and the browser share. No database
  * code, so either side may import it (D199).
+ *
+ * The list and member contracts are left out on purpose: the MVP makes solo
+ * relationships only (D326). The API still accepts lists, and Synergy imports
+ * those contracts from './relationship'. Export them here with the first
+ * screen that makes a list.
  */
 export {
    SYNERGY_ERROR_CODE,
@@ -44,14 +49,8 @@ export {
 export {
    RELATIONSHIP_LABEL_MAX_LENGTH,
    createSoloRelationshipRequestSchema,
-   createListRelationshipRequestSchema,
-   createMemberRelationshipRequestSchema,
-   createRelationshipRequestSchema,
-   type CreateRelationshipRequest,
    relationshipSchema,
    type Relationship,
-   relationshipWithMembersSchema,
-   type RelationshipWithMembers,
    updateRelationshipRequestSchema,
    type UpdateRelationshipRequest,
    relatedEntitySchema,
