@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.mentions-and-link-lifetime
 title: Mentions and Link Lifetime
 created: 2026-10-30
-updated: 2026-12-24
+updated: 2026-12-25
 kind: spec
-version: 1.11.1
+version: 1.11.2
 tags:
    - system-design
    - synergy
@@ -21,7 +21,7 @@ status: accepted
 **Rules:**
 
 - **Display type belongs to the mention, not the link.** The source and the target can show the same link in different ways. This overrides the PRD, where the author picked one display type per link.
-- **A link lives while its source holds it.** The two holders are `attached` and `mentioned` ([[holder]]). It is soft-deleted (tombstone with actor and reason) when the source drops its last holder: its last direct or alias mention, or the attachment. Target mentions never keep a link alive. Synergy tracks this with two booleans on the link: `attached` (set and cleared by a field, the links panel or the API) and `mentioned` (at least one direct or alias mention in the source's content). Synergy maintains `mentioned` itself from the current set of mentions each save reports, kept in `entity_mentions`; a save may only mention links with one end at that entity.
+- **A link lives while its source holds it.** The two holders are `attached` and `mentioned` ([[holder]]). It is soft-deleted (tombstone with actor and reason) when the source drops its last holder: its last direct or alias mention, or the attachment. Target mentions never keep a link alive. Synergy tracks this with two booleans on the link: `attached` (set and cleared by a field, the links panel or the API) and `mentioned` (at least one direct or alias mention in the source's content). Synergy maintains `mentioned` itself from the current set of mentions each save reports; a save may only mention links with one end at that entity.
 - **Linking from selected text starts mentioned, not attached.** The editor generates the relationship id, writes it into the mark, and the save that carries the mark declares the new link; Synergy creates it with `mentioned = true` and `attached = false` in that transaction. Otherwise the link would start attached and survive in the links panel after its text was deleted. A link created through the API (`POST /relationships`), a field or the links panel without a content mention is attached only.
 - **Linking from the target's text is two requests.** A save declares new links only where its entity is the source. From the target's page the client sends `POST /relationships` with the source in `fromId` (an attached link), then saves the target with its mark, which only shows the link.
 - **Relink is the target's choice, never automatic** ([[D98]]). A mark whose link became a tombstone shows "No longer linked" with **Dismiss** (the plain text stays) and **Relink** (offered when the source has a live link to this entity; picking one rewrites the mark in the target's next save). The MVP needs neither ([[D326]]): in a target's text the editor offers an anchor only, not a mention of an incoming link. The API still accepts such a mention, and the state stays for it. This holds for a solo and for a member deleted with its list. The MVP has no undo or restore that brings back the old link itself ([[D323]]).
@@ -51,7 +51,7 @@ status: accepted
 
 **D298** `rule` #synergy #api #save: A link a save declares is a replay, and writes nothing, when its id names a live solo from the saved entity with the same target, type and label, attached or not; any other row under that id, a tombstone included, answers 409 `id_in_use` (Pratik, 2026-12-20 and 2026-12-22, Synergy lesson 9). A repeated note `POST` compares its declared links too, because a mark holds only a link's id, so two equal bodies can name different links. Every declared link also needs its mark in the same body, or the save answers 422 `relationship_not_mentioned`, because a link held only by a mark that is not there is a wrong state. derived-from [[D272]] derived-from [[D292]]
 
-**D314** `decision` #synergy #links #anchors #restore: Revised 2026-12-24: `readRefs` waits with restore (backlog B36). Lesson 11 still drops `entity_mentions`. Mentions and anchors have the same storage rule: the content's marks are the source of truth, the relationship keeps what Synergy needs between saves, and neither has a table (Pratik, 2026-12-23, planning of Synergy lesson 11). A restore reads the marks from the stored content through a provider method, `readRefs(tx, entityId)`. `entity_mentions` is dropped in lesson 11: every save wrote it and no application code read it. The cost: "which entities mention this link?" needs a read of the content; the table can be rebuilt from the content if a feature asks it. derived-from [[D291]] derived-from [[D300]]
+**D314** `decision` #synergy #links #anchors #restore: Revised 2026-12-24: `readRefs` waits with restore (backlog B36). Lesson 11 dropped `entity_mentions` (migration `0022`). Mentions and anchors have the same storage rule: the content's marks are the source of truth, the relationship keeps what Synergy needs between saves, and neither has a table (Pratik, 2026-12-23, planning of Synergy lesson 11). A restore reads the marks from the stored content through a provider method, `readRefs(tx, entityId)`. `entity_mentions` went in lesson 11: every save wrote it and no application code read it. The cost: "which entities mention this link?" needs a read of the content; the table can be rebuilt from the content if a feature asks it. derived-from [[D291]] derived-from [[D300]]
 
 **D315** `rule` #synergy #links #restore: Deferred 2026-12-24 by [[D323]] to backlog B36, before it was built. A restore has the scope of the action it undoes (Pratik, 2026-12-23, planning of Synergy lesson 11; revised 2026-12-24 after the plan review). Restoring an entity brings back the links its own delete removed, which `deletion_batch_id` on `entity_index` identifies, so a link unlinked earlier stays unlinked. The entity gets that id at its first delete and keeps it: a restore does not clear it, and a later delete uses it again. So a link that could not come back stays in the entity's batch, and a later restore finds it. Every other removal writes a new id on the link, which takes the link out of the batch. Undoing an unlink brings back that one link; a list also brings back the members its removal took; a member comes back only into a live list. exception-to [[D297]] derived-from [[D290]] derived-from [[D98]]
 
@@ -69,6 +69,7 @@ status: accepted
 
 ## Decision History
 
+- 2026-12-25 · built · No `entity_mentions` table ([[D314]]) and `untyped` as an association ([[D325]]) (Synergy lesson 11)
 - 2026-12-24 · accepted · `untyped` is an association ([[D325]]); the restore rules ([[D315]] to [[D317]]) are deferred with restore ([[D323]]) (scope review)
 - 2026-12-24 · revised · An entity keeps one batch id ([[D315]]); `attached` is kept ([[D316]]); a restore keeps the status and never supersedes without the confirmation ([[D317]]) (review of the lesson 11 plan)
 - 2026-12-23 · accepted · No table for mentions or anchors ([[D314]]); what one restore covers ([[D315]], narrows [[D297]]), which holder a restored link has ([[D316]]), and the superseded status after a restore ([[D317]]) (planning of Synergy lesson 11)

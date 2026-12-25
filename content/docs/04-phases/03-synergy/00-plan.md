@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3-graph-store-metadata-service
 title: Synergy
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-25
 kind: plan
-version: 2.15.1
+version: 2.16.0
 tags:
    - plan
    - living-plan
@@ -50,7 +50,7 @@ Lessons run one at a time, in this order, each in its own thread, on Pratik's Ma
 | 8      | [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief\|Lists and supersede]]                  | composite foreign keys, CHECK constraints, lexorank, confirm-then-act requests                   | ✅     |
 | 9      | [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief\|Save call]]                                  | current sets vs. diffs, self-healing writes, Tiptap JSON                                         | ✅     |
 | 10     | [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief\|Save call]]                                  | links into a passage, passage protection                                                          | ✅     |
-| 11     | [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief\|Delete]] | a delete block, RLS on a changed row, one entitlement rule for every route, errors that name each problem |        |
+| 11     | [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief\|Delete]] | a delete block, RLS on a changed row, one entitlement rule for every route, errors that name each problem | ✅     |
 | 12     | [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief\|Tags]] | a many-to-many table, `key:value` checks, partial unique indexes |        |
 | 13     | [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief\|Race tests]]                                   | two-connection tests, measuring before optimising                                                |        |
 | ✦      | [[04-phases/03-synergy/01-checkpoint-3a/00-brief\|Checkpoint 3a]]                                               | proving a part on `main`, planning from what was built                                           |        |
@@ -179,7 +179,7 @@ Every item from the system-design session, and where it is built.
 | List links: `type` NOT NULL with seeded `untyped`, `role` in the composite FK, relationship types keyed by `source_key` and `target_key`, lexorank with unique `(parent_id, position)`                                                                                                                                                                                                                                | lessons 6, 8                                       |
 | Links and mentions: `attached` and `mentioned`, tombstone when both are false; the outgoing-reference roll-up ([[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|decision]])                                                                                                                                                                                                               | lessons 6, 7, 9                                    |
 | Supersede: `superseded-by` from old to each replacement, any number of successors                                                                                                                                                                                                                                                                                                                                 | lesson 8                                           |
-| Anchors: the passage's quote and removed version on the relationship, no `from_anchor`; the save call's current sets built with `extractRefs`; `entity_mentions`; mock note bodies in minimal Tiptap JSON ([[03-system-design/functional-design/04-synergy/anchors-in-content\|decision]])                                                                                                   | lessons 9, 10                                      |
+| Anchors: the passage's quote and removed version on the relationship, no `from_anchor`; the save call's current sets built with `extractRefs`; `entity_mentions` (dropped in lesson 11, [[D314]]); mock note bodies in minimal Tiptap JSON ([[03-system-design/functional-design/04-synergy/anchors-in-content\|decision]])                                                                                                   | lessons 9, 10                                      |
 | Delete with its block ([[D308]]), a save that names the links it can't create ([[D320]]), a locked module never answers ([[D324]]), `untyped` as an association ([[D325]]), no `entity_mentions` table ([[D314]]). Restore is not in the MVP ([[D323]]) | lesson 11 |
 | Race tests with two connections; the cycle check on a large synthetic graph                                                                                                                                                                                                                                                                                                                                       | lesson 13                                          |
 | Keys, never copy: Synergy stores and returns keys only                                                                                                                                                                                                                                                                                                                                                            | every lesson; the response test in 3b              |

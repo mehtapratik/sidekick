@@ -4,7 +4,7 @@ title: "Synergy - Feature Specifications"
 created: 2026-10-28
 kind: prd
 audience: everyone
-updated: 2026-12-24
+updated: 2026-12-25
 version: 1.10.1
 status: accepted
 tags:
@@ -173,7 +173,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 **Schema**
 
 - Entity index: id (client UUID), owner, provider, type, display name, optional title, status (`active`, `deprecated`, `superseded`), version, revision, `content_seq` (moves on every content write; the concurrency token), `created_at`, `updated_at` (any write), `edited_at` (author content only, moves with the counters), `deleted_at`. "Deleted" is shown from `deleted_at`, not stored as a status.
-- Entity mentions have no table: the marks in the content are the source of truth, and Synergy keeps only `mentioned` on each relationship ([[D314]]). Lesson 9 built a table `entity_mentions`, and lesson 11 drops it.
+- Entity mentions have no table: the marks in the content are the source of truth, and Synergy keeps only `mentioned` on each relationship ([[D314]]). Lesson 9 built a table `entity_mentions`, and lesson 11 dropped it.
 - Version log: entity, version, optional change note, actor, time.
 - Relationships: id, owner, from, to (empty on a list row), parent (list members), position, optional label, optional type, version and revision snapshot, a quote of the passage and the version that removed it (both empty for a whole-entity target), `attached`, `mentioned`, actor, timestamps, soft delete with actor, reason and `deletion_batch_id` (a tombstone, so mentions can explain why a link is gone and a later restore, backlog B36, can find exactly what one delete removed). `type` is never empty: untyped links use the seeded system type `untyped`. A `role` (`solo`, `list`, `member`) and fractional positions with a unique `(parent, position)`. Every row with a `to` is a complete `from → to` edge: list members repeat their list row's `from` and `type`, and a composite foreign key, `(parent_id, from_id, type, parent_role)` referencing `(id, from_id, type, role)`, makes a mismatch or a nested list impossible. `from` never changes after creation.
 - Relationship types: source key (how the source reads it, the type's identity), target key (how the target reads it), kind (reference or association), status (active or deprecated), system flag. Their labels, like every label Synergy shows (type names, statuses, states, error messages), come from `packages/copy`; Synergy stores and returns keys only. Seeded with the starter vocabulary: `derived-from`/`source-of`, `cites`/`cited-by`, `supported-by`/`evidence-for`, `explained-by`/`explains`, `inspired-by`/`inspiration-for`, `next`/`previous`, `related-to`, `contradicts`, `defined-by`/`defines`, `violates`/`violated-by` (an association from the offender to the rule it breaks), `exception-to`/`has-exception` (a reference from an exception to the rule it limits), `superseded-by`/`supersedes` (a reference, stored from the old entity to each replacement), and the system type `untyped`.

@@ -26,6 +26,23 @@ status: planned
 
 **Learning payoff:** a many-to-many table; one format rule that zod and a CHECK constraint share; a partial unique index as the target of `ON CONFLICT`; a create that is safe to repeat because of a natural key, with no client id and no `Idempotency-Key`.
 
+## Handover from lesson 11
+
+Lesson 11 ([[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|walkthrough]], [sidekick#107](https://github.com/mehtapratik/sidekick/pull/107)) left the repo like this:
+
+- **An entity can be deleted.** `deleteEntity(tx, { id, provider, type, actor })` in `repository/entity-deletion.ts`: 409 `delete_blocked` with `referencedBy` while a live reference points at it, 200 with no write for a repeat. It tombstones the entity and its outgoing links (`removeOutgoingRelationships`). It knows nothing about tags, so decide what happens to the tag applications of a deleted entity.
+- **One entitlement check for an entity that a route names:** `requireLiveEntity(tx, id, linkableTypes, enabledFeatures)` in `repository/entities.ts`. It throws `locked` (403) or `not_found` (404), and reads tombstones, so a locked and deleted entity answers `locked`. A handler that uses it is a `create…Handler(linkableTypes)`, and its route file passes `LINKABLE_TYPES`.
+- **Removing without an entitlement.** An unlink needs none ([[D281]]), while [[D324]] says that a route which names a locked entity answers 403. Removing a tag names the entity.
+- **A policy never has a `deleted_at` term.** It would refuse the soft delete itself ([[03-system-design/non-functional/security/row-level-security#Tombstones hidden|Row-level security]]). Each query asks for live rows. `createOwnRowsPolicy` already writes the right policy.
+- **A data migration on a table with RLS can update zero rows with no error.** Read the row after you migrate.
+- **An unknown entity** is refused by a write and shown as `unknown` by a read ([[D327]]).
+- **No `entity_mentions` table** ([[D314]]), and `untyped` is an association ([[D325]]): 6 references and 7 associations are seeded.
+- **Outbox:** `entity.deleted` is new. A new kind needs `OUTBOX_EVENT_KINDS`, `OutboxPayloads` and a migration for the CHECK.
+- **Names.** Handlers end in `Handler`. `listRelationships` is now `getEntityRelationships`, `RelationshipListItem` is `EntityRelationship`, `RelationshipTarget` is `LinkableEntity`, and `requireLiveEnd` is `requireLiveEntity`.
+- **Codes:** `delete_blocked` and `save_conflict` (409), each with a body schema in `contracts/errors.ts`.
+- **Dev:** migrated through Synergy `0024`, sandbox-notes `0002`, sandbox-tasks `0003`. Tests: integration core 41, synergy 217, sandbox-notes 81, sandbox-tasks 14; unit synergy 197. A new table adds two tests to core's catalog.
+- **Open:** B36 (restore), B1 (erasure), B30 and B32 (which entities block a delete); a save that adds a member to an unlinked list answers 404; `LINKABLE_TYPES` is copied into the integration test files.
+
 ## What the plan found in the first brief
 
 1. **No route showed an entity's tags.** The first brief could add a tag, but no answer contained it.
@@ -66,7 +83,7 @@ The name pattern: `^[a-z0-9-]+(:[a-z0-9-]+)?$`
 
 **One session, one branch, one code PR:** `feat/synergy/tags`. A fresh session on Pratik's Mac (Remote Control, folder `~/Projects/sidekick`), Opus 5.6, medium effort, with this prompt: "Run Synergy lesson 12. Follow lessons mode. Read the lesson 12 brief and only the files it lists." Open with the briefing, then coach one unit at a time. The close-out is its own session after the merge.
 
-All commands run from the repo root, `~/Projects/sidekick`. **Integration counts at the start** ([sidekick#107](https://github.com/mehtapratik/sidekick/pull/107)): core 41, synergy 217, sandbox-notes 81, sandbox-tasks 14.
+All commands run from the repo root, `~/Projects/sidekick`. **Integration counts at the start** ([sidekick#107](https://github.com/mehtapratik/sidekick/pull/107)): core 41, synergy 217, sandbox-notes 81, sandbox-tasks 14; unit synergy 197.
 
 **Read first** (under `packages/platform/synergy/src/` unless another path is given): `db/schema/relationships.ts`, `db/schema/columns.ts`, `db/schema/outbox.ts`, `db/migrations/0014_relationships.sql` (its hand-written end), `repository/entities.ts` (`requireLiveEntity`), `repository/outbox.ts`, `repository/versions.ts`, `api/read-entity.ts`, `api/list-versions.ts`, `api/paging.ts`, `api/change-entity-status.ts`, `contracts/entity.ts`, `contracts/errors.ts`; `packages/platform/synergy/tests/integration/locked-entities.test.ts`; `packages/foundation/core/tests/integration/catalog.test.ts`; the route files in `apps/app/src/app/api/synergy/entities/[id]/`.
 

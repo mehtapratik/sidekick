@@ -3,7 +3,7 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-24
+updated: 2026-12-25
 kind: log
 version: 1.20.1
 tags:
@@ -16,6 +16,7 @@ The ID column links to each decision's line in its page. A rule that a session w
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-24 | [[D327]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A write refuses an entity Synergy can't identify with 404; a read shows it as `unknown`, with no more than `locked` shows (D327). |
 | 2026-12-24 | [[D326]] | [[02-prd/03-features/01-synergy/08.prd.features.synergy.scope-and-phases\|Scope and Phases]] | accepted | What the Synergy MVP leaves out: list screens, links in pasted text, most tag features, card and live preview in 3b, and the features of backlog B39 (D326). |
 | 2026-12-24 | [[D324]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A module the caller does not have never answers: every route that names an entity checks its entitlement and refuses with 403 (D324). |
 | 2026-12-24 | [[D325]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | accepted | `untyped` is an association: a plain mention never blocks a delete, closes a cycle or shows a dot; replaces [[D319]] (D325). |

@@ -3,7 +3,7 @@ publish: true
 id: system-design.functional-design.04-synergy.anchors-in-content
 title: Anchors in Content
 created: 2026-10-30
-updated: 2026-12-24
+updated: 2026-12-25
 kind: spec
 version: 2.4.1
 tags:
@@ -84,7 +84,7 @@ Each save of B reports the anchors its content still has (`extractRefs`). Synerg
 - A bot that drops an anchor mark gets `anchor_referenced` with the quotes, never silent loss.
 - **Pasted text loses its links in the MVP** ([[D326]]): the editor strips `relationship` and `anchor` marks on paste, and the author links again. Cutting words that a typed reference points at is a removal, so the save is refused until the author undoes it or saves a new version.
 - **Undo after an autosave:** the author deletes a paragraph, autosave removes its links, and Ctrl+Z brings the marks back with dead ids ([[D296]]). In the MVP the editor makes those links again with new ids, through the links a save declares (Pratik, 2026-12-24). That is the editor lesson's work and needs no change in Synergy.
-- **Why the two columns stay** when `entity_mentions` goes ([[D314]], reviewed 2026-12-24). `anchored_text` and `anchor_removed_in_version` can't be worked out from the content. The words are in the target's content, which only its provider can read, and after a removal they are nowhere else. The column also tells a save which live links must still have an anchor. Without the second column, a reference whose words version 5 removed would refuse every later revision, because Synergy could not know that the removal was accepted.
+- **Why the two columns stay** when `entity_mentions` went ([[D314]], reviewed 2026-12-24). `anchored_text` and `anchor_removed_in_version` can't be worked out from the content. The words are in the target's content, which only its provider can read, and after a removal they are nowhere else. The column also tells a save which live links must still have an anchor. Without the second column, a reference whose words version 5 removed would refuse every later revision, because Synergy could not know that the removal was accepted.
 - **An anchor whose link its source removed** shows as plain text in the MVP: the editor hides an anchor mark that no live link uses, and drops it at the next save ([[D326]]).
 - For the editor: the `anchor` mark needs `inclusive: false` (typing at its edge does not extend it) and `excludes: ''` (two links on the same words).
 

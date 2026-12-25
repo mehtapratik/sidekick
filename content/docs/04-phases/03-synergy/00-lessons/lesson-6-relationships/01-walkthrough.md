@@ -20,6 +20,8 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-6-relationships/00-brief]]"
 ---
 
+> **Post note (2026-12-25):** [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] made `untyped` an association ([[D325]]; migration `0023`), where this lesson seeds it as a reference. It also moved `requireLiveEnd` to `repository/entities.ts` as `requireLiveEntity`, and renamed `listRelationships` to `getEntityRelationships`. The code below shows the lesson as it was merged.
+
 # Synergy Lesson 6 Walkthrough — Relationships, Relationship Types and Cycles
 
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-6-relationships/00-brief|lesson 6]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Synergy gets the stored connection between two entities. You build: the vocabulary of relationship types; the `relationships` table; the registration that tells Synergy which feature gates a type; the cycle check that refuses a reference loop; idempotency keys; the routes to create, change, delete and list relationships; and, last, a rule that a repeated id never answers 500. It implements the [[03-system-design/functional-design/04-synergy/00-overview|Synergy overview]] (Type registration, Tables, Write path, API), [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]], [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]] and [[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]].
