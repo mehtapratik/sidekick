@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.offline-ready
 title: Offline Ready
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-25
 kind: spec
-version: 1.1.1
+version: 1.1.2
 tags:
    - system-design
    - api
@@ -42,6 +42,6 @@ Why do we need offline-ready capabilities?
    3. In the example, the laptop's delete succeeds first (no reference to B exists yet). The phone's `POST /relationships` then answers `not_found`, because B is a tombstone, and the phone tells the user that the link was not made. If the phone's request arrives first, the delete of B answers `delete_blocked` instead. A deprecated B accepts the link, and the link shows its dot.
    4. Content conflicts already have their path: 409 `stale_content`, then fetch, merge and save again.
 
-   **Why not merge rows** (last write wins, per table): Synergy's rules span rows and tables (no cycles, the delete block, a member's list, the superseded status). A row merge can break each of them with no error, for example a live reference to a deleted entity. Tables derived from content on the server (`entity_mentions`, `relationships.mentioned`) need no sync: devices sync the content, and the server rebuilds them from each save.
+   **Why not merge rows** (last write wins, per table): Synergy's rules span rows and tables (no cycles, the delete block, a member's list, the superseded status). A row merge can break each of them with no error, for example a live reference to a deleted entity. Data derived from content on the server (`relationships.mentioned`, `anchored_text`) needs no sync: devices sync the content, and the server works it out again from each save.
 
    **Still open:** how the client shows a refused queued write, and what it does with later queued requests that depend on it (for example, a mark in a note that names the link that was not made).

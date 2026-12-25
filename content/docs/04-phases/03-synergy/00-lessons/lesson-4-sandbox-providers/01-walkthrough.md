@@ -22,6 +22,8 @@ applies_to:
 
 > **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `errorResponse` and `synergyErrorResponse` are now `toUtcTimestamp`, `createErrorResponse` and `createSynergyErrorResponse`. The code below shows the names as they were when this lesson was written.
 
+> **Post note (2026-12-25):** the policies `sandbox_notes_own_live_rows` and `sandbox_tasks_own_live_rows` below refuse the soft delete itself. [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] replaced them with `…_own_rows`, which have no `deleted_at` term, and the queries ask for live rows. `createTask` and `saveTask` are now `createTaskHandler` and `saveTaskHandler`.
+
 # Synergy Lesson 4 Walkthrough — Sandbox Providers and the First Routes
 
 This walkthrough lets you repeat lesson 4 from the page alone and end up where [sidekick#64](https://github.com/mehtapratik/sidekick/pull/64) ended: two sandbox feature packages with their own tables and routes, Synergy's first route with an ETag and 304, write transactions that take the user lock first, one way to validate input and one way to answer errors, an error response that rolls back (D268), and tests that prove all of it. Every step gives the file, the exact code, the commands, and what you should see; a short **What** and **How** follow.

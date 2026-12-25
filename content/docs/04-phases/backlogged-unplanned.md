@@ -3,7 +3,7 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-25
 kind: plan
 version: 1.17.1
 status: deferred
@@ -291,7 +291,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **Why deferred:** No screen deletes an entity yet, and the count is enough for the API (design session before Synergy lesson 9, 2026-12-20). A full chain with an order of deletes was rejected: only direct referencers block a delete, because deleting an entity tombstones its own outgoing links; the usual fix is an unlink, not more deletes; and a multi-hop plan is a graph search on every refused delete that is stale after the next change.
 
-**When to implement:** With B30, when the 3b or Phase 4 screen that deletes an entity is built.
+**When to implement:** With B30, when the 3b or Phase 4 screen that deletes an entity is built. While B1 is open, that screen must not say "permanently", because the row and its content stay ([[D311]]).
 
 ### B33 — Choose words at both ends of a link
 
@@ -329,7 +329,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **What:** Two levels. **Recover the content:** open a deleted entry's text and save it as a new entry, active and with no links. **Full restore:** bring back the entity, its status and its links with their ids, and undo one unlink.
 
-**What is already there:** a tombstone keeps its content, its links keep the deletion batch and the reason `entity_deleted`, and the update trigger allows a strict restore ([[D263]]), so neither level needs a data migration. The full design is done: [[D306]], [[D307]], [[D312]], [[D313]], [[D315]] to [[D318]], and the lesson plan in git history (`git show 8a8238e:content/docs/04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief.md`). `untyped` links are associations since then ([[D325]]), so read `untyped` as an association there.
+**What is already there:** a tombstone keeps its content, its links keep the deletion batch and the reason `entity_deleted`, and the update trigger allows a strict restore ([[D263]]), so neither level needs a data migration. The full design is done: [[D306]], [[D307]], [[D312]], [[D313]], [[D315]] to [[D318]], and the lesson plan in git history (`git show 8a8238e:content/docs/04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief.md`). `untyped` links are associations since then ([[D325]]), so read `untyped` as an association there. [[D315]] needs a `deletion_batch_id` column on `entity_index`, which lesson 11 did not add: an entity's delete took exactly the links with its id in `from_id` and the reason `entity_deleted`, so the migration that adds the column can fill it from them.
 
 **Why deferred:** One user rarely needs it, and the full restore was the larger part of lesson 11 (Pratik, 2026-12-24, [[D323]]).
 

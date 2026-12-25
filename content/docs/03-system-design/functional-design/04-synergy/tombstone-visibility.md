@@ -3,7 +3,7 @@ publish: true
 id: system-design.functional-design.04-synergy.tombstone-visibility
 title: Tombstone Visibility
 created: 2026-10-31
-updated: 2026-12-24
+updated: 2026-12-25
 kind: spec
 version: 1.4.1
 tags:
@@ -17,17 +17,17 @@ status: accepted
 
 ## What
 
-Synergy's soft-deleted rows (tombstones) stay visible to Synergy's own queries, and restoring one is allowed. Three existing templates are adjusted for Synergy's tables:
+Synergy's soft-deleted rows (tombstones) stay visible to Synergy's own queries, and restoring one is allowed. Two existing templates are adjusted for Synergy's tables, and the policy is the one every table uses:
 
-- **RLS policies compare only `user_id`.** The [[03-system-design/non-functional/security/row-level-security|row-level security]] template adds `AND deleted_at IS NULL` to `USING`; Synergy's policies don't. The repository, Synergy's only access path, filters `deleted_at IS NULL` in each query that wants live rows.
+- **RLS policies compare only `user_id`.** The [[03-system-design/non-functional/security/row-level-security|row-level security]] template for hidden tombstones also had `AND deleted_at IS NULL` in `USING` until Synergy lesson 11 removed it. The repository, Synergy's only access path, filters `deleted_at IS NULL` in each query that wants live rows.
 - **Restoring passes the update trigger.** The [[03-system-design/non-functional/database/soft-delete-support|soft-delete]] template's `block_update_on_deleted` refuses any update to a deleted row. Synergy's version allows exactly one: an update that restores the row (`OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL`) and changes nothing else ([[D263]]). Every other update to a tombstone is still refused.
 - **The outbox and idempotency keys are non-syncable tables** with hard delete and no soft-delete triggers, so the 90-day pruning and key expiry work. `enforce_soft_delete` stays on the syncable tables.
 
 ## Why
 
-- A deleted target still shows its name and status. Under the template's `USING`, the join from a reference to its target's index row would return nothing, and the link couldn't say "deleted".
+- A deleted target still shows its name and status. With `deleted_at IS NULL` in `USING`, the join from a reference to its target's index row would return nothing, and the link couldn't say "deleted".
 - Mentions of a removed relationship show "No longer linked", which must differ from an id that never existed.
-- Undo and restore (spec stories, and the restore checks) update a tombstone back to live; under the template both the policy and the trigger would refuse it.
+- Undo and restore (spec stories, and the restore checks) update a tombstone back to live; under the hidden-tombstones template the trigger refuses it.
 - A restore trigger that recognises the restoring update needs no session flag that every caller has to remember.
 
 ## Consequences
@@ -62,6 +62,7 @@ Backlog B36 builds both; until then the trigger is the strict one above.
 
 ## Decision History
 
+- 2026-12-25 · corrected · The hidden-tombstones policy lost its `deleted_at` term, so it no longer differs from Synergy's (Synergy lesson 11)
 - 2026-12-24 · accepted · No restore in the MVP ([[D323]]); [[D312]] and [[D313]] deferred (scope review)
 - 2026-12-24 · revised · `attached` is the user's choice and is kept ([[D312]]); the shared trigger ignores generated columns ([[D313]]) (review of the lesson 11 plan)
 - 2026-12-23 · accepted · A restore works out derived columns again ([[D312]]); one restore trigger in core ([[D313]])

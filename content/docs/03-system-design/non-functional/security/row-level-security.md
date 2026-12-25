@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.row-level-security
 title: Row-Level Security
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-25
 kind: spec
-version: 2.4.0
+version: 2.5.0
 tags:
    - system-design
    - security
@@ -39,23 +39,14 @@ Synergy writes this policy through a Drizzle helper (`createOwnRowsPolicy` in `p
 
 ## Tombstones hidden
 
-Own live rows: `USING` also hides tombstones, so no query can see a deleted row.
+The same policy as above: own rows, with no `deleted_at` term. **The queries hide the tombstones, not the policy.** Each query asks for live rows (`isNull(table.deletedAt)`, D11), and the trigger `block_update_on_deleted` freezes a deleted row.
 
-```sql
-ALTER TABLE table_name ENABLE ROW LEVEL SECURITY;
-ALTER TABLE table_name FORCE ROW LEVEL SECURITY;
+**Why the policy must not hide them.** Until Synergy lesson 11 this template had `AND deleted_at IS NULL` in `USING`, and the app could not soft-delete a row. `WITH CHECK` left `deleted_at` out, but PostgreSQL also applies `USING` to the new version of a row when the `UPDATE` has to read the table, as any `UPDATE … WHERE id = …` does:
 
-CREATE POLICY "table_name_own_live_rows"
-ON table_name
-FOR ALL
-USING (
-  user_id = nullif(current_setting('app.current_user_id', true), '')::uuid
-  AND deleted_at IS NULL
-)
-WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
-```
+1. `UPDATE sandbox_notes SET deleted_at = now() WHERE id = …` finds the live row, and `USING` accepts it.
+2. The new version of the row has a `deleted_at`, so `USING` rejects it: "new row violates row-level security policy".
 
-**This template can't soft-delete through the app** (checked on PostgreSQL 16, 2026-12-23). `WITH CHECK` leaves out `deleted_at`, but PostgreSQL also applies `USING` to the new version of a row when the `UPDATE` has to read the table, as any `UPDATE … WHERE id = …` does. Setting `deleted_at` as `app_runtime` therefore fails with "new row violates row-level security policy". The two sandbox tables use this policy until Synergy lesson 11 removes the `deleted_at` term from it. Don't use it for a new table that the app deletes from: use the policy above and filter `deleted_at IS NULL` in each query. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
+**The cost:** a query that forgets the filter shows deleted rows of the same user. It can't change them, because of the trigger. Core's catalog test fails when the policy of a "tombstones hidden" table names `deleted_at`. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
 
 ## Insert-only, with a reader role
 
@@ -81,7 +72,7 @@ The reader role stays `NOBYPASSRLS`: the policy opens one table, where `BYPASSRL
 
 **D267** `decision` #database #rls: Each table's policy spells out its own ownership check (`user_id = nullif(current_setting(…))::uuid`); a central SQL function that every policy calls is deferred until an ownership rule must change across most tables at once. related-to [[D264]]
 
-A policy could call one shared function, `USING (app_owns_row(user_id) AND deleted_at IS NULL)`, and a single `CREATE OR REPLACE` would then change ownership for every table at once. Postgres runs the function at query time, so a rebuilt database still matches production, and a one-line `LANGUAGE sql STABLE` function is inlined at no measurable cost. It is deferred anyway (Pratik, 2026-11-17, Synergy lesson 4):
+A policy could call one shared function, `USING (app_owns_row(user_id))`, and a single `CREATE OR REPLACE` would then change ownership for every table at once. Postgres runs the function at query time, so a rebuilt database still matches production, and a one-line `LANGUAGE sql STABLE` function is inlined at no measurable cost. It is deferred anyway (Pratik, 2026-11-17, Synergy lesson 4):
 
 1. The check it would centralize has not changed since Phase 1, and nothing planned before Phase 3b changes it.
 2. The likely changes (sharing a note, workspaces, an agent acting for a user) change some tables in different ways, not every table the same way, so each would still be a per-table policy migration.
@@ -113,6 +104,7 @@ export async function withRLS<T>(
 
 ## Decision History
 
+- 2026-12-25 · revised · The "tombstones hidden" policy lost its `deleted_at` term, and the queries hide deleted rows (Synergy lesson 11)
 - 2026-12-23 · corrected · The "tombstones hidden" policy refuses the soft delete itself (planning of Synergy lesson 11)
 - 2026-11-17 · deferred · A central ownership function for every policy ([[D267]]), Synergy lesson 4
 - 2026-11-24 · accepted · Insert-only with a reader role, for the outbox (Synergy lesson 5)
