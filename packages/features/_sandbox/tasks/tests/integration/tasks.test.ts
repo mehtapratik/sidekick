@@ -339,4 +339,28 @@ describe('tasks routes', () => {
 
       expect((await remove(id)).status).toBe(404);
    });
+
+   it('answers 403 to a save and a delete once the module is off', async () => {
+      const revoked = randomUUID();
+      await testAuthDb`
+         INSERT INTO auth.users (id, email)
+         VALUES (${revoked}, 'task-revoked@example.com')
+      `;
+      await testAdminDb`
+         INSERT INTO user_feature_entitlements (user_id, feature_key)
+         VALUES (${revoked}, ${FEATURE_KEY})
+      `;
+      signInAs(revoked);
+      const id = randomUUID();
+      await create(id);
+      await testAdminDb`
+         DELETE FROM user_feature_entitlements WHERE user_id = ${revoked}
+      `;
+
+      expect((await save(id, 'Off', true, 0)).status).toBe(403);
+      expect((await remove(id)).status).toBe(403);
+
+      expect(await storedTask(id)).toMatchObject({ title: 'First task' });
+      expect(await eventKinds(id)).toEqual(['entity.created']);
+   });
 });

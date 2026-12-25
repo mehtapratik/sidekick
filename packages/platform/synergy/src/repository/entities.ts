@@ -297,7 +297,7 @@ export interface MarkEntityStatusPayload {
 
 /**
  * Moves an entity to a status that its `superseded-by` links decide. A
- * tombstone is moved too, so a restore (lesson 11) brings back a status that
+ * tombstone is moved too, so a later restore (backlog B36) brings back a status that
  * matches its links. Throws SynergyError `not_found` for an id the user has no
  * entity with.
  */

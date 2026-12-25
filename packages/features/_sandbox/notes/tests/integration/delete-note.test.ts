@@ -397,7 +397,7 @@ describe('DELETE /api/sandbox/notes/:id', () => {
       expect(live).toHaveLength(2);
    });
 
-   it('answers 403 from the guard once the module is off', async () => {
+   it('answers 403 from the guard once the module is off, and so does a save', async () => {
       const revoked = randomUUID();
       await testAuthDb`
          INSERT INTO auth.users (id, email)
@@ -413,6 +413,18 @@ describe('DELETE /api/sandbox/notes/:id', () => {
          DELETE FROM user_feature_entitlements WHERE user_id = ${revoked}
       `;
 
+      const saved = await PUT_NOTE(
+         new Request(`http://localhost/api/sandbox/notes/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+               title: 'Off',
+               body: EMPTY_BODY,
+               baselineContentSeq: 0,
+            }),
+         }),
+         contextOf(id),
+      );
+      expect(saved.status).toBe(403);
       expect((await remove(id)).status).toBe(403);
       expect(await isDeleted(id)).toEqual({ entity: false, note: false });
    });

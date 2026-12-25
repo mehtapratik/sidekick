@@ -693,8 +693,7 @@ export const addListMember = withUserLock(async function addListMember(
 
 /**
  * Reads one live relationship. Throws SynergyError `not_found` for a relationship that is
- * missing, someone else's or a tombstone: a deleted relationship can't change until
- * lesson 11 restores it.
+ * missing, someone else's or a tombstone: a deleted relationship can't change.
  */
 async function requireLiveRelationship(
    tx: RlsTx,
@@ -1335,7 +1334,7 @@ export interface DeleteRelationshipPayload {
 
 /**
  * Deletes a relationship: it becomes a tombstone, with `attached` and `mentioned` as they were,
- * so lesson 11 can restore it as it was. A list takes its live members with it, under
+ * so a later restore (backlog B36) can bring it back as it was. A list takes its live members with it, under
  * the same deletion batch (deleteListMembers). Removing needs no entitlement, so neither
  * end is checked. The last live `superseded-by` from an entity marks that entity active
  * again. A relationship that is already a tombstone stays as it is and records

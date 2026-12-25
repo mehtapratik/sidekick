@@ -21,6 +21,7 @@ import {
    type LinkableTypes,
 } from '../../src/registration/linkable-type';
 import { registerEntity } from '../../src/repository/entities';
+import { deleteEntity } from '../../src/repository/entity-deletion';
 import { createRelationship } from '../../src/repository/relationships';
 import { signInAs } from '../helpers';
 
@@ -294,6 +295,26 @@ describe('a link into a module that is off', () => {
          relationshipSchema.parse(await response.json()),
       ).not.toHaveProperty('anchoredText');
       expect(await listLinks(noteId)).toEqual([]);
+   });
+
+   it('goes with its note, which can still be deleted', async () => {
+      const { noteId, linkId } = await citeTaskWords();
+      await turnTasksOff(owner);
+
+      await withRLS(owner, (tx) =>
+         deleteEntity(tx, {
+            id: noteId,
+            provider: NOTES,
+            type: 'note',
+            actor: { kind: 'human', id: owner },
+         }),
+      );
+
+      const [link] = await testAdminDb`
+         SELECT reason FROM relationships
+         WHERE id = ${linkId} AND deleted_at IS NOT NULL
+      `;
+      expect(link?.reason).toBe('entity_deleted');
    });
 
    it('keeps the words of a deleted target that the caller may open', async () => {
