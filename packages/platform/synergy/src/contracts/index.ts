@@ -1,5 +1,3 @@
-import { DeleteBlockedBody } from './errors';
-
 /**
  * Synergy's contracts: what the server and the browser share. No database
  * code, so either side may import it (D199).
@@ -19,6 +17,9 @@ export {
    type AnchorReferencedBody,
    deleteBlockedBodySchema,
    type DeleteBlockedBody,
+   saveConflictBodySchema,
+   type SaveConflict,
+   type SaveConflictBody,
 } from './errors';
 export {
    ENTITY_STATUSES,
