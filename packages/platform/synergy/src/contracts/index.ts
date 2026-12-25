@@ -88,3 +88,11 @@ export {
    type EntityAnchor,
    extractRefs,
 } from './entity-refs';
+export {
+   TAG_NAME_MAX_LENGTH,
+   tagNameSchema,
+   tagNameRequestSchema,
+   type TagNameRequest,
+   tagSchema,
+   type Tag,
+} from './tag';

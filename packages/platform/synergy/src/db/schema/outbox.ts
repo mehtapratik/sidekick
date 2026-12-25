@@ -40,6 +40,9 @@ export const OUTBOX_EVENT_KINDS = [
    'relationship.snapshot_moved',
    'relationship.anchor_removed',
    'relationship.anchor_restored',
+   'entity.tagged',
+   'entity.untagged',
+   'tag.renamed',
 ] as const;
 
 /**

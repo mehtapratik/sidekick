@@ -176,6 +176,13 @@
       "when": 1798092241486,
       "tag": "0024_entity_deleted_event",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798182040369,
+      "tag": "0025_tags",
+      "breakpoints": true
     }
   ]
 }

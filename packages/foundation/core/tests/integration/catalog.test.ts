@@ -26,6 +26,8 @@ const TABLES: Readonly<Record<string, DeleteModel>> = {
    idempotency_keys: 'hard delete',
    relationship_types: 'hard delete',
    relationships: 'tombstones visible',
+   tags: 'tombstones visible',
+   tag_applications: 'tombstones visible',
    sandbox_notes: 'tombstones hidden',
    sandbox_tasks: 'tombstones hidden',
 };

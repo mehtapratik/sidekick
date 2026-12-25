@@ -59,6 +59,10 @@ interface OutboxPayloads {
    // on, or a later save brought it back
    'relationship.anchor_removed': RelationshipEnds;
    'relationship.anchor_restored': RelationshipEnds;
+   'entity.tagged': { tagId: string };
+   'entity.untagged': { tagId: string };
+   // Empty: the subject is the tag, and its name is user content
+   'tag.renamed': Record<string, never>;
 }
 
 interface OutboxEventBase {
