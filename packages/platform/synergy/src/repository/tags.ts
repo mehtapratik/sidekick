@@ -1,0 +1,146 @@
+import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
+
+import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
+
+import { SYNERGY_ERROR_CODE } from '../contracts/errors';
+import { tagApplications } from '../db/schema/tag-applications';
+import { tags } from '../db/schema/tags';
+import { currentUserId, toActorColumns, type Actor } from './actor';
+import { markEntityUpdated } from './entities';
+import { SynergyError } from './errors';
+import { recordEvent } from './outbox';
+
+/** A row of tags, exactly as Drizzle returns it */
+export interface TagRow extends InferSelectModel<typeof tags> {}
+
+/** Reads the user's live tag with this name, in use or not */
+async function findLiveTagByName(
+   tx: RlsTx,
+   name: string,
+): Promise<TagRow | undefined> {
+   const [tag] = await tx
+      .select()
+      .from(tags)
+      .where(and(eq(tags.name, name), isNull(tags.deletedAt)));
+
+   return tag;
+}
+
+const createTag = withUserLock(
+   async (tx: RlsTx, name: string, actor: Actor): Promise<TagRow> => {
+      return requireRow(
+         await tx
+            .insert(tags)
+            .values({ userId: currentUserId, name, ...toActorColumns(actor) })
+            .returning(),
+      );
+   },
+);
+
+/** What applyTag needs to put a tag on an entity */
+export interface ApplyTagPayload {
+   /** The entity: live, and checked by the caller (requireLiveEntity) */
+   entityId: string;
+   /** The tag's name, already parsed by tagNameSchema */
+   name: string;
+   /** Who is adding the tag */
+   actor: Actor;
+}
+
+/**
+ * Puts a tag on an entity, and creates the tag if the user has none with this
+ * name (D328). A tag that is already on the entity changes nothing and records
+ * nothing.
+ */
+export const applyTag = withUserLock(async function applyTag(
+   tx: RlsTx,
+   { entityId, name, actor }: ApplyTagPayload,
+): Promise<TagRow> {
+   const tag =
+      (await findLiveTagByName(tx, name)) ?? (await createTag(tx, name, actor));
+
+   const [added] = await tx
+      .insert(tagApplications)
+      .values({
+         userId: currentUserId,
+         entityId,
+         tagId: tag.id,
+         ...toActorColumns(actor),
+      })
+      .onConflictDoNothing({
+         target: [tagApplications.entityId, tagApplications.tagId],
+         // The unique index covers live rows only, and Postgres finds a partial
+         // index only when ON CONFLICT repeats its condition.
+         where: isNull(tagApplications.deletedAt),
+      })
+      .returning({ id: tagApplications.id });
+
+   if (added) {
+      await markEntityUpdated(tx, { id: entityId, actor });
+      await recordEvent(tx, {
+         kind: 'entity.tagged',
+         subjectId: entityId,
+         actor,
+         payload: { tagId: tag.id },
+      });
+   }
+
+   return tag;
+});
+
+/** What removeTag needs to take a tag off an entity */
+export interface RemoveTagPayload {
+   /** The entity: live, and checked by the caller (requireLiveEntity) */
+   entityId: string;
+   /** The id of the tag */
+   tagId: string;
+   /** Who is removing the tag */
+   actor: Actor;
+}
+
+/**
+ * Takes a tag off an entity. The tag itself stays. A tag that is not on the
+ * entity changes nothing and records nothing. Throws SynergyError `not_found`
+ * for an id the user has no tag with.
+ */
+export const removeTag = withUserLock(async function removeTag(
+   tx: RlsTx,
+   { entityId, tagId, actor }: RemoveTagPayload,
+): Promise<void> {
+   // Tombstones too: a rename can delete an unused tag, and a repeated remove
+   // of that tag must still answer 200.
+   const [tag] = await tx
+      .select({ id: tags.id })
+      .from(tags)
+      .where(eq(tags.id, tagId));
+   if (!tag) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
+   const [removed] = await tx
+      .update(tagApplications)
+      .set({
+         deletedAt: sql`now()`,
+         updatedAt: sql`now()`,
+         ...toActorColumns(actor),
+         reason: null,
+      })
+      .where(
+         and(
+            eq(tagApplications.entityId, entityId),
+            eq(tagApplications.tagId, tagId),
+            isNull(tagApplications.deletedAt),
+         ),
+      )
+      .returning({ id: tagApplications.id });
+
+   if (removed) {
+      await markEntityUpdated(tx, { id: entityId, actor });
+      await recordEvent(tx, {
+         kind: 'entity.untagged',
+         subjectId: entityId,
+         actor,
+         payload: { tagId },
+      });
+   }
+});

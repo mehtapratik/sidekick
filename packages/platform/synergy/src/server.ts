@@ -46,3 +46,5 @@ export {
    deleteEntity,
    type DeleteEntityPayload,
 } from './repository/entity-deletion';
+export { createApplyTagHandler } from './api/apply-tag';
+export { createRemoveTagHandler } from './api/remove-tag';
