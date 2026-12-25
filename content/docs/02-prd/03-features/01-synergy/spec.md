@@ -5,7 +5,7 @@ created: 2026-10-28
 kind: prd
 audience: everyone
 updated: 2026-12-25
-version: 1.10.1
+version: 1.11.0
 status: accepted
 tags:
    - prd
@@ -177,7 +177,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 - Version log: entity, version, optional change note, actor, time.
 - Relationships: id, owner, from, to (empty on a list row), parent (list members), position, optional label, optional type, version and revision snapshot, a quote of the passage and the version that removed it (both empty for a whole-entity target), `attached`, `mentioned`, actor, timestamps, soft delete with actor, reason and `deletion_batch_id` (a tombstone, so mentions can explain why a link is gone and a later restore, backlog B36, can find exactly what one delete removed). `type` is never empty: untyped links use the seeded system type `untyped`. A `role` (`solo`, `list`, `member`) and fractional positions with a unique `(parent, position)`. Every row with a `to` is a complete `from → to` edge: list members repeat their list row's `from` and `type`, and a composite foreign key, `(parent_id, from_id, type, parent_role)` referencing `(id, from_id, type, role)`, makes a mismatch or a nested list impossible. `from` never changes after creation.
 - Relationship types: source key (how the source reads it, the type's identity), target key (how the target reads it), kind (reference or association), status (active or deprecated), system flag. Their labels, like every label Synergy shows (type names, statuses, states, error messages), come from `packages/copy`; Synergy stores and returns keys only. Seeded with the starter vocabulary: `derived-from`/`source-of`, `cites`/`cited-by`, `supported-by`/`evidence-for`, `explained-by`/`explains`, `inspired-by`/`inspiration-for`, `next`/`previous`, `related-to`, `contradicts`, `defined-by`/`defines`, `violates`/`violated-by` (an association from the offender to the rule it breaks), `exception-to`/`has-exception` (a reference from an exception to the rule it limits), `superseded-by`/`supersedes` (a reference, stored from the old entity to each replacement), and the system type `untyped`.
-- Tags: id, owner, name (one optional `key:` prefix), description. Status, alias-of and tags on relationships come after the MVP ([[D326]]). A check constraint enforces lowercase ASCII letters, digits, dashes and at most one colon. Tag applications link a tag to an entity.
+- Tags: id, owner, name (one optional `key:` prefix). Description, status, alias-of and tags on relationships come after the MVP ([[D326]]). A check constraint enforces the name's format ([[D330]]). Tag applications link a tag to an entity.
 - Outbox: event type, subject, actor, time, payload and transaction id (`pg_current_xact_id()`, so readers can follow commit order). Written in the same transaction as the change. The event types are listed in the [[03-system-design/functional-design/04-synergy/00-overview|system design]]. Read by a dedicated read-only role outside RLS. Nothing consumes it in Phase 3.
 - Every table: client-generated UUIDs, `updated_at`, actor on writes, and RLS comparing the uuid column directly to `nullif(current_setting('app.current_user_id', true), '')::uuid`, and nothing else: the repository filters tombstones per query, and the update trigger lets a restore through ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]). Syncable tables soft-delete, and their unique indexes are partial on live rows. The outbox and idempotency keys are non-syncable and hard-deleted. Phase 3 also rewrites the existing policies in migrations 0002 and 0007, which cast the column to text.
 - Indexes on `to` (backlinks and the passage check), `from`, (`parent`, `position`), tag applications by tag, index rows by owner and status, and trigram and full-text indexes on display names that lead with the owner (`btree_gin`).
@@ -232,7 +232,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 }
 ```
 
-- Stable error codes: `delete_blocked` (with the referencer count), `anchor_referenced` (with the links), `cycle` (with the chain), `locked`, `stale_content`, `save_conflict`, `confirmation_required`, `not_found` (also for another user's ids, so a response never reveals whether one exists), `invalid_tag`, `deprecated_vocabulary`.
+- Stable error codes: `delete_blocked` (with the referencer count), `anchor_referenced` (with the links), `cycle` (with the chain), `locked`, `stale_content`, `save_conflict`, `confirmation_required`, `not_found` (also for another user's ids, so a response never reveals whether one exists), `tag_name_in_use`, `deprecated_vocabulary`.
 - Every create accepts an idempotency key.
 - Every list (backlinks, search, tags, version log) pages by cursor. The members of a list link come whole with their list (`GET /relationships/:id`).
 - The render cache (after the MVP, [[D326]]) is keyed by entity, `content_seq` and display type, holds render data only (states are read fresh, including those of links inside a preview), sits behind a plain get/set interface with in-process storage, and responses carry an ETag that is a hash of the whole response, not `content_seq` ([[D271]]).

@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-25
 kind: plan
-version: 1.17.1
+version: 1.17.2
 status: deferred
 tags:
    - plan
@@ -337,9 +337,9 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 ### B38 — The rest of tags
 
-**What:** Aliases, merging one tag into another, deprecating a tag, and tags on relationships ([[D92]], [[D106]], [[D107]]). Each is a new column or a new route; no existing row changes.
+**What:** Aliases, merging one tag into another, deprecating a tag, an optional description of a tag, and tags on relationships ([[D92]], [[D106]], [[D107]]). Each is a new column or a new route; no existing row changes.
 
-**Why deferred:** A single user has few tags and can rename or remove one by hand (Pratik, 2026-12-24, [[D326]]).
+**Why deferred:** A single user has few tags and can rename or remove one by hand (Pratik, 2026-12-24, [[D326]]). No MVP screen shows a description (Pratik, 2026-12-25).
 
 **When to implement:** When Pratik has duplicate tags that a rename can't fix.
 
