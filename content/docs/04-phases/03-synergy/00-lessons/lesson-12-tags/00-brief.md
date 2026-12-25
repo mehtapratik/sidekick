@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-12-tags
 title: "Synergy Lesson 12: Tags"
 created: 2026-11-01
-updated: 2026-12-24
+updated: 2026-12-25
 kind: plan
-version: 3.0.0
+version: 3.1.0
 tags:
    - plan
    - phase-3
@@ -22,7 +22,7 @@ status: planned
 
 **Cut on 2026-12-24** (Pratik, [[D326]]): aliases, merge, deprecation, and tags on links. They are backlog B38. Example: with `ml` and `machine-learning`, a single user renames or removes one of them by hand.
 
-**Implements:** the [[02-prd/03-features/01-synergy/03.prd.features.synergy.tags|tags PRD]] and [[02-prd/03-features/01-synergy/spec|spec]], and the overview's Tables (`tags`, `tag_applications`) and API ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]), as the decisions below change them.
+**Implements:** the [[02-prd/03-features/01-synergy/03.prd.features.synergy.tags|tags PRD]] and [[02-prd/03-features/01-synergy/spec|spec]], and the overview's Tables (`tags`, `tag_applications`) and API ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]).
 
 **Learning payoff:** a many-to-many table; one format rule that zod and a CHECK constraint share; a partial unique index as the target of `ON CONFLICT`; a create that is safe to repeat because of a natural key, with no client id and no `Idempotency-Key`.
 
@@ -51,15 +51,15 @@ Lesson 11 ([[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-wal
 
 ## Decisions
 
-Proposed on 2026-12-24. They become datums when Pratik agrees.
+Agreed with Pratik on 2026-12-25.
 
-1. **A tag is added by its name, in one call:** `POST /entities/:id/tags` with `{ name }`. The server creates the tag if the user does not have it yet. `POST /tags` goes away, and the `Idempotency-Key` with it. Example: the user types `deep-work` on a note and presses Enter. The client sends one request and does not need to know if the tag exists. A second identical request finds the tag on the note, writes nothing and gives the same 201. _Rejected:_ `PUT /entities/:id/tags` with the full set of names. Tab A adds `urgent`, tab B still has the old set and adds `home`, and `urgent` is lost.
+1. **A tag is added by its name, in one call** ([[D328]]): `POST /entities/:id/tags` with `{ name }`. The server creates the tag if the user does not have it yet. `POST /tags` goes away, and the `Idempotency-Key` with it. Example: the user types `deep-work` on a note and presses Enter. The client sends one request and does not need to know if the tag exists. A second identical request finds the tag on the note, writes nothing and gives the same 201. _Rejected:_ `PUT /entities/:id/tags` with the full set of names. Tab A adds `urgent`, tab B still has the old set and adds `home`, and `urgent` is lost.
 2. **A tag is removed by its id:** `DELETE /entities/:id/tags/:tagId`. Example: a tab shows `ml`, and another tab renames it to `machine-learning`. The first tab can still remove it, because the id did not change. A tag of the user that is not on the entity answers 200 and records nothing; an id that is not a tag of the user answers 404.
 3. **`GET /entities/:id` contains `tags`,** `[{ id, name }]` sorted by name. The ETag is a hash of the response ([[D271]]), so a new tag or a rename gives a new ETag with no extra code. Example: a note is open on two devices, and one adds a tag. The next "Page updated" check of the other one gets 200 with the new tag, not 304. A link that shows the entity as its other end gets no tags ([[D113]]).
-4. **`GET /tags` lists only the tags in use:** on at least one entity that is not deleted. Example: a note has the wrong tag `dep-work`. The user removes it and adds `deep-work`, and `dep-work` leaves the list by itself. A `DELETE /tags/:id` route is not necessary, and `deleteEntity` does not change. Pages hold 100 tags, sorted by name, with a cursor ([[D178]]).
-5. **A rename works for a tag on any number of entities; only the new name can be a problem.** `PATCH /tags/:id` with `{ name }` changes one row, and every entity shows the new name. If another tag in use already has the new name, the answer is 409 `tag_name_in_use`. Example: 10 notes have `ml` and 5 have `machine-learning`. A rename of `ml` to `machine-learning` would make two tags with one name; to make them one tag is a merge (B38). If only an unused tag has the name, that unused tag becomes a tombstone and the rename continues. Example: the user removed `ml` from every note last month, and now renames `machine-learning` to `ml`. A refusal would name a tag that no list shows. The same name again answers 200 and writes nothing.
+4. **`GET /tags` lists only the tags in use** ([[D329]]): on at least one entity that is not deleted. Example: a note has the wrong tag `dep-work`. The user removes it and adds `deep-work`, and `dep-work` leaves the list by itself. A `DELETE /tags/:id` route is not necessary, and `deleteEntity` does not change. Pages hold 100 tags, sorted by name, with a cursor ([[D178]]).
+5. **A rename works for a tag on any number of entities; only the new name can be a problem.** `PATCH /tags/:id` with `{ name }` changes one row, and every entity shows the new name. If another tag in use already has the new name, the answer is 409 `tag_name_in_use`. Example: 10 notes have `ml` and 5 have `machine-learning`. A rename of `ml` to `machine-learning` would make two tags with one name; to make them one tag is a merge (B38). By hand, the user removes `ml` from the 10 notes and adds `machine-learning`. If only an unused tag has the name, that unused tag becomes a tombstone and the rename continues. Example: the user removed `ml` from every note last month, and now renames `machine-learning` to `ml`. A refusal would name a tag that no list shows. The same name again answers 200 and writes nothing.
 6. **A malformed name is 400 `validation_failed`, and `invalid_tag` goes away.** [[D287]] says that 400 is for a request that a zod schema can refuse, and a format is exactly that. The answer already names the field (`issues`), and the client shows the hint. Example: `deep work` is refused with an issue on `name`.
-7. **The format is the PRD's:** lowercase letters, digits and dashes, with one optional `:` between key and value, and at most 64 characters. Capital letters become lowercase; nothing else is converted, spaces included. The first proposal also refused `-draft` and `deep--work`, to prevent tags that look alike. Pratik asked why (2026-12-25), and it was dropped: a rename corrects such a tag. The format is not a protection against SQL injection or scripts; query parameters and React's escaping are.
+7. **The format** ([[D330]]): words of lowercase letters and digits, single dashes between them, one optional `:` between key and value, and at most 64 characters. Example: `-draft`, `draft-` and `deep--work` are refused, because tags that look alike are hard to tell apart. Capital letters become lowercase; nothing else is converted, spaces included. The format is not a protection against SQL injection or scripts; query parameters and React's escaping are.
 8. **An entity can have two values of one key.** Example: a note on the price of a gym has `area:health` and `area:money`. A rule "one value for each key" would refuse a useful case.
 9. **Adding or removing a tag moves the entity's `updated_at`, with the actor, and never `edited_at`,** as the PRD says. `edited_at` is for the author's content, so a list of recent work sorts by `edited_at`, and 30 old notes that get a tag today do not go to its top (Pratik, 2026-12-25). A repeat moves nothing. A rename writes the tag only, not its entities.
 10. **The optional description waits** (B38). Nobody writes one in the first month, and a nullable column needs no data migration later. The keys that Sidekick ships (`domain`, `situation`) arrive with the first module that reads them.
@@ -77,7 +77,7 @@ Proposed on 2026-12-24. They become datums when Pratik agrees.
 
 Both use the delete model "tombstones visible", with the same policy and the same two triggers as `relationships`.
 
-The name pattern: `^[a-z0-9-]+(:[a-z0-9-]+)?$`
+The name pattern: `^[a-z0-9]+(-[a-z0-9]+)*(:[a-z0-9]+(-[a-z0-9]+)*)?$`
 
 ## The session
 
@@ -104,7 +104,7 @@ All commands run from the repo root, `~/Projects/sidekick`. **Integration counts
 
 **Integration tests,** in a new `packages/platform/synergy/tests/integration/tags.test.ts`, through the guarded routes:
 
-- **Add:** a new name creates the tag and puts it on the note; the same name on a task uses the same tag; `Deep-Work` is stored as `deep-work`; `area:health` works, next to `area:money` on one note; `deep work`, `a:b:c`, `area:` and 65 characters answer 400 `validation_failed` and write nothing; a direct `INSERT` of `Deep-Work` fails on the CHECK.
+- **Add:** a new name creates the tag and puts it on the note; the same name on a task uses the same tag; `Deep-Work` is stored as `deep-work`; `area:health` works, next to `area:money` on one note; `deep work`, `a:b:c`, `area:`, `-draft`, `deep--work` and 65 characters answer 400 `validation_failed` and write nothing; a direct `INSERT` of `Deep-Work` fails on the CHECK.
 - **Repeat:** the same add twice gives the same answer, one row and one event; the same remove twice gives 200 and one event; add, remove, add again leaves one tombstone and one live row.
 - **Read:** the entity's read has its tags sorted by name; an add, a remove and a rename each give a new ETag, and the old ETag then gets 200, not 304; an add and a remove move `updatedAt`, and a repeat does not; `version`, `revision`, `contentSeq` and `editedAt` never move.
 - **List:** a tag that is on no entity is not in the list, and one whose only entity is deleted is not either; the second page starts after the first one ends; a wrong cursor is 400.
@@ -122,4 +122,4 @@ All commands run from the repo root, `~/Projects/sidekick`. **Integration counts
 
 ## For the close-out
 
-Besides the walkthrough, the notes and the handover to lesson 13: both tables in [[03-system-design/non-functional/database/delete-models|Delete models]]; the natural-key create in [[03-system-design/non-functional/api/idempotent-api|Idempotent API]]; the README's status and "Where things stand" in the [[08-ai-coding-harness/agent-guide|agent guide]]. Tell B36 that a restored entity brings back only the tags that are still live: a rename may have made an unused one a tombstone. Tell the 3b search lesson that a tag filter reads `tag_applications` by `tag_id`.
+Besides the walkthrough, the notes and the handover to lesson 13: both tables in [[03-system-design/non-functional/database/delete-models|Delete models]]; the words "from lesson 12" in the overview and in [[03-system-design/non-functional/api/idempotent-api|Idempotent API]]; the README's status and "Where things stand" in the [[08-ai-coding-harness/agent-guide|agent guide]]. Tell B36 that a restored entity brings back only the tags that are still live: a rename may have made an unused one a tombstone. Tell the 3b search lesson that a tag filter reads `tag_applications` by `tag_id`.

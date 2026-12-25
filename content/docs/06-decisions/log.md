@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2026-12-25
 kind: log
-version: 1.20.1
+version: 1.21.0
 tags:
    - decision
 ---
@@ -16,6 +16,9 @@ The ID column links to each decision's line in its page. A rule that a session w
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-25 | [[D330]] | [[02-prd/03-features/01-synergy/03.prd.features.synergy.tags\|Tags]] | accepted | A tag name is words with single dashes between them, one optional `:`, at most 64 characters (D330). |
+| 2026-12-25 | [[D329]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | Only tags in use are listed; a rename to a name in use is refused, and an unused name is free (D329). |
+| 2026-12-25 | [[D328]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A tag is added by its name in one call, which creates it when it is new, and removed by its id (D328). |
 | 2026-12-24 | [[D327]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A write refuses an entity Synergy can't identify with 404; a read shows it as `unknown`, with no more than `locked` shows (D327). |
 | 2026-12-24 | [[D326]] | [[02-prd/03-features/01-synergy/08.prd.features.synergy.scope-and-phases\|Scope and Phases]] | accepted | What the Synergy MVP leaves out: list screens, links in pasted text, most tag features, card and live preview in 3b, and the features of backlog B39 (D326). |
 | 2026-12-24 | [[D324]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A module the caller does not have never answers: every route that names an entity checks its entitlement and refuses with 403 (D324). |
