@@ -13,7 +13,6 @@ import {
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { decideRelationshipState } from '../api/relationship-state';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type {
    MoveRelationshipSnapshotRequest,
@@ -31,9 +30,9 @@ import type { LinkableTypes } from '../registration/linkable-type';
 import { currentUserId, toActorColumns, type Actor } from './actor';
 import { wouldCloseCycle, type ReferenceEnds } from './cycle-check';
 import {
-   getEntity,
    markEntityActive,
    markEntitySuperseded,
+   requireLiveEntity,
    type EntityIndexRow,
 } from './entities';
 import { SynergyError } from './errors';
@@ -196,43 +195,13 @@ async function requireLiveEnds(
    types: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ) {
-   const source = await requireLiveEnd(tx, fromId, types, enabledFeatures);
-   const target = await requireLiveEnd(tx, toId, types, enabledFeatures);
+   const source = await requireLiveEntity(tx, fromId, types, enabledFeatures);
+   const target = await requireLiveEntity(tx, toId, types, enabledFeatures);
 
    return {
       source,
       target,
    };
-}
-
-/**
- * Reads one end of a relationship and checks the caller may link it. Throws
- * SynergyError `locked` when the caller lacks the end's entitlement, and
- * `not_found` for an end that is missing, someone else's, deleted or of a
- * type nobody registered.
- */
-async function requireLiveEnd(
-   tx: RlsTx,
-   id: string,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
-): Promise<EntityIndexRow> {
-   const entity = await getEntity(tx, id, { includeDeleted: true });
-   const relationshipState = decideRelationshipState(
-      entity,
-      linkableTypes,
-      enabledFeatures,
-   );
-
-   if (relationshipState === 'locked') {
-      throw new SynergyError(SYNERGY_ERROR_CODE.LOCKED);
-   }
-
-   if (relationshipState !== 'live' || !entity) {
-      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
-   }
-
-   return entity;
 }
 
 /**
@@ -280,7 +249,7 @@ async function requireLinkableTarget(
 ): Promise<EntityIndexRow> {
    requireDifferentEnds(ends);
 
-   const target = await requireLiveEnd(
+   const target = await requireLiveEntity(
       tx,
       ends.toId,
       linkableTypes,
@@ -300,10 +269,14 @@ async function requireLinkableTarget(
 
 /**
  * How many entities hold a live reference to an entity: the entities that
- * superseding it would mark `urgent` (lesson 7). Associations are left out,
- * and an entity with several references to it counts once.
+ * superseding it would mark `urgent` (lesson 7), and that block its delete.
+ * Associations are left out, and an entity with several references to it
+ * counts once.
  */
-async function countReferencers(tx: RlsTx, entityId: string): Promise<number> {
+export async function countReferencers(
+   tx: RlsTx,
+   entityId: string,
+): Promise<number> {
    const { referencers } = requireRow(
       await tx
          .select({ referencers: countDistinct(relationships.fromId) })
@@ -521,7 +494,7 @@ export const createRelationshipList = withUserLock(
          enabledFeatures,
       } = payload;
 
-      await requireLiveEnd(tx, fromId, linkableTypes, enabledFeatures);
+      await requireLiveEntity(tx, fromId, linkableTypes, enabledFeatures);
       const relationshipType = await requireActiveRelationshipType(tx, type);
 
       // Each member with the target counters it snapshots
@@ -662,7 +635,7 @@ export const addListMember = withUserLock(async function addListMember(
    }
 
    const { fromId, type } = list;
-   await requireLiveEnd(tx, fromId, linkableTypes, enabledFeatures);
+   await requireLiveEntity(tx, fromId, linkableTypes, enabledFeatures);
    const relationshipType = await requireActiveRelationshipType(tx, type);
    const target = await requireLinkableTarget(
       tx,
@@ -720,8 +693,7 @@ export const addListMember = withUserLock(async function addListMember(
 
 /**
  * Reads one live relationship. Throws SynergyError `not_found` for a relationship that is
- * missing, someone else's or a tombstone: a deleted relationship can't change until
- * lesson 11 restores it.
+ * missing, someone else's or a tombstone: a deleted relationship can't change.
  */
 async function requireLiveRelationship(
    tx: RlsTx,
@@ -764,7 +736,12 @@ async function requireAllowedChange(
 ): Promise<AllowedChange> {
    // A list has no target: only its source can be checked
    if (!hasTarget(current)) {
-      await requireLiveEnd(tx, current.fromId, linkableTypes, enabledFeatures);
+      await requireLiveEntity(
+         tx,
+         current.fromId,
+         linkableTypes,
+         enabledFeatures,
+      );
       return { target: undefined, newType: undefined };
    }
 
@@ -1098,6 +1075,56 @@ export const removeAnchoredAssociations = withUserLock(
    },
 );
 
+/** What removeOutgoingRelationships needs */
+export interface RemoveOutgoingRelationshipsPayload {
+   /** The deleted entity */
+   entityId: string;
+   /** Who deleted the entity */
+   actor: Actor;
+}
+
+/**
+ * Tombstones every live relationship from a deleted entity in one batch. A
+ * list and its members share the source, so one UPDATE covers them all.
+ * `attached` and `mentioned` stay as they were, because the content did not
+ * change. The entity's status stays too, so this does not finish each removal
+ * with completeRelationshipRemoval: a deleted entity never becomes active again.
+ */
+export const removeOutgoingRelationships = withUserLock(
+   async function removeOutgoingRelationships(
+      tx: RlsTx,
+      payload: RemoveOutgoingRelationshipsPayload,
+   ): Promise<void> {
+      const { entityId, actor } = payload;
+
+      const removed = await tx
+         .update(relationships)
+         .set({
+            ...createTombstone(randomUUID()),
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: 'entity_deleted',
+         })
+         .where(
+            and(
+               eq(relationships.fromId, entityId),
+               isNull(relationships.deletedAt),
+            ),
+         )
+         .returning();
+
+      await recordEvents(
+         tx,
+         removed.map((relationship) => ({
+            subjectId: relationship.id,
+            actor,
+            kind: 'relationship.deleted',
+            payload: toRelationshipEnds(relationship),
+         })),
+      );
+   },
+);
+
 /** The columns one update writes, from its plan */
 function createUpdateColumns(
    plan: RelationshipUpdatePlan,
@@ -1307,7 +1334,7 @@ export interface DeleteRelationshipPayload {
 
 /**
  * Deletes a relationship: it becomes a tombstone, with `attached` and `mentioned` as they were,
- * so lesson 11 can restore it as it was. A list takes its live members with it, under
+ * so a later restore (backlog B36) can bring it back as it was. A list takes its live members with it, under
  * the same deletion batch (deleteListMembers). Removing needs no entitlement, so neither
  * end is checked. The last live `superseded-by` from an entity marks that entity active
  * again. A relationship that is already a tombstone stays as it is and records
@@ -1372,7 +1399,7 @@ export interface RelationshipCursor {
 }
 
 /** Which page of an entity's relationships to read */
-export interface ListRelationshipsOptions {
+export interface GetEntityRelationshipsOptions {
    /** The entity whose relationships to list */
    entityId: string;
    /** `out`: the entity is the source. `in`: the entity is the target. */
@@ -1386,7 +1413,7 @@ export interface ListRelationshipsOptions {
 }
 
 /** A listed relationship with the entity it relates to */
-export interface RelationshipListRow {
+export interface EntityRelationshipRow {
    relationship: TargetedRelationshipRow;
    /** The end that is not the listed entity; its row may be a tombstone */
    relatedEntity: EntityIndexRow;
@@ -1400,10 +1427,10 @@ export interface RelationshipListRow {
  * still comes back: its row is a tombstone, and the handler shows the relationship
  * as `deleted`. RLS limits both tables to the user's own rows.
  */
-export async function listRelationships(
+export async function getEntityRelationships(
    tx: RlsTx,
-   options: ListRelationshipsOptions,
-): Promise<RelationshipListRow[]> {
+   options: GetEntityRelationshipsOptions,
+): Promise<EntityRelationshipRow[]> {
    const { entityId, direction, type, after, limit } = options;
 
    const [ownColumn, relatedColumn] =

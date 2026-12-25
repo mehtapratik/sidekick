@@ -220,7 +220,7 @@ describe('GET /api/synergy/entities/:id', () => {
    it('answers 404 for a deleted entity', async () => {
       signInAs(owner);
       const id = await newEntity();
-      // As postgres: deleting isn't a route yet (lesson 11)
+      // As postgres: only a provider has a route that deletes
       await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${id}`;
 
       const response = await read(id);
@@ -277,7 +277,7 @@ describe('GET /api/synergy/entities/:id: the roll-up', () => {
       ],
       [
          'is deleted',
-         // As postgres: deleting isn't a route yet (lesson 11)
+         // As postgres: only a provider has a route that deletes
          (id: string) =>
             testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${id}`,
       ],

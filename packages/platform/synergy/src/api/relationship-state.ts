@@ -5,49 +5,47 @@ import {
 } from '../registration/linkable-type';
 import type { EntityIndexRow } from '../repository/entities';
 
-/** What `decideRelationshipState` reads from the target's index row */
-export interface RelationshipTarget extends Pick<
+/** The fields of an entity's index row that `decideRelationshipState` reads */
+export interface LinkableEntity extends Pick<
    EntityIndexRow,
    'provider' | 'type' | 'deletedAt'
 > {}
 
 /**
- * Decides a relationship's state from the target's index row, the registered types
- * and the caller's enabled features. Pure: no database, no provider.
+ * Decides what an entity looks like to the caller, from its index row, the
+ * registered types and the caller's enabled features. The entity may be either
+ * end of a relationship, or one the caller opens. Pure: no database, no provider.
  *
  * The order matters: `unknown`, then `locked`, then `deleted`. A caller who
- * lacks the entitlement must not learn whether the target was deleted, so a
- * locked target never reaches the deleted check.
- * @param target The target's index row, or undefined when it has none
+ * lacks the entitlement must not learn whether the entity was deleted, so a
+ * locked entity never reaches the deleted check.
+ *
+ * `unknown` shows as little as `locked` does. Writes refuse it (requireLiveEntity);
+ * reads must not throw on it, or one leftover row would break a whole list.
+ * @param entity The entity's index row, or undefined when it has none
  * @param linkableTypes The registry's map of linkable types
  * @param enabledFeatures The caller's enabled feature keys
  */
 export function decideRelationshipState(
-   target: RelationshipTarget | undefined,
+   entity: LinkableEntity | undefined,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): RelationshipState {
-   // No row at all. A deleted entity keeps its tombstone row, so this is not
-   // a delete: only an erasure removes the row, and it removes the relationships too.
-   // Without a provider and type there is nothing to show, so claim nothing.
-   if (!target) {
+   // No row the caller can read: missing, erased or another user's
+   if (!entity) {
       return 'unknown';
    }
 
-   // find valid registration for target
    const registration = linkableTypes.get(
-      buildLinkableTypeKey(target.provider, target.type),
+      buildLinkableTypeKey(entity.provider, entity.type),
    );
-
-   // couldn't find valid registration from registry for given target
    if (!registration) {
       return 'unknown';
    }
 
-   // feature is not enabled - not provisioned
    if (!enabledFeatures.includes(registration.entitlement)) {
       return 'locked';
    }
 
-   return target.deletedAt ? 'deleted' : 'live';
+   return entity.deletedAt ? 'deleted' : 'live';
 }

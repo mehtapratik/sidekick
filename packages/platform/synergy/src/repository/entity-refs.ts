@@ -1,14 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-   and,
-   eq,
-   inArray,
-   isNotNull,
-   isNull,
-   notInArray,
-   sql,
-} from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { createOrReplay } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
@@ -17,6 +9,7 @@ import {
    matchesAnchoredCreate,
    matchesMentionedCreate,
 } from '../api/relationship-replay';
+import { decideRelationshipState } from '../api/relationship-state';
 import type { EntityRefs } from '../contracts/entity-refs';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type {
@@ -24,11 +17,11 @@ import type {
    CreateMentionedRelationship,
 } from '../contracts/relationship';
 import { entityIndex } from '../db/schema/entity-index';
-import { entityMentions } from '../db/schema/entity-mentions';
 import { relationshipTypes } from '../db/schema/relationship-types';
 import { relationships } from '../db/schema/relationships';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { toActorColumns, type Actor } from './actor';
+import { listEntitiesByIds } from './entities';
 import {
    decideEntityAnchorChanges,
    decideEntityAnchorRefusal,
@@ -46,6 +39,7 @@ import {
    removeAnchoredAssociations,
    removeUnheldRelationships,
 } from './relationships';
+import { decideSaveConflicts } from './save-conflict-plan';
 
 /** What saveEntityRefs needs to bring an entity's refs up to date */
 export interface SaveEntityRefsPayload {
@@ -65,6 +59,105 @@ export interface SaveEntityRefsPayload {
    linkableTypes: LinkableTypes;
    /** The caller's enabled feature keys */
    enabledFeatures: ReadonlyArray<string>;
+}
+
+/** A declared link and the entity at its other end */
+interface DeclaredEnd {
+   relationshipId: string;
+   otherEnd: 'source' | 'target';
+   /** Undefined for a member whose list the caller can't see */
+   otherEntityId: string | undefined;
+}
+
+/**
+ * Lists the links a save declares, each with the entity at its other end. A
+ * member names only its list, so its source is read from the list's row.
+ */
+async function listDeclaredEnds(
+   tx: RlsTx,
+   payload: SaveEntityRefsPayload,
+): Promise<DeclaredEnd[]> {
+   const { newMentionedRelationships, newAnchoredRelationships } = payload;
+
+   const parentIds = newAnchoredRelationships.flatMap((request) =>
+      request.role === 'member' ? [request.parentId] : [],
+   );
+   const lists = await tx
+      .select({ id: relationships.id, fromId: relationships.fromId })
+      .from(relationships)
+      .where(inArray(relationships.id, parentIds));
+   const listSourceIds = new Map(lists.map(({ id, fromId }) => [id, fromId]));
+
+   return [
+      ...newMentionedRelationships.map(({ id, toId }): DeclaredEnd => ({
+         relationshipId: id,
+         otherEnd: 'target',
+         otherEntityId: toId,
+      })),
+      ...newAnchoredRelationships.map((request): DeclaredEnd => ({
+         relationshipId: request.id,
+         otherEnd: 'source',
+         otherEntityId:
+            request.role === 'solo'
+               ? request.fromId
+               : listSourceIds.get(request.parentId),
+      })),
+   ];
+}
+
+/**
+ * Refuses a save that declares links to a locked or deleted entity, and names
+ * them all at once (decideSaveConflicts). A link that exists already is left
+ * out: it is a replay, which writes nothing, or an id in use.
+ *
+ * Throws SynergyError `save_conflict`, with one item for each such link.
+ */
+async function requireCreatableRelationships(
+   tx: RlsTx,
+   payload: SaveEntityRefsPayload,
+): Promise<void> {
+   const { linkableTypes, enabledFeatures } = payload;
+
+   const declaredEnds = await listDeclaredEnds(tx, payload);
+   if (declaredEnds.length === 0) {
+      return;
+   }
+
+   const existing = await tx
+      .select({ id: relationships.id })
+      .from(relationships)
+      .where(
+         inArray(
+            relationships.id,
+            declaredEnds.map(({ relationshipId }) => relationshipId),
+         ),
+      );
+   const existingIds = new Set(existing.map(({ id }) => id));
+   const newEnds = declaredEnds.filter(
+      ({ relationshipId }) => !existingIds.has(relationshipId),
+   );
+
+   const entities = await listEntitiesByIds(
+      tx,
+      newEnds.flatMap(({ otherEntityId }) => otherEntityId ?? []),
+   );
+   const entitiesById = new Map(entities.map((entity) => [entity.id, entity]));
+
+   const conflicts = decideSaveConflicts(
+      newEnds.map(({ relationshipId, otherEnd, otherEntityId }) => ({
+         relationshipId,
+         otherEnd,
+         otherEndState: decideRelationshipState(
+            otherEntityId ? entitiesById.get(otherEntityId) : undefined,
+            linkableTypes,
+            enabledFeatures,
+         ),
+      })),
+   );
+
+   if (conflicts.length > 0) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.SAVE_CONFLICT, { conflicts });
+   }
 }
 
 /**
@@ -327,23 +420,24 @@ const updateAnchoredRelationships = withUserLock(
  * lost one is repaired by the next. The provider calls it after registerEntity
  * or saveEntityContent, in the same transaction:
  *
- * 1. Brings the live links to the entity's words in line with its anchors, or
+ * 1. Refuses the save when it declares links to a locked or deleted entity
+ *    (requireCreatableRelationships).
+ * 2. Brings the live links to the entity's words in line with its anchors, or
  *    refuses the save (updateAnchoredRelationships).
- * 2. Creates the links the save declares, from the entity
+ * 3. Creates the links the save declares, from the entity
  *    (createMentionedRelationships) and to its words
  *    (createAnchoredRelationships), so that their marks name rows that exist.
- * 3. Refuses marks it must refuse (requireAllowedAnchors,
+ * 4. Refuses marks it must refuse (requireAllowedAnchors,
  *    decideEntityMentionRefusal). The error response rolls back the links of
- *    step 2 (D268).
- * 4. Makes `entity_mentions` equal the marks: inserts the new, deletes the gone.
+ *    step 3 (D268).
  * 5. Sets `mentioned` on the entity's own live relationships (D291); one that
  *    ends with no holder becomes a tombstone (removeUnheldRelationships).
  *
- * A mark on a tombstone is kept in `entity_mentions` and changes nothing on it.
+ * A mark on a tombstone stays in the content and changes nothing on the tombstone.
  *
- * Throws SynergyError `anchor_referenced`, `anchor_not_allowed`,
- * `mention_not_allowed`, `member_not_mentionable`, or what the two create
- * functions throw.
+ * Throws SynergyError `save_conflict`, `anchor_referenced`,
+ * `anchor_not_allowed`, `mention_not_allowed`, `member_not_mentionable`, or what
+ * the two create functions throw.
  */
 export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    tx: RlsTx,
@@ -356,6 +450,7 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    // Everything this save removes shares one batch, whichever step removes it
    const deletionBatchId = randomUUID();
 
+   await requireCreatableRelationships(tx, payload);
    await updateAnchoredRelationships(tx, { ...payload, deletionBatchId });
    await createMentionedRelationships(tx, payload);
    await createAnchoredRelationships(tx, payload);
@@ -379,32 +474,6 @@ export const saveEntityRefs = withUserLock(async function saveEntityRefs(
    if (refusalErrorCode) {
       throw new SynergyError(refusalErrorCode);
    }
-
-   // reported − stored: the primary key skips the ones already there
-   await tx
-      .insert(entityMentions)
-      .select(
-         tx
-            .select({
-               userId: relationships.userId,
-               entityId: sql<string>`${entityId}::uuid`.as('entity_id'),
-               relationshipId: relationships.id,
-               createdAt: sql<Date>`now()`.as('created_at'),
-            })
-            .from(relationships)
-            .where(inArray(relationships.id, mentionedRelationshipIds)),
-      )
-      .onConflictDoNothing();
-
-   // stored − reported
-   await tx
-      .delete(entityMentions)
-      .where(
-         and(
-            eq(entityMentions.entityId, entityId),
-            notInArray(entityMentions.relationshipId, mentionedRelationshipIds),
-         ),
-      );
 
    // The entity's own live relationships whose flag disagrees with the marks
    const sourceRelationships = await tx

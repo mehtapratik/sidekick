@@ -15,6 +15,11 @@ export {
    type SupersedeConfirmationBody,
    anchorReferencedBodySchema,
    type AnchorReferencedBody,
+   deleteBlockedBodySchema,
+   type DeleteBlockedBody,
+   saveConflictBodySchema,
+   type SaveConflict,
+   type SaveConflictBody,
 } from './errors';
 export {
    ENTITY_STATUSES,
@@ -55,8 +60,8 @@ export {
    type UpdateRelationshipRequest,
    relatedEntitySchema,
    type RelatedEntity,
-   relationshipListItemSchema,
-   type RelationshipListItem,
+   entityRelationshipSchema,
+   type EntityRelationship,
    relationshipsPageSchema,
    type RelationshipsPage,
    RELATIONSHIP_DIRECTIONS,

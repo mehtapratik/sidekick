@@ -21,7 +21,7 @@ export { toEntity, type EntityRouteParams } from './api/entity';
 export { createReadEntityHandler } from './api/read-entity';
 export { type Actor } from './repository/actor';
 export { createChangeEntityStatusHandler } from './api/change-entity-status';
-export { listEntityVersions } from './api/list-versions';
+export { createListEntityVersionsHandler } from './api/list-versions';
 export { listRelationshipTypesHandler } from './api/list-relationship-types';
 export {
    buildLinkableTypeKey,
@@ -30,15 +30,19 @@ export {
 } from './registration/linkable-type';
 export {
    decideRelationshipState,
-   type RelationshipTarget,
+   type LinkableEntity,
 } from './api/relationship-state';
 export { createCreateRelationshipHandler } from './api/create-relationship';
 export { createUpdateRelationshipHandler } from './api/update-relationship';
 export { deleteRelationshipHandler } from './api/delete-relationship';
 export { createListRelationshipsHandler } from './api/list-relationships';
 export { createMoveRelationshipSnapshotHandler } from './api/move-relationship-snapshot';
-export { readRelationshipHandler } from './api/read-relationship';
+export { createReadRelationshipHandler } from './api/read-relationship';
 export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
 } from './repository/entity-refs';
+export {
+   deleteEntity,
+   type DeleteEntityPayload,
+} from './repository/entity-deletion';

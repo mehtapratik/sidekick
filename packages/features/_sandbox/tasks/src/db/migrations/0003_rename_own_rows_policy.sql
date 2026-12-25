@@ -1,0 +1,1 @@
+ALTER POLICY "sandbox_notes_own_rows" ON "sandbox_tasks" RENAME TO "sandbox_tasks_own_rows";

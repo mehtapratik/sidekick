@@ -13,11 +13,12 @@ import {
    type RelationshipsPage,
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
-import { getEntity } from '../repository/entities';
-import { listRelationships } from '../repository/relationships';
+import { requireLiveEntity } from '../repository/entities';
+import { getEntityRelationships } from '../repository/relationships';
 import type { EntityRouteParams } from './entity';
+import { createSynergyErrorResponse } from './error-response';
 import { createPage, decodeCursor, encodeCursor, toFetchLimit } from './paging';
-import { toRelationshipListItem } from './relationship';
+import { toEntityRelationship } from './relationship';
 
 /** How many relationships one page holds */
 const PAGE_SIZE = 20;
@@ -41,8 +42,9 @@ const relationshipCursorSchema = z.object({
  * the entity points to (the default), `in` lists what points at it. Each item
  * carries the state of its related entity for this caller, and that entity's name,
  * type and status, never its content. Another user's id, a deleted entity and
- * an id that never existed all answer 404 (D209); a cursor this API didn't
- * make answers 400.
+ * an id that never existed all answer 404 (D209); an entity of a module the
+ * caller lacks answers 403 `locked` (D324); a cursor this API didn't make
+ * answers 400.
  */
 export function createListRelationshipsHandler(
    linkableTypes: LinkableTypes,
@@ -78,42 +80,45 @@ export function createListRelationshipsHandler(
          );
       }
 
-      const entity = await getEntity(tx, id, { includeDeleted: false });
-      if (!entity) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
+      try {
+         const enabledFeatures = await readEnabledFeatures();
+         const entity = await requireLiveEntity(
+            tx,
+            id,
+            linkableTypes,
+            enabledFeatures,
          );
+
+         const rows = await getEntityRelationships(tx, {
+            entityId: id,
+            direction,
+            type,
+            after,
+            limit: toFetchLimit(PAGE_SIZE),
+         });
+         const page = createPage(rows, PAGE_SIZE, ({ relationship }) =>
+            encodeCursor({
+               createdAt: relationship.createdAt.toISOString(),
+               id: relationship.id,
+            }),
+         );
+
+         const body: RelationshipsPage = {
+            relationships: page.items.map((row) => {
+               // The marks describe the target: the listed entity for backlinks
+               const target = direction === 'out' ? row.relatedEntity : entity;
+               return toEntityRelationship(
+                  row,
+                  target,
+                  linkableTypes,
+                  enabledFeatures,
+               );
+            }),
+            nextCursor: page.nextCursor,
+         };
+         return Response.json(body);
+      } catch (error) {
+         return createSynergyErrorResponse(error);
       }
-
-      const rows = await listRelationships(tx, {
-         entityId: id,
-         direction,
-         type,
-         after,
-         limit: toFetchLimit(PAGE_SIZE),
-      });
-      const page = createPage(rows, PAGE_SIZE, ({ relationship }) =>
-         encodeCursor({
-            createdAt: relationship.createdAt.toISOString(),
-            id: relationship.id,
-         }),
-      );
-
-      const enabledFeatures = await readEnabledFeatures();
-      const body: RelationshipsPage = {
-         relationships: page.items.map((row) => {
-            // The marks describe the target: the listed entity for backlinks
-            const target = direction === 'out' ? row.relatedEntity : entity;
-            return toRelationshipListItem(
-               row,
-               target,
-               linkableTypes,
-               enabledFeatures,
-            );
-         }),
-         nextCursor: page.nextCursor,
-      };
-      return Response.json(body);
    };
 }

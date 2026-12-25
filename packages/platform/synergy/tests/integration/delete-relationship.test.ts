@@ -159,7 +159,7 @@ describe('DELETE /api/synergy/relationships/:id', () => {
       const row = await relationshipRow(id);
       expect(row.deleted_at).toEqual(deletedAt);
       expect(row.deletion_batch_id).not.toBeNull();
-      // The flags stay as they were, so lesson 11 can restore the relationship
+      // The flags stay as they were, so a later restore can bring the relationship back
       expect(row.attached).toBe(true);
       expect(await relationshipEventKinds(id)).toEqual([
          'relationship.created',

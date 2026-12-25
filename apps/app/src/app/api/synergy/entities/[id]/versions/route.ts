@@ -1,5 +1,8 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { listEntityVersions } from '@sidekick/synergy/server';
+import { LINKABLE_TYPES } from '@sidekick/features-registry/server';
+import { createListEntityVersionsHandler } from '@sidekick/synergy/server';
 
-/** Lists an entity's versions, a page at a time (see listEntityVersions) */
-export const GET = withApiGuard(listEntityVersions);
+/** Lists an entity's versions, a page at a time (see createListEntityVersionsHandler) */
+export const GET = withApiGuard(
+   createListEntityVersionsHandler(LINKABLE_TYPES),
+);

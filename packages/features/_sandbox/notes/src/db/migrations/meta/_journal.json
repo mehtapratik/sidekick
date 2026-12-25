@@ -15,6 +15,13 @@
       "when": 1794891683594,
       "tag": "0001_force_rls_soft_delete_and_entity_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798092428027,
+      "tag": "0002_own_rows_policy",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+DROP POLICY "sandbox_tasks_own_live_rows" ON "sandbox_tasks" CASCADE;--> statement-breakpoint
+CREATE POLICY "sandbox_notes_own_rows" ON "sandbox_tasks" AS PERMISSIVE FOR ALL TO public USING ("sandbox_tasks"."user_id" = nullif(current_setting('app.current_user_id', true), '')::uuid) WITH CHECK ("sandbox_tasks"."user_id" = nullif(current_setting('app.current_user_id', true), '')::uuid);

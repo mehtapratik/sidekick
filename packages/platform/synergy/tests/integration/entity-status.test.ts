@@ -10,6 +10,10 @@ import { createChangeEntityStatusHandler } from '../../src/api/change-entity-sta
 import { createReadEntityHandler } from '../../src/api/read-entity';
 import { entityReadSchema } from '../../src/contracts/entity';
 import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/registration/linkable-type';
+import {
    markEntityActive,
    markEntitySuperseded,
    registerEntity,
@@ -28,11 +32,20 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-// No linkable types: these notes have no references, so the roll-up is empty
-const PATCH = withApiGuard(createChangeEntityStatusHandler(new Map()), {
+const NOTES = 'sandbox-notes';
+
+const LINKABLE_TYPES: LinkableTypes = new Map([
+   [
+      buildLinkableTypeKey(NOTES, 'note'),
+      { provider: NOTES, type: 'note', entitlement: NOTES },
+   ],
+]);
+
+// The same guard options as apps/app's route files
+const PATCH = withApiGuard(createChangeEntityStatusHandler(LINKABLE_TYPES), {
    lockUser: true,
 });
-const GET = withApiGuard(createReadEntityHandler(new Map()));
+const GET = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
 
 function setStatus(id: string, status: string) {
    return PATCH(
@@ -95,6 +108,10 @@ beforeAll(async () => {
       VALUES
          (${owner}, 'owner@example.com'),
          (${stranger}, 'stranger@example.com')
+   `;
+   await testAdminDb`
+      INSERT INTO user_feature_entitlements (user_id, feature_key)
+      VALUES (${owner}, ${NOTES}), (${stranger}, ${NOTES})
    `;
 });
 

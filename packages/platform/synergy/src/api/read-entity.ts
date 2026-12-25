@@ -7,7 +7,7 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 import type { EntityRead } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { LinkableTypes } from '../registration/linkable-type';
-import { getEntity, type EntityIndexRow } from '../repository/entities';
+import { requireLiveEntity, type EntityIndexRow } from '../repository/entities';
 import { listOutgoingReferences } from '../repository/relationships';
 import {
    createEntityETag,
@@ -15,6 +15,7 @@ import {
    toEntity,
    type EntityRouteParams,
 } from './entity';
+import { createSynergyErrorResponse } from './error-response';
 import { toRollUpItem } from './relationship';
 import { decideRollUp } from './relationship-staleness';
 
@@ -65,7 +66,8 @@ export async function readEntityWithRollUp(
  * no body when the caller's `If-None-Match` already names it (D210). The
  * ETag hashes the whole body, so a change that moves only the roll-up gives a
  * new one (D271). Another user's id, a deleted entity and an id that never
- * existed all answer 404 (D209).
+ * existed all answer 404 (D209); an entity of a module the caller lacks
+ * answers 403 `locked` (D324).
  */
 export function createReadEntityHandler(
    linkableTypes: LinkableTypes,
@@ -79,30 +81,33 @@ export function createReadEntityHandler(
          );
       }
 
-      const row = await getEntity(tx, id, { includeDeleted: false });
-      if (!row) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
+      try {
+         const enabledFeatures = await readEnabledFeatures();
+         const row = await requireLiveEntity(
+            tx,
+            id,
+            linkableTypes,
+            enabledFeatures,
          );
+         const entity = await readEntityWithRollUp(
+            tx,
+            row,
+            linkableTypes,
+            enabledFeatures,
+         );
+         const etag = createEntityETag(entity);
+         const headers = createEntityHeaders(etag);
+
+         if (matchesIfNoneMatch(req.headers.get('if-none-match'), etag)) {
+            return new Response(null, {
+               status: HTTP_STATUS.NOT_MODIFIED,
+               headers,
+            });
+         }
+
+         return Response.json(entity, { headers });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
       }
-
-      const entity = await readEntityWithRollUp(
-         tx,
-         row,
-         linkableTypes,
-         await readEnabledFeatures(),
-      );
-      const etag = createEntityETag(entity);
-      const headers = createEntityHeaders(etag);
-
-      if (matchesIfNoneMatch(req.headers.get('if-none-match'), etag)) {
-         return new Response(null, {
-            status: HTTP_STATUS.NOT_MODIFIED,
-            headers,
-         });
-      }
-
-      return Response.json(entity, { headers });
    };
 }

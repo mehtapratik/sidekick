@@ -36,6 +36,7 @@ interface Snapshot {
  */
 interface OutboxPayloads {
    'entity.created': { provider: string; type: string };
+   'entity.deleted': { provider: string; type: string };
    'entity.content_saved': { contentSeq: number };
    'entity.version_bumped': { version: number };
    'entity.status_changed': { from: EntityStatus; to: EntityStatus };

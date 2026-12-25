@@ -227,8 +227,8 @@ describe('RLS', () => {
 });
 
 describe('soft delete', () => {
-   // The repository has no delete or restore until lesson 11, so these tests
-   // write the rows directly, still as app_runtime under RLS.
+   // These tests are about the trigger, so they write the rows directly, still
+   // as app_runtime under RLS.
    async function softDelete(id: string): Promise<void> {
       await withRLS(userA, (tx) =>
          tx

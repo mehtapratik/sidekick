@@ -2,7 +2,7 @@ import 'server-only';
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { eq, sql, type InferSelectModel } from 'drizzle-orm';
+import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
@@ -17,6 +17,7 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 import { extractRefs, SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
    createSynergyErrorResponse,
+   deleteEntity,
    getEntity,
    identifyActor,
    registerEntity,
@@ -54,15 +55,15 @@ function toNote(row: NoteRow, contentSeq: number): Note {
 
 /**
  * Reads the caller's live note for an id, as the API returns it. Row-level
- * security hides other users' notes and deleted ones, so all three look the
- * same: `undefined`.
+ * security hides other users' notes and the query leaves out deleted ones, so
+ * a missing, a foreign and a deleted note look the same: `undefined`.
  */
 async function findNote(tx: RlsTx, id: string): Promise<Note | undefined> {
    const entity = await getEntity(tx, id, { includeDeleted: false });
    const [row] = await tx
       .select()
       .from(sandboxNotes)
-      .where(eq(sandboxNotes.id, id));
+      .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)));
 
    if (!row || !entity) {
       return undefined;
@@ -137,7 +138,7 @@ async function updateNote(
          body,
          updatedAt: sql`now()`,
       })
-      .where(eq(sandboxNotes.id, id))
+      .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)))
       .returning();
 
    // The entity is live but the note isn't: the error response rolls back the
@@ -279,6 +280,45 @@ export function createSaveNoteHandler(
       }
    };
 }
+
+/**
+ * `DELETE /api/sandbox/notes/:id`: deletes a note and its entity in Synergy, with
+ * the entity's outgoing links. Answers 200 with no body, and 200 again for a
+ * note that is already deleted (D309). Answers 404 when there's no such note for
+ * the caller, or 409 `delete_blocked` while a live reference points at it.
+ */
+export const deleteNoteHandler: ApiHandler<NoteRouteParams> =
+   async function deleteNote({ tx, params, caller }) {
+      const { id } = params;
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
+
+      try {
+         await deleteEntity(tx, {
+            id,
+            provider: FEATURE_KEY,
+            type: ENTITY_TYPE.NOTE,
+            actor: identifyActor(caller),
+         });
+
+         // Only a live row: the trigger refuses to update a tombstone, so a
+         // repeated delete must match nothing
+         await tx
+            .update(sandboxNotes)
+            .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+            .where(
+               and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)),
+            );
+
+         return new Response(null, { status: HTTP_STATUS.OK });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
 
 /**
  * The linkable types this package registers with Synergy (D200). The features

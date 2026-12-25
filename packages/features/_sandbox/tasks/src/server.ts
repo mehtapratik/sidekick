@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq, sql, type InferSelectModel } from 'drizzle-orm';
+import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
@@ -15,6 +15,7 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
    createSynergyErrorResponse,
+   deleteEntity,
    getEntity,
    identifyActor,
    registerEntity,
@@ -49,15 +50,15 @@ function toTask(row: TaskRow, contentSeq: number): Task {
 
 /**
  * Reads the caller's live task for an id, as the API returns it. Row-level
- * security hides other users' tasks and deleted ones, so all three look the
- * same: `undefined`.
+ * security hides other users' tasks and the query leaves out deleted ones,
+ * so a missing, a foreign and a deleted task look the same: undefined
  */
 async function findTask(tx: RlsTx, id: string): Promise<Task | undefined> {
    const entity = await getEntity(tx, id, { includeDeleted: false });
    const [row] = await tx
       .select()
       .from(sandboxTasks)
-      .where(eq(sandboxTasks.id, id));
+      .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)));
 
    if (!row || !entity) {
       return undefined;
@@ -131,7 +132,7 @@ async function updateTask(
          done,
          updatedAt: sql`now()`,
       })
-      .where(eq(sandboxTasks.id, id))
+      .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)))
       .returning();
 
    // The entity is live but the task isn't: the error response rolls back the
@@ -151,7 +152,7 @@ async function updateTask(
  * 201 with the stored task and writes nothing; any other repeated id answers
  * 409 `id_in_use`.
  */
-export const createTask: ApiHandler = async function createTask({
+export const createTaskHandler: ApiHandler = async function createTask({
    tx,
    req,
    caller,
@@ -193,35 +194,70 @@ export interface TaskRouteParams {
  * for the caller, or 409 `stale_content` when someone saved since the
  * editor's baseline.
  */
-export const saveTask: ApiHandler<TaskRouteParams> = async function saveTask({
-   tx,
-   params,
-   req,
-   caller,
-}) {
-   // An id that isn't a uuid can't name a task: not found, never a 500
-   const { id } = params;
+export const saveTaskHandler: ApiHandler<TaskRouteParams> =
+   async function saveTask({ tx, params, req, caller }) {
+      // An id that isn't a uuid can't name a task: not found, never a 500
+      const { id } = params;
 
-   if (z.uuid().safeParse(id).error) {
-      return createErrorResponse(
-         SYNERGY_ERROR_CODE.NOT_FOUND,
-         HTTP_STATUS.NOT_FOUND,
-      );
-   }
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
 
-   const parsed = await parseRequestBody(req, saveTaskRequestSchema);
-   if (!parsed.ok) {
-      return parsed.response;
-   }
+      const parsed = await parseRequestBody(req, saveTaskRequestSchema);
+      if (!parsed.ok) {
+         return parsed.response;
+      }
 
-   try {
-      const task = await updateTask(tx, caller, id, parsed.data);
+      try {
+         const task = await updateTask(tx, caller, id, parsed.data);
 
-      return Response.json(task, { status: HTTP_STATUS.OK });
-   } catch (error) {
-      return createSynergyErrorResponse(error);
-   }
-};
+         return Response.json(task, { status: HTTP_STATUS.OK });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
+
+/**
+ * `DELETE /api/sandbox/tasks/:id`: deletes a task and its entity in Synergy, with
+ * the entity's outgoing links. Answers 200 with no body, and 200 again for a
+ * task that is already deleted (D309). Answers 404 when there's no such task for
+ * the caller, or 409 `delete_blocked` while a live reference points at it.
+ */
+export const deleteTaskHandler: ApiHandler<TaskRouteParams> =
+   async function deleteTask({ tx, params, caller }) {
+      const { id } = params;
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
+
+      try {
+         await deleteEntity(tx, {
+            id,
+            provider: FEATURE_KEY,
+            type: ENTITY_TYPE.TASK,
+            actor: identifyActor(caller),
+         });
+
+         // Only a live row: the trigger refuses to update a tombstone, so a
+         // repeated delete must match nothing
+         await tx
+            .update(sandboxTasks)
+            .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+            .where(
+               and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)),
+            );
+
+         return new Response(null, { status: HTTP_STATUS.OK });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
 
 /**
  * The linkable types this package registers with Synergy (D200). The features

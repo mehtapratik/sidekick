@@ -1,13 +1,15 @@
+import type { RlsTx } from '@sidekick/core/db';
+
 import type {
+   EntityRelationship,
    Relationship,
-   RelationshipListItem,
-   RelationshipWithMembers,
 } from '../contracts/relationship';
+import type { RelationshipState } from '../contracts/relationship-state';
 import type { LinkableTypes } from '../registration/linkable-type';
-import type { EntityIndexRow } from '../repository/entities';
+import { listEntitiesByIds, type EntityIndexRow } from '../repository/entities';
 import type {
+   EntityRelationshipRow,
    OutgoingReferenceRow,
-   RelationshipListRow,
    RelationshipRow,
 } from '../repository/relationships';
 import {
@@ -16,8 +18,19 @@ import {
 } from './relationship-staleness';
 import { decideRelationshipState } from './relationship-state';
 
-/** Maps a relationships row to the Relationship the API returns */
-export function toRelationship(row: RelationshipRow): Relationship {
+/**
+ * Maps a relationships row to the Relationship the API returns. `anchoredText`
+ * is content of the target, so a `locked` or `unknown` target leaves it out:
+ * those show name, type and status only (D113, D324).
+ * @param targetState Left out for a list, which has no target
+ */
+function toRelationship(
+   row: RelationshipRow,
+   targetState?: RelationshipState,
+): Relationship {
+   const showsTargetContent =
+      targetState === 'live' || targetState === 'deleted';
+
    return {
       id: row.id,
       role: row.role,
@@ -29,7 +42,9 @@ export function toRelationship(row: RelationshipRow): Relationship {
       label: row.label ?? undefined,
       toVersion: row.toVersion ?? undefined,
       toRevision: row.toRevision ?? undefined,
-      anchoredText: row.anchoredText ?? undefined,
+      anchoredText: showsTargetContent
+         ? (row.anchoredText ?? undefined)
+         : undefined,
       attached: row.attached,
       mentioned: row.mentioned,
       createdAt: row.createdAt.toISOString(),
@@ -37,12 +52,51 @@ export function toRelationship(row: RelationshipRow): Relationship {
    };
 }
 
-/** Maps a list row and its members, in the order given, to the relationship the API returns */
-export function toRelationshipWithMembers(
-   list: RelationshipRow,
-   members: RelationshipRow[],
-): RelationshipWithMembers {
-   return { ...toRelationship(list), members: members.map(toRelationship) };
+/**
+ * Reads the targets of these rows in one query, and answers a function that
+ * maps each row to the Relationship this caller may see. For one row, use
+ * readRelationshipBody.
+ */
+export async function createRelationshipMapper(
+   tx: RlsTx,
+   rows: ReadonlyArray<RelationshipRow>,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): Promise<(row: RelationshipRow) => Relationship> {
+   const targets = await listEntitiesByIds(
+      tx,
+      rows.flatMap(({ toId }) => toId ?? []),
+   );
+   const targetsById = new Map(targets.map((target) => [target.id, target]));
+
+   return (row) =>
+      toRelationship(
+         row,
+         row.toId === null
+            ? undefined
+            : decideRelationshipState(
+                 targetsById.get(row.toId),
+                 linkableTypes,
+                 enabledFeatures,
+              ),
+      );
+}
+
+/** Reads one row's target and maps the row to the Relationship this caller may see */
+export async function readRelationshipBody(
+   tx: RlsTx,
+   row: RelationshipRow,
+   linkableTypes: LinkableTypes,
+   enabledFeatures: ReadonlyArray<string>,
+): Promise<Relationship> {
+   const mapRelationship = await createRelationshipMapper(
+      tx,
+      [row],
+      linkableTypes,
+      enabledFeatures,
+   );
+
+   return mapRelationship(row);
 }
 
 /**
@@ -52,16 +106,21 @@ export function toRelationshipWithMembers(
  * @param target The relationship's target: the related entity for
  * `direction=out`, the listed entity for `direction=in`
  */
-export function toRelationshipListItem(
-   { relationship, relatedEntity, kind }: RelationshipListRow,
+export function toEntityRelationship(
+   { relationship, relatedEntity, kind }: EntityRelationshipRow,
    target: EntityIndexRow,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): RelationshipListItem {
+): EntityRelationship {
+   // Decided for the target, which for `direction=in` is not the related entity
+   const targetState = decideRelationshipState(
+      target,
+      linkableTypes,
+      enabledFeatures,
+   );
    const staleness = decideRelationshipStaleness({
       kind,
-      // Decided for the target, which for `direction=in` is not the related entity
-      state: decideRelationshipState(target, linkableTypes, enabledFeatures),
+      state: targetState,
       snapshot: {
          version: relationship.toVersion,
          revision: relationship.toRevision,
@@ -70,7 +129,7 @@ export function toRelationshipListItem(
       target,
    });
    return {
-      ...toRelationship(relationship),
+      ...toRelationship(relationship, targetState),
       state: decideRelationshipState(
          relatedEntity,
          linkableTypes,

@@ -8,7 +8,11 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { taskSchema } from '../../src/contracts';
-import { createTask, saveTask } from '../../src/server';
+import {
+   createTaskHandler,
+   deleteTaskHandler,
+   saveTaskHandler,
+} from '../../src/server';
 import { signInAs } from '../helpers';
 
 // Proves the tasks routes end to end: the real guard, handlers, Synergy and
@@ -26,8 +30,28 @@ const otherEntitled = randomUUID();
 const notEntitled = randomUUID();
 
 // The same guard options as apps/app's route files
-const POST = withApiGuard(createTask, { feature: FEATURE_KEY, lockUser: true });
-const PUT = withApiGuard(saveTask, { feature: FEATURE_KEY, lockUser: true });
+const POST = withApiGuard(createTaskHandler, {
+   feature: FEATURE_KEY,
+   lockUser: true,
+});
+const PUT = withApiGuard(saveTaskHandler, {
+   feature: FEATURE_KEY,
+   lockUser: true,
+});
+
+const DELETE = withApiGuard(deleteTaskHandler, {
+   feature: FEATURE_KEY,
+   lockUser: true,
+});
+
+function remove(id: string) {
+   return DELETE(
+      new Request(`http://localhost/api/sandbox/tasks/${id}`, {
+         method: 'DELETE',
+      }),
+      { params: Promise.resolve({ id }) },
+   );
+}
 
 function create(id: string, title = 'First task', done = false) {
    return POST(
@@ -281,5 +305,62 @@ describe('tasks routes', () => {
          issues: [{ path: ['title'] }],
       });
       expect(await storedTask(id)).toBeUndefined();
+   });
+
+   it('deletes a task and its entity, and a repeat writes nothing more', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+
+      expect((await remove(id)).status).toBe(200);
+      expect((await remove(id)).status).toBe(200);
+
+      const [row] = await testAdminDb`
+         SELECT
+            task.deleted_at IS NOT NULL AS task,
+            entity.deleted_at IS NOT NULL AS entity
+         FROM sandbox_tasks task JOIN entity_index entity ON entity.id = task.id
+         WHERE task.id = ${id}
+      `;
+      expect(row).toEqual({ task: true, entity: true });
+      expect(await eventKinds(id)).toEqual([
+         'entity.created',
+         'entity.deleted',
+      ]);
+      expect((await save(id, 'Back', false, 0)).status).toBe(404);
+   });
+
+   it('answers 404 when another user deletes the task', async () => {
+      signInAs(owner);
+      const id = randomUUID();
+      await create(id);
+
+      signInAs(otherEntitled);
+
+      expect((await remove(id)).status).toBe(404);
+   });
+
+   it('answers 403 to a save and a delete once the module is off', async () => {
+      const revoked = randomUUID();
+      await testAuthDb`
+         INSERT INTO auth.users (id, email)
+         VALUES (${revoked}, 'task-revoked@example.com')
+      `;
+      await testAdminDb`
+         INSERT INTO user_feature_entitlements (user_id, feature_key)
+         VALUES (${revoked}, ${FEATURE_KEY})
+      `;
+      signInAs(revoked);
+      const id = randomUUID();
+      await create(id);
+      await testAdminDb`
+         DELETE FROM user_feature_entitlements WHERE user_id = ${revoked}
+      `;
+
+      expect((await save(id, 'Off', true, 0)).status).toBe(403);
+      expect((await remove(id)).status).toBe(403);
+
+      expect(await storedTask(id)).toMatchObject({ title: 'First task' });
+      expect(await eventKinds(id)).toEqual(['entity.created']);
    });
 });

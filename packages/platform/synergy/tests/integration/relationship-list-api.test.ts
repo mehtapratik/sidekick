@@ -10,7 +10,7 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
 import { deleteRelationshipHandler } from '../../src/api/delete-relationship';
 import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { readRelationshipHandler } from '../../src/api/read-relationship';
+import { createReadRelationshipHandler } from '../../src/api/read-relationship';
 import {
    relationshipSchema,
    relationshipsPageSchema,
@@ -48,7 +48,7 @@ const stranger = randomUUID();
 const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
    lockUser: true,
 });
-const GET = withApiGuard(readRelationshipHandler);
+const GET = withApiGuard(createReadRelationshipHandler(LINKABLE_TYPES));
 const DELETE = withApiGuard(deleteRelationshipHandler, { lockUser: true });
 const GET_ENTITY_RELATIONSHIPS = withApiGuard(
    createListRelationshipsHandler(LINKABLE_TYPES),

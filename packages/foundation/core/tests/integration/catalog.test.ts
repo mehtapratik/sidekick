@@ -24,7 +24,6 @@ const TABLES: Readonly<Record<string, DeleteModel>> = {
    version_log: 'append-only',
    outbox: 'hard delete',
    idempotency_keys: 'hard delete',
-   entity_mentions: 'hard delete',
    relationship_types: 'hard delete',
    relationships: 'tombstones visible',
    sandbox_notes: 'tombstones hidden',
@@ -110,7 +109,9 @@ describe('the database catalog', () => {
             case 'tombstones hidden':
                expect(triggerFunctions).toContain('enforce_soft_delete');
                expect(triggerFunctions).toContain('block_update_on_deleted');
-               expect(hidesTombstones).toBe(true);
+               // The queries hide them. A policy that did would refuse the
+               // soft delete itself (lesson 11)
+               expect(hidesTombstones).toBe(false);
                break;
             case 'tombstones visible':
                expect(triggerFunctions).toContain('enforce_soft_delete');

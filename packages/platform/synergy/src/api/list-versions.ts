@@ -5,9 +5,11 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { Version, VersionsPage } from '../contracts/version';
-import { getEntity } from '../repository/entities';
+import type { LinkableTypes } from '../registration/linkable-type';
+import { requireLiveEntity } from '../repository/entities';
 import { listVersions, type VersionLogRow } from '../repository/versions';
 import type { EntityRouteParams } from './entity';
+import { createSynergyErrorResponse } from './error-response';
 import { createPage, decodeCursor, encodeCursor, toFetchLimit } from './paging';
 
 /** How many versions one page holds */
@@ -29,10 +31,18 @@ function toVersion(row: VersionLogRow): Version {
  * `GET /api/synergy/entities/:id/versions[?cursor=…]`: one page of the
  * entity's versions, newest first, with the cursor for the next page.
  * Another user's id, a deleted entity and an id that never existed all
- * answer 404 (D209); a cursor this API didn't make answers 400.
+ * answer 404 (D209); an entity of a module the caller lacks answers 403
+ * `locked` (D324); a cursor this API didn't make answers 400.
  */
-export const listEntityVersions: ApiHandler<EntityRouteParams> =
-   async function listEntityVersions({ tx, req, params }) {
+export function createListEntityVersionsHandler(
+   linkableTypes: LinkableTypes,
+): ApiHandler<EntityRouteParams> {
+   return async function listEntityVersions({
+      tx,
+      req,
+      params,
+      readEnabledFeatures,
+   }) {
       const { id } = params;
       if (z.uuid().safeParse(id).error) {
          return createErrorResponse(
@@ -53,26 +63,30 @@ export const listEntityVersions: ApiHandler<EntityRouteParams> =
          );
       }
 
-      const entity = await getEntity(tx, id, { includeDeleted: false });
-      if (!entity) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
+      try {
+         await requireLiveEntity(
+            tx,
+            id,
+            linkableTypes,
+            await readEnabledFeatures(),
          );
+
+         const rows = await listVersions(tx, {
+            entityId: id,
+            before,
+            limit: toFetchLimit(PAGE_SIZE),
+         });
+         const page = createPage(rows, PAGE_SIZE, (last) =>
+            encodeCursor({ before: last.version }),
+         );
+
+         const body: VersionsPage = {
+            versions: page.items.map(toVersion),
+            nextCursor: page.nextCursor,
+         };
+         return Response.json(body);
+      } catch (error) {
+         return createSynergyErrorResponse(error);
       }
-
-      const rows = await listVersions(tx, {
-         entityId: id,
-         before,
-         limit: toFetchLimit(PAGE_SIZE),
-      });
-      const page = createPage(rows, PAGE_SIZE, (last) =>
-         encodeCursor({ before: last.version }),
-      );
-
-      const body: VersionsPage = {
-         versions: page.items.map(toVersion),
-         nextCursor: page.nextCursor,
-      };
-      return Response.json(body);
    };
+}
