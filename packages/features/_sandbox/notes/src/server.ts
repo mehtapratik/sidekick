@@ -2,7 +2,7 @@ import 'server-only';
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { eq, sql, type InferSelectModel } from 'drizzle-orm';
+import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
@@ -54,15 +54,15 @@ function toNote(row: NoteRow, contentSeq: number): Note {
 
 /**
  * Reads the caller's live note for an id, as the API returns it. Row-level
- * security hides other users' notes and deleted ones, so all three look the
- * same: `undefined`.
+ * security hides other users' notes and the query leaves out deleted ones, so
+ * a missing, a foreign and a deleted note look the same: `undefined`.
  */
 async function findNote(tx: RlsTx, id: string): Promise<Note | undefined> {
    const entity = await getEntity(tx, id, { includeDeleted: false });
    const [row] = await tx
       .select()
       .from(sandboxNotes)
-      .where(eq(sandboxNotes.id, id));
+      .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)));
 
    if (!row || !entity) {
       return undefined;
@@ -137,7 +137,7 @@ async function updateNote(
          body,
          updatedAt: sql`now()`,
       })
-      .where(eq(sandboxNotes.id, id))
+      .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)))
       .returning();
 
    // The entity is live but the note isn't: the error response rolls back the

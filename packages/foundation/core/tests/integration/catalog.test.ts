@@ -109,7 +109,9 @@ describe('the database catalog', () => {
             case 'tombstones hidden':
                expect(triggerFunctions).toContain('enforce_soft_delete');
                expect(triggerFunctions).toContain('block_update_on_deleted');
-               expect(hidesTombstones).toBe(true);
+               // The queries hide them. A policy that did would refuse the
+               // soft delete itself (lesson 11)
+               expect(hidesTombstones).toBe(false);
                break;
             case 'tombstones visible':
                expect(triggerFunctions).toContain('enforce_soft_delete');

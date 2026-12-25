@@ -8,8 +8,8 @@ import { profiles } from '@sidekick/core/db/schema';
  * One row per sandbox note. Its id is its entity's id in Synergy's
  * entity_index, enforced by a deferrable foreign key (migration 0001).
  *
- * Delete model: soft delete, tombstones hidden. A deleted note is invisible to
- * every query and frozen; nothing restores it.
+ * Delete model: soft delete, tombstones hidden. Every query asks for live rows,
+ * and a trigger freezes a deleted note; nothing restores it.
  */
 export const sandboxNotes = pgTable(
    'sandbox_notes',
@@ -26,13 +26,13 @@ export const sandboxNotes = pgTable(
       ...tombstone,
    },
    (self) => [
-      // Own live rows: USING hides tombstones as well as other users' rows.
-      // WITH CHECK leaves deleted_at out, so an update may set it (the soft
-      // delete). nullif: a pooled connection reads the setting back as '',
-      // and ''::uuid would throw.
-      pgPolicy('sandbox_notes_own_live_rows', {
+      // Own rows, tombstones included. A deleted_at term here would refuse the
+      // soft delete itself: when an UPDATE reads the table, Postgres applies
+      // USING to the new row too. nullif: a pooled connection reads the setting
+      // back as '', and ''::uuid would throw.
+      pgPolicy('sandbox_notes_own_rows', {
          for: 'all',
-         using: sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid AND ${self.deletedAt} IS NULL`,
+         using: sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid`,
          withCheck: sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid`,
       }),
    ],

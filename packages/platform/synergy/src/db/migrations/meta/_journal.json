@@ -169,6 +169,13 @@
       "when": 1798085229236,
       "tag": "0023_untyped_association",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798092241486,
+      "tag": "0024_entity_deleted_event",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq, sql, type InferSelectModel } from 'drizzle-orm';
+import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
@@ -57,7 +57,7 @@ async function findTask(tx: RlsTx, id: string): Promise<Task | undefined> {
    const [row] = await tx
       .select()
       .from(sandboxTasks)
-      .where(eq(sandboxTasks.id, id));
+      .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)));
 
    if (!row || !entity) {
       return undefined;
@@ -131,7 +131,7 @@ async function updateTask(
          done,
          updatedAt: sql`now()`,
       })
-      .where(eq(sandboxTasks.id, id))
+      .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)))
       .returning();
 
    // The entity is live but the task isn't: the error response rolls back the
