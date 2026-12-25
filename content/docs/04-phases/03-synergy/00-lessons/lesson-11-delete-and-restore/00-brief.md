@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-11-delete-and-restore
 title: "Synergy Lesson 11: Delete"
 created: 2026-11-01
-updated: 2026-12-24
+updated: 2026-12-25
 kind: plan
-version: 3.0.1
+version: 3.1.0
 tags:
    - plan
    - phase-3
@@ -13,7 +13,7 @@ tags:
    - synergy
    - database
    - entitlements
-status: planned
+status: completed
 ---
 
 > **Lesson 11 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]]. Next: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
@@ -105,6 +105,8 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 
 **Out of scope:** restore and undo (B36), erasure (B1), the list of referencers behind a blocked delete (B30, B32), the race version of these tests (lesson 13), and any screen.
 
+**Handover:** the lesson shipped as [sidekick#107](https://github.com/mehtapratik/sidekick/pull/107); [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|the walkthrough]] and [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/02-notes|the notes]] hold the final code and the questions. [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|Lesson 12's brief]] has the handover for the next lesson. The walkthrough lists where the build differs from this brief.
+
 ## For the close-out
 
-Besides the walkthrough, the notes and the handover to lesson 12, these pages still describe the code before this lesson: [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/delete-models|Delete models]] (the "tombstones hidden" policy), `entity_mentions` in the overview (Tables with its drawing, Tombstones, Indexes, Save content), in Delete models, in [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]] and in [[03-system-design/non-functional/offline-ready|Offline ready]], and the overview's API section ("Built so far" notes, the new routes and codes). Three more places name the table or say what the code seeds until this lesson: the README's status, "Where things stand" in the [[08-ai-coding-harness/agent-guide|agent guide]], and "until lesson 11" (`untyped`, `entity_mentions`) in the overview, [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]] and the [[02-prd/03-features/01-synergy/spec|spec]]. Tell the 3b and editor lessons that a delete dialog must not say "permanently" while B1 is open.
+Done on 2026-12-25. The pages that described the code before this lesson are corrected: row-level security, delete models, the overview with its drawing, mentions and link lifetime, offline ready, synergy store choices, tombstone visibility, the spec, the agent guide and the README. The rule that a delete dialog must not say "permanently" while B1 is open is in [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]] and in backlog B32.

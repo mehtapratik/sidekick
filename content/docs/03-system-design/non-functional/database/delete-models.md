@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.delete-models
 title: Delete Models
 created: 2026-11-14
-updated: 2026-12-24
+updated: 2026-12-25
 kind: spec
-version: 1.6.1
+version: 1.7.0
 tags:
    - system-design
    - database
@@ -32,13 +32,13 @@ Ask in order:
 | Model | On delete | Who sees a deleted row | Restore | RLS policy | Triggers |
 | ----- | --------- | ---------------------- | ------- | ---------- | -------- |
 | **Hard delete** | The row is removed. | Nobody. | None. | Own rows ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]) | None. |
-| **Soft delete, tombstones hidden** | `deleted_at` is set. The row stays for sync and is pruned later. | Nobody: every query filters it (D11), and the policy hides it. | None. The row is frozen. | Own live rows ([[03-system-design/non-functional/security/row-level-security#Tombstones hidden|template]]) | `enforce_soft_delete`, `block_update_on_deleted` ([[03-system-design/non-functional/database/soft-delete-support|soft-delete support]]) |
+| **Soft delete, tombstones hidden** | `deleted_at` is set. The row stays for sync and is pruned later. | Nobody: every query filters it (D11). The policy does not hide it, because a policy that did would refuse the soft delete itself. | None. The row is frozen. | Own rows, no `deleted_at` term ([[03-system-design/non-functional/security/row-level-security#Tombstones hidden|template]]) | `enforce_soft_delete`, `block_update_on_deleted` ([[03-system-design/non-functional/database/soft-delete-support|soft-delete support]]) |
 | **Soft delete, tombstones visible** | `deleted_at` is set. | The table's repository, which asks for tombstones explicitly. | Allowed: an update that only clears `deleted_at` (and the provenance columns). | Own rows, no `deleted_at` term ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]) | `enforce_soft_delete`, a restore-aware update trigger such as `synergy_block_update_on_deleted` |
 | **Append-only** | Never deleted, except by erasure. No `updated_at` or `deleted_at` columns. | Not applicable. | None. Updates are refused too. | Own rows ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]), plus `REVOKE UPDATE, DELETE` from `app_runtime` | `enforce_soft_delete`, an update-refusing trigger such as `synergy_refuse_update` |
 
 A soft-deleted row under either soft model is never hard-deleted by the app. Erasure (account deletion, GDPR) removes it on purpose, with `SET LOCAL app.allow_hard_delete = 'true'`, and that also applies to rows reached through `ON DELETE CASCADE`, which fire the same `BEFORE DELETE` trigger.
 
-**D311** `decision` #database #soft-delete #gdpr: Delete and erase are two operations. A delete sets `deleted_at` and keeps the content; an erase removes the row for good. Lesson 11 builds the delete, and erasure waits in backlog B1, as a prerequisite for the commercial launch (Pratik, 2026-12-23, planning of Synergy lesson 11). A soft delete does not satisfy a user's right to have their data removed. derived-from [[D264]] derived-from [[D120]]
+**D311** `decision` #database #soft-delete #gdpr: Delete and erase are two operations. A delete sets `deleted_at` and keeps the content; an erase removes the row for good. Lesson 11 built the delete, and erasure waits in backlog B1, as a prerequisite for the commercial launch (Pratik, 2026-12-23, planning of Synergy lesson 11). A soft delete does not satisfy a user's right to have their data removed. derived-from [[D264]] derived-from [[D120]]
 
 ## Every table
 
@@ -50,9 +50,8 @@ A soft-deleted row under either soft model is never hard-deleted by the app. Era
 | `version_log` | Synergy | Append-only | Each row records one version bump; a later change is a new row, never an edit (Pratik, 2026-11-14). |
 | `outbox` | Synergy | Hard delete | Non-syncable: no device reads it, and the pruning job (with the first reader) deletes events every reader has processed. `app_runtime` only inserts: an insert-only policy and a `REVOKE` of `SELECT`, `UPDATE` and `DELETE` (Synergy lesson 5). |
 | `idempotency_keys` | Synergy | Hard delete | [[03-system-design/non-functional/database/non-syncable-tables\|Non-syncable]]: no device reads it, and a pruning job (with the first one) deletes old keys ([[03-system-design/non-functional/api/idempotent-api\|Idempotent API]]). |
-| `entity_mentions` | Synergy | Hard delete | [[03-system-design/non-functional/database/non-syncable-tables\|Non-syncable]]: an index of the relationships an entity's content mentions, rebuilt from every save. The marks sync inside the content, so no device reads or writes it; a save deletes the rows its content no longer mentions (Synergy lesson 9). |
 | `relationship_types` | Synergy | Hard delete | The vocabulary every link's type points at, the same for every user. Rows come from migrations, `app_runtime` may only read them, and a type is deprecated by its status, never deleted (Synergy lesson 6). |
-| `relationships` | Synergy | Tombstones visible | A mention must be able to say that its link is gone and why, and a later restore finds the links one delete removed ([[D66]], Synergy lesson 6). |
+| `relationships` | Synergy | Tombstones visible | A mention must be able to say that its link is gone and why, and a later restore (backlog B36, not in the MVP) finds the links one delete removed ([[D66]], Synergy lesson 6). |
 | `sandbox_notes` | `@sidekick/sandbox-notes` | Tombstones hidden | A mock provider's notes; nothing reads or restores a deleted one, and its entity in `entity_index` keeps the tombstone links need. |
 | `sandbox_tasks` | `@sidekick/sandbox-tasks` | Tombstones hidden | A mock provider's tasks, for the same reason. |
 
@@ -64,6 +63,7 @@ Under tombstones visible, a restore changes only `deleted_at`, the provenance co
 
 ## Decision History
 
+- 2026-12-25 · corrected · The "tombstones hidden" policy has no `deleted_at` term; `entity_mentions` left the list ([[D314]]) (Synergy lesson 11)
 - 2026-12-24 · corrected · `relationships` and `relationship_types` added to the list; both exist since Synergy lesson 6 and are in the catalog test
 - 2026-12-24 · revised · The MVP restores nothing ([[D323]]); the sandbox tables stay "tombstones hidden", and lesson 11 corrects that model's policy (scope review)
 - 2026-12-23 · accepted · Delete and erase are two operations; erasure is a prerequisite for the commercial launch ([[D311]]) (planning of Synergy lesson 11)

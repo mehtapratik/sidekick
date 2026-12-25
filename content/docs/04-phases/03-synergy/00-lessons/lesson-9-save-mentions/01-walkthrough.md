@@ -18,6 +18,8 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief]]"
 ---
 
+> **Post note (2026-12-25):** [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] dropped the `entity_mentions` table ([[D314]]; migration `0022`), because no application code read it. `relationships.mentioned` stays and works as described here. The code below shows the lesson as it was merged.
+
 # Synergy Lesson 9 Walkthrough — Save Call, Mentions
 
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Until now a link was something a user made in a panel. This lesson lets a link live in a note's text: a word in the note carries a **mark** that names a relationship, and every save of the note tells Synergy which relationships its body mentions. Synergy keeps its own record equal to that list, creates the links the save declares, and removes a link once nothing holds it.
