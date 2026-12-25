@@ -5,7 +5,7 @@ title: "Synergy Checkpoint 3a: Prove the Store, Plan 3b"
 created: 2026-11-01
 updated: 2026-12-24
 kind: plan
-version: 1.3.0
+version: 1.3.1
 tags:
    - plan
    - phase-3
@@ -14,7 +14,7 @@ tags:
 status: planned
 ---
 
-> **Checkpoint after lesson 13.** Before this: [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]]. Next: [[04-phases/03-synergy/00-plan#i18n lessons|i18n lessons I1 and I2]], then the [[04-phases/03-synergy/00-plan#Site lessons (the redesign)|site lessons]], then the first 3b lesson, planned here. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Checkpoint after lesson 13.** Before this: [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]]. Next: the [[04-phases/03-synergy/00-plan#Native UI lesson|native UI lesson M1]], then the [[04-phases/03-synergy/00-plan#i18n lessons|i18n lessons I1 and I2]], then the [[04-phases/03-synergy/00-plan#Site lessons (the redesign)|site lessons]], then the first 3b lesson, planned here. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** no code. 3a is proven on `main`, and 3b is planned from what 3a actually built (Pratik, 2026-11-01: what 3b needs depends on how 3a gets built and the decisions made on the way).
 
@@ -31,8 +31,9 @@ One document or decision at a time: the coach drafts or recommends, Pratik edits
 3. **Settle the deferred questions**, one at a time, each with a recommendation:
    - **Editor order.** Passages need Tiptap, planned for Phase 5, while Taxila's passages are in Phase 4. Move the shared editor ahead of Taxila's passages, or move the passages to Phase 5? The editor lesson also owns the 409 auto-merge and the "Page updated" banner, and three rules that keep dead links out of the text ([[D326]], [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]]): a target's text offers an anchor only, an anchor with no live link shows as plain text, and an undo after an autosave makes the link again with a new id.
    - **Retiring the sandbox providers.** Name the lessons that delete `packages/features/_sandbox/notes` and `/tasks` (for example when Taxila's notes and War Room's second real type land), and where their renderers live on as Synergy test fixtures.
+   - **Backlog items that come due** ([[backlogged-unplanned]]). Decide B29 here (`Relationship` as a union on `role`). Give B15 (one error style) a place before lesson I1, and B18 (a typed client) one with the 3b playground. B30, B32 and B34 come with the 3b screens that need them.
 4. **Plan 3b.** First ask of each candidate the three questions in [[00-principles/sidekick/principle.smallest-useful-mvp|Smallest Useful MVP]], and drop what fails. 3b ships the inline and minimal display types only ([[D326]]). Then turn the plan's 3b candidate list into Lessons-table rows and one brief per lesson in this folder, in the same format as 3a's briefs, ending with a Phase 3 close-out lesson like [[04-phases/02-gatekeeper/lessons/lesson-8-close-out/00-brief|Phase 2's lesson 8]].
-5. **Brief i18n lesson I1** from the plan's i18n lessons table and [[03-system-design/non-functional/content/internationalization|Internationalization]], since it runs next; I2 and the site lessons are briefed as each one starts.
-6. **Update the project memory** with I1 and 3b's first lesson, so a new thread can begin without asking.
+5. **Brief lesson M1** from the plan's native UI table, [[03-system-design/non-functional/css/native-ui|Native UI]] and [[03-system-design/non-functional/css/design-tokens|Design tokens]], since it runs next ([[D255]]); I1, I2 and the site lessons are briefed as each one starts.
+6. **Update the project memory** with M1 and 3b's first lesson, so a new thread can begin without asking.
 
 **Done when:** one docs PR carries the filled exit-criteria table, the answers to the deferred questions, the 3b Lessons table and briefs, and Pratik has approved it. `pnpm turbo run build --filter=@sidekick/www` passes.

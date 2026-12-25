@@ -3,9 +3,9 @@ publish: true
 title: Living Implementation Plan
 id: plan.living
 created: 2026-09-19
-updated: 2026-11-01
+updated: 2026-12-24
 kind: plan
-version: 1.0.3
+version: 1.0.4
 tags:
    - plan
    - living-plan
@@ -118,13 +118,14 @@ Before moving to the next phase, verify:
 
 - [ ] Every new API route uses `withApiGuard()`
 - [ ] No `packages/*` imports from `apps/*`
-- [ ] Every new user-owned table has RLS enabled with the canonical combined policy (user isolation + soft-delete in one USING clause)
-- [ ] Every new syncable table has `no_hard_delete_[table]` and `no_update_deleted_[table]` triggers applied
+- [ ] Every new table names its [[03-system-design/non-functional/database/delete-models|delete model]] in its schema file, and is in that page's list and in core's catalog test
+- [ ] Every new table has RLS enabled and forced, with the policy its delete model needs ([[03-system-design/non-functional/security/row-level-security|Row-level security]])
+- [ ] Every new soft-delete table has its two triggers: `no_hard_delete_[table]`, and an update trigger that freezes tombstones or allows only a strict restore
 - [ ] Every new table with user content uses `withRLS()` via the guard, not inline
-- [ ] All mutations go through the repository layer
+- [ ] All mutations go through the API layer, and Synergy's through its repository
 - [ ] Syncable tables include `createdAt`, `updatedAt`, `deletedAt`
-- [ ] Soft deletes only — no hard deletes on user data
-- [ ] All queries on syncable tables filter `where(isNull(table.deletedAt))`
+- [ ] No hard delete of a syncable row — only erasure removes one ([[D311]])
+- [ ] Every query on a soft-delete table filters `where(isNull(table.deletedAt))`, unless it asks for tombstones on purpose ([[D11]])
 - [ ] Content tables in the embedding pipeline have `embeddingStatus`
 - [ ] `DATABASE_URL` connects as `app_runtime` (not superuser) — verify if changing connection config
 

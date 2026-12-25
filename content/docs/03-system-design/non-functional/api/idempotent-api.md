@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.api.idempotent-api
 title: Idempotent API
 created: 2026-09-19
-updated: 2026-12-13
+updated: 2026-12-24
 kind: spec
-version: 1.3.0
+version: 1.3.1
 tags:
    - system-design
    - api
@@ -18,7 +18,7 @@ Sidekick’s API endpoints will be idempotent. This makes system safe to retry i
 
 ## The standard (Synergy lesson 6)
 
-**D272** `rule` #api #idempotency: Every mutation is safe to repeat (Pratik, 2026-12-01 and 2026-12-09, Synergy lesson 6). refines [[D9]]
+**D272** `rule` #api #idempotency: Every mutation is safe to repeat (Pratik, 2026-12-01 and 2026-12-09, Synergy lesson 6). derived-from [[D9]]
 
 - **A create** carries a client-generated `id`. The same `id` with the same content answers 201 with the stored row, and nothing is written twice. The same `id` with other content, a deleted row or another user's row all answer 409 `id_in_use`, with one body, so a caller learns "taken" and nothing more. A create with no client `id` sends an `Idempotency-Key` header (any string up to 255 characters, otherwise 400 `invalid_idempotency_key`): the same key and body replays the stored response, the same key with another body answers 422 `idempotency_key_reused`. Only 201 responses are stored, because the guard rolls back every error response ([[D268]]).
 - **An update** is `PATCH` with the absolute end state, never the step. A request the server completes by itself, from values it decides, is a `POST`; a request that sends the end state the client saw is a `PATCH`, even when it is an action (`PATCH /relationships/:id/snapshot` sends `{ toVersion, toRevision }`). A repeat that changes nothing writes nothing: no new event, no `updated_at`, no version bump.

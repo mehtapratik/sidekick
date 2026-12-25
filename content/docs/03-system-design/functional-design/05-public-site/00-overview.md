@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.public-site.overview
 title: "Public Site: System Design"
 created: 2026-11-06
-updated: 2026-11-14
+updated: 2026-12-24
 kind: spec
-version: 1.0.1
+version: 1.0.2
 tags:
    - system-design
    - site
@@ -15,7 +15,7 @@ applies_to:
    - "[[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo]]"
 ---
 
-The public site, `apps/www`, shows Sidekick's progress, writings and docs while the product is built: arkive.blog today, ossidekick.com from the cutover. This page says what the site must always honour and how its current implementation is placed. The details of that implementation live next to its code, in `apps/www/AGENTS.md` (the arkive repo's `CLAUDE.md` until Lesson 0).
+The public site, `apps/www`, shows Sidekick's progress, writings and docs while the product is built: arkive.blog today, ossidekick.com from the cutover. This page says what the site must always honour and how its current implementation is placed. The details of that implementation live next to its code, in `apps/www/AGENTS.md`.
 
 **D256** `decision` #site: `apps/www` is temporary: it is rewritten or retired once the MVP ships, so it favours speed over long-term maintainability and is held only to the rules that protect data, published URLs and shared code; the public face that replaces it follows every core principle and system design rule. derived-from [[D2]]
 

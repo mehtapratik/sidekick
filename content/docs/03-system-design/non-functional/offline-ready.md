@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.offline-ready
 title: Offline Ready
 created: 2026-09-19
-updated: 2026-12-20
+updated: 2026-12-24
 kind: spec
-version: 1.1.0
+version: 1.1.1
 tags:
    - system-design
    - api
@@ -32,6 +32,8 @@ Why do we need offline-ready capabilities?
 **Open questions:**
 
 1. Support a user decides to close their account. This triggers hard deletion of associated user profile row since `profiles` is non-syncable table. But, user also has content on various syncable tables. What should happen to them? Deleting user profile but leaving their content on other tables is merely waste of space and source of confusion. It may also introduce privacy and user rights issues in certain countries where users have right to permanently wipe out their data.
+
+   **Answered in part** ([[D311]], 2026-12-23): closing an account is an erasure, not a delete, and an erasure removes the rows for good in every table. How it runs is backlog B1, a prerequisite for the commercial launch.
 2. **How does Synergy sync a write made offline that conflicts with a later write on another device?** (Pratik, 2026-12-20, Synergy lesson 9 planning.) Example: on a phone in airplane mode, the user links A to B. The next day, on the laptop, the user deletes B (or deprecates it). The phone then comes online.
 
    **Proposed answer (not decided; decide when the offline phase starts):** sync Synergy by replaying queued requests against the server, never by merging rows.

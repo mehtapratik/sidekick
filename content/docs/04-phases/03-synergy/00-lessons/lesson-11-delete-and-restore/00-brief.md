@@ -5,7 +5,7 @@ title: "Synergy Lesson 11: Delete"
 created: 2026-11-01
 updated: 2026-12-24
 kind: plan
-version: 3.0.0
+version: 3.0.1
 tags:
    - plan
    - phase-3
@@ -107,4 +107,4 @@ All commands run from the repo root, `~/Projects/sidekick`. **Counts at the star
 
 ## For the close-out
 
-Besides the walkthrough, the notes and the handover to lesson 12, these pages still describe the code before this lesson: [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/delete-models|Delete models]] (the "tombstones hidden" policy), `entity_mentions` in the overview (Tables with its drawing, Tombstones, Indexes, Save content), in Delete models, in [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]] and in [[03-system-design/non-functional/offline-ready|Offline ready]], and the overview's API section ("Built so far" notes, the new routes and codes). Tell the 3b and editor lessons that a delete dialog must not say "permanently" while B1 is open.
+Besides the walkthrough, the notes and the handover to lesson 12, these pages still describe the code before this lesson: [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/delete-models|Delete models]] (the "tombstones hidden" policy), `entity_mentions` in the overview (Tables with its drawing, Tombstones, Indexes, Save content), in Delete models, in [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]] and in [[03-system-design/non-functional/offline-ready|Offline ready]], and the overview's API section ("Built so far" notes, the new routes and codes). Three more places name the table or say what the code seeds until this lesson: the README's status, "Where things stand" in the [[08-ai-coding-harness/agent-guide|agent guide]], and "until lesson 11" (`untyped`, `entity_mentions`) in the overview, [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]] and the [[02-prd/03-features/01-synergy/spec|spec]]. Tell the 3b and editor lessons that a delete dialog must not say "permanently" while B1 is open.

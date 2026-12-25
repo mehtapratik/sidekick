@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.code-quality-checks.eslint.best-practice-rules
 title: Best Practice Rules
 created: 2026-10-16
-updated: 2026-11-22
+updated: 2026-12-24
 kind: spec
-version: 1.4.0
+version: 1.4.1
 tags:
    - system-design
    - code-quality-check
@@ -19,6 +19,7 @@ Sidekick's root `eslint.config.js` enforces, on top of `@eslint/js` and `typescr
 | Group                       | Rules                                                                                                                                                                                       | Scope                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | Type-only imports           | `@typescript-eslint/consistent-type-imports` (separate `import type`), `no-import-type-side-effects`; plus `verbatimModuleSyntax: true` in `tsconfig.base.json`                             | All TypeScript            |
+| Type definitions            | `@typescript-eslint/consistent-type-definitions` (`interface` for object shapes), `explicit-module-boundary-types`, `no-empty-object-type` (an empty interface that extends one type is allowed) | All TypeScript            |
 | Promise safety (type-aware) | `no-floating-promises`, `no-misused-promises` (JSX attributes exempt), `await-thenable`, `consistent-type-exports`                                                                          | All TypeScript            |
 | Correctness                 | `eqeqeq` (`== null` allowed), `no-console` (`warn`, `error` allowed)                                                                                                                        | All JS/TS                 |
 | Imports                     | `eslint-plugin-import-x`: `import-x/no-duplicates`, `first`, `newline-after-import`, `no-self-import`, `no-cycle`, `no-extraneous-dependencies` (`import-x/extensions` includes TypeScript), `no-relative-packages` (another package by name, never by a relative path into its folder; Synergy lesson 4) | All JS/TS                 |
@@ -43,7 +44,7 @@ The public site (`apps/www`) is the one exception to "All TypeScript": it is tem
 
 **Trade-off:** the type-aware rules need `parserOptions.projectService`, so every linted TypeScript file must belong to a `tsconfig`, and lint is slower (about 7.6 s uncached for the whole repo in October 2026).
 
-**Not adopted (yet):** `import/order` — the codebase already groups imports consistently, and an enforced order would churn every file and may conflict with editor import organizing. `jsx-a11y` — worth revisiting when the UI grows.
+**Not adopted (yet):** `import/order` — Prettier sorts imports since 2026-11-11 ([[03-system-design/non-functional/code-quality-checks/prettier-at-repo-level|Prettier at repo level]]), so a lint rule would check the same thing twice. `jsx-a11y` — worth revisiting when the UI grows.
 
 ## Decision History
 

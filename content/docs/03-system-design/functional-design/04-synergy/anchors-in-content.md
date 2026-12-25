@@ -5,7 +5,7 @@ title: Anchors in Content
 created: 2026-10-30
 updated: 2026-12-24
 kind: spec
-version: 2.4.0
+version: 2.4.1
 tags:
    - system-design
    - synergy
@@ -29,7 +29,7 @@ status: accepted
 
 **D318** `rule` #synergy #anchors #restore: Deferred 2026-12-24 by [[D323]] to backlog B36, before it was built. When the anchor is gone, a restored reference comes back marked `anchor_removed`, and an association does not come back (Pratik, 2026-12-23, planning of Synergy lesson 11; revised 2026-12-24 after the plan review). `anchor_removed_in_version` keeps the version it had, or takes the target's version at the restore when it had none. While the link was a tombstone, any save of the target could drop the words, a revision too, so there may be no version that removed them. When the anchor is there, `anchored_text` takes the words under it now. derived-from [[D302]] derived-from [[D306]]
 
-[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|Synergy lesson 10]] builds this page. [[D318]] waits in backlog B36.
+[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/01-walkthrough|Synergy lesson 10]] built the API part of this page; the editor part waits for the editor lesson. [[D318]] waits in backlog B36.
 
 ## What
 

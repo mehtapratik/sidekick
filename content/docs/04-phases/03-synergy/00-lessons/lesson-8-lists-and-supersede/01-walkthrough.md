@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-8
 title: "Synergy Lesson 8 Walkthrough: Lists and Supersede"
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-24
 kind: guidance
-version: 1.0.0
+version: 1.0.1
 tags:
    - build
    - walkthrough
@@ -29,6 +29,8 @@ It implements the overview's Tables (`relationships`: role, composite FK, positi
 It shipped as [sidekick#90](https://github.com/mehtapratik/sidekick/pull/90), one squash-merged PR from the branch `feat/synergy/lists-and-supersede`, built in six segments. What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/02-notes|the notes]].
 
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
+
+> **Post note (2026-12-24):** [sidekick#105](https://github.com/mehtapratik/sidekick/pull/105) took the list and member contracts out of `@sidekick/synergy/contracts`, because the MVP makes solo relationships only ([[D326]]). `contracts/index.ts` no longer exports `createListRelationshipRequestSchema`, `createMemberRelationshipRequestSchema`, `createRelationshipRequestSchema`, `CreateRelationshipRequest`, `relationshipWithMembersSchema` or `RelationshipWithMembers`. Synergy imports them from `./relationship`, and the API still accepts lists. The export block in this page shows the file as this lesson merged it.
 
 ## How to read this page
 

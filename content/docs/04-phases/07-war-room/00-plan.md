@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-7-war-room-factory-v1
 title: War Room
 created: 2026-09-19
-updated: 2026-11-08
+updated: 2026-12-24
 kind: plan
-version: 1.0.1
+version: 1.0.2
 tags:
    - plan
    - living-plan
@@ -26,6 +26,7 @@ depends_on:
 > **Milestone:** Planning and push-button execution. Tasks exist; one click on a configured button (e.g., "School+Car") creates tomorrow's pickup task without typing a word.
 > **Learning payoff:** Workflow/action modeling, form-defaults configuration, composing features through Synergy.
 > **Prerequisites:** War Room and Factory PRDs in `content/docs/02-prd/`.
+> **From the Synergy PRD:** this phase also links plans to datums and scheduled jobs, which proves links and locked states between two real modules ([[02-prd/03-features/01-synergy/08.prd.features.synergy.scope-and-phases#Rest of the MVP (lands with the modules that need it)|its list]]). The tasks below do not have it yet.
 > **Context note:** War Room and Factory own **Tier 2 situational state** (current projects, priorities, goals, calendar, daily briefs — [[03-system-design/functional-design/01-core-drive/00-tiered-context-model|tiered context model]]). Once their entities exist, wire them into the Context Assembler as structured-query sources (task 7A.5). Boundary rule: they store state, never values — values live in Core Drive.
 
 ### 7A — War Room
@@ -48,6 +49,6 @@ depends_on:
 | 7B.4 | UI: configure a push-button workflow; surface buttons in the command palette / toolbar                                         | 🟡         | 🧩 🎨    |
 | 7B.5 | Implement configurable input defaults — forms open pre-filled with previously typed inputs                                     | 🟡         | 🧩       |
 
-**Phase 7 Exit Criteria:** The "School+Car" flow works end-to-end: one configured button creates a task for tomorrow. Input defaults reduce repeat typing. All execution flows through guarded public APIs. (Inbox management, IoT, webhooks, and durable workflow engines remain post-MVP — see Post-MVP section.)
+**Phase 7 Exit Criteria:** The "School+Car" flow works end-to-end: one configured button creates a task for tomorrow. Input defaults reduce repeat typing. All execution flows through guarded public APIs. (Inbox management, IoT, webhooks, and durable workflow engines remain post-MVP — see [[backlogged-unplanned#B9 — Post-MVP: Factory extensions, bots and agents|B9]].)
 
 ---

@@ -104,8 +104,8 @@
     <g transform="translate(780, 38)">
       <rect width="150" height="50" rx="8" fill="url(#grad-cyan-card)" stroke="#38BDF8" stroke-width="1.2"/>
       <circle cx="22" cy="25" r="5" fill="#38BDF8" filter="url(#glow-cyan)"/>
-      <text x="35" y="23" class="label-text">iOS Native</text>
-      <text x="35" y="38" class="code-text" font-size="10" fill="#94A3B8">Swift Client</text>
+      <text x="35" y="23" class="label-text">iOS Shell</text>
+      <text x="35" y="38" class="code-text" font-size="10" fill="#94A3B8">Capacitor</text>
     </g>
   </g>
 
@@ -154,8 +154,8 @@
       <rect width="640" height="58" rx="8" fill="#131C31" stroke="#818CF8" stroke-width="1.2"/>
       <rect x="15" y="14" width="30" height="30" rx="6" fill="#4338CA"/>
       <text x="30" y="34" text-anchor="middle" class="title-text" font-size="13" fill="#EDE9FE">2</text>
-      <text x="60" y="28" class="label-text">Feature Entitlement Validation</text>
-      <text x="60" y="44" class="sub-text">Inspects packages/features-registry to confirm caller plan entitlements</text>
+      <text x="60" y="28" class="label-text">API Scope Check</text>
+      <text x="60" y="44" class="sub-text">Refuses an API key that lacks the scope the route requires; needs no database</text>
       <circle cx="605" cy="29" r="4" fill="#818CF8"/>
     </g>
 
@@ -168,7 +168,7 @@
       <rect x="15" y="14" width="30" height="30" rx="6" fill="#7E22CE"/>
       <text x="30" y="34" text-anchor="middle" class="title-text" font-size="13" fill="#FAF5FF">3</text>
       <text x="60" y="28" class="label-text">RLS Context Injection</text>
-      <text x="60" y="44" class="sub-text">Sets tenant claims &amp; userId in database runtime session (SET LOCAL)</text>
+      <text x="60" y="44" class="sub-text">Opens one transaction and sets app.current_user_id for it (withRLS)</text>
       <circle cx="605" cy="29" r="4" fill="#A855F7"/>
     </g>
 
@@ -180,8 +180,8 @@
       <rect width="640" height="58" rx="8" fill="#131C31" stroke="#EC4899" stroke-width="1.2"/>
       <rect x="15" y="14" width="30" height="30" rx="6" fill="#BE185D"/>
       <text x="30" y="34" text-anchor="middle" class="title-text" font-size="13" fill="#FDF2F8">4</text>
-      <text x="60" y="28" class="label-text">API Scope Validation</text>
-      <text x="60" y="44" class="sub-text">Validates request permissions against granular route operation permissions</text>
+      <text x="60" y="28" class="label-text">Feature Entitlement Check</text>
+      <text x="60" y="44" class="sub-text">Reads user_feature_entitlements inside that transaction, under RLS</text>
       <circle cx="605" cy="29" r="4" fill="#EC4899"/>
     </g>
 
@@ -221,7 +221,7 @@
       <rect width="260" height="88" rx="8" fill="#0F2328" stroke="#10B981" stroke-width="1"/>
       <text x="20" y="28" class="label-text" fill="#A7F3D0">🔒 RLS Policies</text>
       <text x="20" y="48" class="sub-text">Row-Level Security on all tables</text>
-      <text x="20" y="66" class="code-text" font-size="11">userId = auth.uid()</text>
+      <text x="20" y="66" class="code-text" font-size="11">user_id = app.current_user_id</text>
     </g>
 
     <!-- Sub-module 2: Feature Tables -->

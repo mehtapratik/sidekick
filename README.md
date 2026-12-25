@@ -25,7 +25,7 @@ What exists today:
 - **Auth shell:** Supabase sign-up and log-in (with a check-your-email state when sign-up returns no session) and a protected app shell with a dashboard. New sign-ups are off until the App opens to others.
 - **Database:** Drizzle migrations that create the restricted `app_runtime` role, the profile trigger and the `profiles → auth.users` foreign key. `withRLS` is the only public database entry point; raw and admin clients are restricted by lint.
 - **API guard:** `resolveApiCaller` works out who is asking (a cookie session today; API keys fail closed until Phase 9), and `withApiGuard` checks the caller, the feature entitlement and runs the handler inside an RLS transaction. It is the one place that logs requests and auth failures. `/api/health` exercises the whole chain.
-- **Features and entitlements:** `FeatureManifest` and `ALL_FEATURES` in `packages/features-registry` (empty until Taxila registers in Phase 4), a `user_feature_entitlements` table under RLS, and `pnpm ops:entitlements:grant` to enable features for a user.
+- **Features and entitlements:** `FeatureManifest` and `ALL_FEATURES` in `packages/features-registry` (the two dev-only sandbox features so far; Taxila registers in Phase 4), a `user_feature_entitlements` table under RLS, and `pnpm ops:entitlements:grant` to enable features for a user.
 - **Proof, not convention:** an RLS integration test on a throwaway PostgreSQL 17 shows each user sees only their own rows and a context-free query sees none; the guard has unit and integration tests, including the 401 and 403 paths.
 - **Enforced boundaries:** packages live in layer folders and ESLint fails on an import against the layer direction, on a package in no layer, on route handlers without `withApiGuard`, and on Server Actions and other unguarded entry points; the App's build checks Next.js's endpoint manifests.
 - **Synergy store and API (lessons 2 to 10):** per-package migrations, `entity_index`, `version_log` and the outbox under RLS with soft delete; entities, status and versions routes; relationships between any two entities (`/api/synergy/relationships`, a seeded vocabulary at `/api/synergy/relationship-types`), with a cycle check on references, idempotent creates (`Idempotency-Key` header or a client id; a taken id answers 409 `id_in_use`), and a paged list of an entity's relationships in either direction, with staleness derived on read (each reference carries `mark` and `attention`; a confirm route, `PATCH /api/synergy/relationships/:id/snapshot`, moves its snapshot; an entity read carries the roll-up of its outgoing references), list relationships (one source, ordered members, each a complete edge kept equal to its list by a composite foreign key; `GET /api/synergy/relationships/:id` reads a list in order, and a move writes one row), and supersede (a `superseded-by` link that asks for confirmation with `409 confirmation_required`, then marks the old entity superseded), and links that live in content (a note's save reports the relationship marks in its body; Synergy keeps `entity_mentions` and each link's `mentioned` flag equal to them, creates the links the save declares, and tombstones a link that nothing holds). Two sandbox providers, notes and tasks, prove it end to end.
@@ -146,7 +146,7 @@ apps/
 packages/
   foundation/           # Domain-free building blocks; import no other workspace package
     core/               # Shared server infrastructure: Supabase, Drizzle, withRLS, migrations, tests
-    ui/                 # Shared React components (Mantine-based)
+    ui/                 # Shared React components on native HTML (empty until lesson M1)
     copy/               # Centralized copy (text strings) shared across all apps
   platform/             # Cross-feature services; import only foundation
     synergy/            # Links between entities (Phase 3): entity index, versions, outbox, relationships
@@ -240,7 +240,7 @@ cp .env.example .env.local
 
 See `.env.example` for all required variables and which phase they are needed in.
 
-`.env.local` lives at the **repo root**, not inside `apps/app`. Scripts that need it (e.g. `db:generate`, `db:migrate`) prefix with `dotenv -e ../../.env.local --`. Never create a separate `.env.local` inside `apps/app`.
+`.env.local` lives at the **repo root**, not inside `apps/app`. The scripts that need it load it with `dotenv`: the root `db:*` scripts, the `ops` scripts, and the App's `dev` and `build`. Never create a separate `.env.local` inside `apps/app`.
 
 ## Deploying
 

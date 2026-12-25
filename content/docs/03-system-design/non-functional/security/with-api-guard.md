@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.with-api-guard
 title: With API Guard
 created: 2026-09-19
-updated: 2026-12-09
+updated: 2026-12-24
 kind: spec
-version: 3.1.0
+version: 3.1.1
 tags:
    - system-design
    - security
@@ -19,7 +19,7 @@ tags:
 1. Centralizes common security concerns at public API layer so these checks aren’t scattered across multiple clients.
 2. Funnels request through auth, feature entitlement checks, API scope validations, and RLS context setup before handing over request to handler.
 
-This note is the short spec. The source of truth for the details is [[04-phases/02-gatekeeper/01-contracts#Guard|Phase 2 contracts]] (guard, error shape and logging), and the code is `packages/foundation/core/src/api/guard.ts`, exported from `@sidekick/core/api`. It shipped in Phase 2 ([[04-phases/02-gatekeeper/02-walkthrough]]).
+This note is the current spec, and the code is `packages/foundation/core/src/api/guard.ts`, exported from `@sidekick/core/api`. The guard shipped in Phase 2 ([[04-phases/02-gatekeeper/02-walkthrough]]). [[04-phases/02-gatekeeper/01-contracts#Guard|Phase 2 contracts]] keep the first design and its reasons, and the exact log fields; the signature has changed since.
 
 ## Signature
 

@@ -5,7 +5,7 @@ title: Tombstone Visibility
 created: 2026-10-31
 updated: 2026-12-24
 kind: spec
-version: 1.4.0
+version: 1.4.1
 tags:
    - system-design
    - synergy
@@ -32,7 +32,7 @@ Synergy's soft-deleted rows (tombstones) stay visible to Synergy's own queries, 
 
 ## Consequences
 
-- Every repository query states whether it wants live rows; integration tests cover a deleted target, a "No longer linked" mention and undo.
+- Every repository query states whether it wants live rows; integration tests cover a deleted target and a "No longer linked" mention, and undo when restore is built (backlog B36).
 - `row-level-security.md` and `soft-delete-support.md` describe one template per [[03-system-design/non-functional/database/delete-models|delete model]] (lesson 3); this decision's model is tombstones visible.
 
 ## No restore in the MVP
