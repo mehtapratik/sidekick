@@ -1,15 +1,15 @@
 import type { RlsTx } from '@sidekick/core/db';
 
 import type {
+   EntityRelationship,
    Relationship,
-   RelationshipListItem,
 } from '../contracts/relationship';
 import type { RelationshipState } from '../contracts/relationship-state';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { listEntitiesByIds, type EntityIndexRow } from '../repository/entities';
 import type {
+   EntityRelationshipRow,
    OutgoingReferenceRow,
-   RelationshipListRow,
    RelationshipRow,
 } from '../repository/relationships';
 import {
@@ -106,12 +106,12 @@ export async function readRelationshipBody(
  * @param target The relationship's target: the related entity for
  * `direction=out`, the listed entity for `direction=in`
  */
-export function toRelationshipListItem(
-   { relationship, relatedEntity, kind }: RelationshipListRow,
+export function toEntityRelationship(
+   { relationship, relatedEntity, kind }: EntityRelationshipRow,
    target: EntityIndexRow,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): RelationshipListItem {
+): EntityRelationship {
    // Decided for the target, which for `direction=in` is not the related entity
    const targetState = decideRelationshipState(
       target,

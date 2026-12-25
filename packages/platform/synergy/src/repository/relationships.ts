@@ -1400,7 +1400,7 @@ export interface RelationshipCursor {
 }
 
 /** Which page of an entity's relationships to read */
-export interface ListRelationshipsOptions {
+export interface GetEntityRelationshipsOptions {
    /** The entity whose relationships to list */
    entityId: string;
    /** `out`: the entity is the source. `in`: the entity is the target. */
@@ -1414,7 +1414,7 @@ export interface ListRelationshipsOptions {
 }
 
 /** A listed relationship with the entity it relates to */
-export interface RelationshipListRow {
+export interface EntityRelationshipRow {
    relationship: TargetedRelationshipRow;
    /** The end that is not the listed entity; its row may be a tombstone */
    relatedEntity: EntityIndexRow;
@@ -1428,10 +1428,10 @@ export interface RelationshipListRow {
  * still comes back: its row is a tombstone, and the handler shows the relationship
  * as `deleted`. RLS limits both tables to the user's own rows.
  */
-export async function listRelationships(
+export async function getEntityRelationships(
    tx: RlsTx,
-   options: ListRelationshipsOptions,
-): Promise<RelationshipListRow[]> {
+   options: GetEntityRelationshipsOptions,
+): Promise<EntityRelationshipRow[]> {
    const { entityId, direction, type, after, limit } = options;
 
    const [ownColumn, relatedColumn] =

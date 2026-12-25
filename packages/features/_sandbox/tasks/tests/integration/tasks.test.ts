@@ -8,7 +8,11 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { taskSchema } from '../../src/contracts';
-import { createTask, deleteTaskHandler, saveTask } from '../../src/server';
+import {
+   createTaskHandler,
+   deleteTaskHandler,
+   saveTaskHandler,
+} from '../../src/server';
 import { signInAs } from '../helpers';
 
 // Proves the tasks routes end to end: the real guard, handlers, Synergy and
@@ -26,8 +30,14 @@ const otherEntitled = randomUUID();
 const notEntitled = randomUUID();
 
 // The same guard options as apps/app's route files
-const POST = withApiGuard(createTask, { feature: FEATURE_KEY, lockUser: true });
-const PUT = withApiGuard(saveTask, { feature: FEATURE_KEY, lockUser: true });
+const POST = withApiGuard(createTaskHandler, {
+   feature: FEATURE_KEY,
+   lockUser: true,
+});
+const PUT = withApiGuard(saveTaskHandler, {
+   feature: FEATURE_KEY,
+   lockUser: true,
+});
 
 const DELETE = withApiGuard(deleteTaskHandler, {
    feature: FEATURE_KEY,

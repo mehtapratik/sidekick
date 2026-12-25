@@ -152,7 +152,7 @@ async function updateTask(
  * 201 with the stored task and writes nothing; any other repeated id answers
  * 409 `id_in_use`.
  */
-export const createTask: ApiHandler = async function createTask({
+export const createTaskHandler: ApiHandler = async function createTask({
    tx,
    req,
    caller,
@@ -194,35 +194,31 @@ export interface TaskRouteParams {
  * for the caller, or 409 `stale_content` when someone saved since the
  * editor's baseline.
  */
-export const saveTask: ApiHandler<TaskRouteParams> = async function saveTask({
-   tx,
-   params,
-   req,
-   caller,
-}) {
-   // An id that isn't a uuid can't name a task: not found, never a 500
-   const { id } = params;
+export const saveTaskHandler: ApiHandler<TaskRouteParams> =
+   async function saveTask({ tx, params, req, caller }) {
+      // An id that isn't a uuid can't name a task: not found, never a 500
+      const { id } = params;
 
-   if (z.uuid().safeParse(id).error) {
-      return createErrorResponse(
-         SYNERGY_ERROR_CODE.NOT_FOUND,
-         HTTP_STATUS.NOT_FOUND,
-      );
-   }
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
 
-   const parsed = await parseRequestBody(req, saveTaskRequestSchema);
-   if (!parsed.ok) {
-      return parsed.response;
-   }
+      const parsed = await parseRequestBody(req, saveTaskRequestSchema);
+      if (!parsed.ok) {
+         return parsed.response;
+      }
 
-   try {
-      const task = await updateTask(tx, caller, id, parsed.data);
+      try {
+         const task = await updateTask(tx, caller, id, parsed.data);
 
-      return Response.json(task, { status: HTTP_STATUS.OK });
-   } catch (error) {
-      return createSynergyErrorResponse(error);
-   }
-};
+         return Response.json(task, { status: HTTP_STATUS.OK });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
 
 /**
  * `DELETE /api/sandbox/tasks/:id`: deletes a task and its entity in Synergy, with

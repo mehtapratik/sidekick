@@ -14,11 +14,11 @@ import {
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { requireLiveEntity } from '../repository/entities';
-import { listRelationships } from '../repository/relationships';
+import { getEntityRelationships } from '../repository/relationships';
 import type { EntityRouteParams } from './entity';
 import { createSynergyErrorResponse } from './error-response';
 import { createPage, decodeCursor, encodeCursor, toFetchLimit } from './paging';
-import { toRelationshipListItem } from './relationship';
+import { toEntityRelationship } from './relationship';
 
 /** How many relationships one page holds */
 const PAGE_SIZE = 20;
@@ -89,7 +89,7 @@ export function createListRelationshipsHandler(
             enabledFeatures,
          );
 
-         const rows = await listRelationships(tx, {
+         const rows = await getEntityRelationships(tx, {
             entityId: id,
             direction,
             type,
@@ -107,7 +107,7 @@ export function createListRelationshipsHandler(
             relationships: page.items.map((row) => {
                // The marks describe the target: the listed entity for backlinks
                const target = direction === 'out' ? row.relatedEntity : entity;
-               return toRelationshipListItem(
+               return toEntityRelationship(
                   row,
                   target,
                   linkableTypes,

@@ -242,7 +242,7 @@ export interface RelatedEntity extends z.infer<typeof relatedEntitySchema> {}
  * `direction=out` and the source for `direction=in`; the marks always describe
  * the target. `mark` and `attention` are left out when there is nothing to show.
  */
-export const relationshipListItemSchema = relationshipSchema.extend({
+export const entityRelationshipSchema = relationshipSchema.extend({
    state: z.enum(RELATIONSHIP_STATES),
    mark: z.enum(RELATIONSHIP_MARKS).optional(),
    attention: z.enum(RELATIONSHIP_ATTENTION_LEVELS).optional(),
@@ -250,8 +250,8 @@ export const relationshipListItemSchema = relationshipSchema.extend({
 });
 
 /** One relationship in a list */
-export interface RelationshipListItem extends z.infer<
-   typeof relationshipListItemSchema
+export interface EntityRelationship extends z.infer<
+   typeof entityRelationshipSchema
 > {}
 
 /**
@@ -259,7 +259,7 @@ export interface RelationshipListItem extends z.infer<
  * `nextCursor` is null on the last page.
  */
 export const relationshipsPageSchema = z.object({
-   relationships: z.array(relationshipListItemSchema),
+   relationships: z.array(entityRelationshipSchema),
    nextCursor: z.string().nullable(),
 });
 
