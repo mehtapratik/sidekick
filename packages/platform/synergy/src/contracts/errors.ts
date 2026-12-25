@@ -30,6 +30,7 @@ export const SYNERGY_ERROR_CODE = Object.freeze({
    RELATIONSHIP_NOT_ANCHORED: 'relationship_not_anchored',
    ANCHOR_REFERENCED: 'anchor_referenced',
    SELF_RELATIONSHIP: 'self_relationship',
+   DELETE_BLOCKED: 'delete_blocked',
 });
 
 /** One of Synergy's error codes */
@@ -71,6 +72,7 @@ export const SYNERGY_ERROR_STATUS: Readonly<
       HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.ANCHOR_REFERENCED]: HTTP_STATUS.CONFLICT,
    [SYNERGY_ERROR_CODE.SELF_RELATIONSHIP]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
+   [SYNERGY_ERROR_CODE.DELETE_BLOCKED]: HTTP_STATUS.CONFLICT,
 };
 
 /**
@@ -109,4 +111,19 @@ export const anchorReferencedBodySchema = z.object({
 /** The body of 409 `anchor_referenced` */
 export interface AnchorReferencedBody extends z.infer<
    typeof anchorReferencedBodySchema
+> {}
+
+/**
+ * The body of 409 `delete_blocked`: live references still point at the entity.
+ * `referencedBy` is how many entities hold one; an entity with several counts
+ * once (D308).
+ */
+export const deleteBlockedBodySchema = z.object({
+   code: z.literal(SYNERGY_ERROR_CODE.DELETE_BLOCKED),
+   referencedBy: z.int().positive(),
+});
+
+/** The body of 409 `delete_blocked` */
+export interface DeleteBlockedBody extends z.infer<
+   typeof deleteBlockedBodySchema
 > {}

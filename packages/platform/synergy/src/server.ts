@@ -42,3 +42,7 @@ export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
 } from './repository/entity-refs';
+export {
+   deleteEntity,
+   type DeleteEntityPayload,
+} from './repository/entity-deletion';

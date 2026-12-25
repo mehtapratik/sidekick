@@ -269,10 +269,14 @@ async function requireLinkableTarget(
 
 /**
  * How many entities hold a live reference to an entity: the entities that
- * superseding it would mark `urgent` (lesson 7). Associations are left out,
- * and an entity with several references to it counts once.
+ * superseding it would mark `urgent` (lesson 7), and that block its delete.
+ * Associations are left out, and an entity with several references to it
+ * counts once.
  */
-async function countReferencers(tx: RlsTx, entityId: string): Promise<number> {
+export async function countReferencers(
+   tx: RlsTx,
+   entityId: string,
+): Promise<number> {
    const { referencers } = requireRow(
       await tx
          .select({ referencers: countDistinct(relationships.fromId) })
@@ -1069,6 +1073,56 @@ export const removeAnchoredAssociations = withUserLock(
             actor: ANCHOR_REMOVED_ACTOR,
          });
       }
+   },
+);
+
+/** What removeOutgoingRelationships needs */
+export interface RemoveOutgoingRelationshipsPayload {
+   /** The deleted entity */
+   entityId: string;
+   /** Who deleted the entity */
+   actor: Actor;
+}
+
+/**
+ * Tombstones every live relationship from a deleted entity in one batch. A
+ * list and its members share the source, so one UPDATE covers them all.
+ * `attached` and `mentioned` stay as they were, because the content did not
+ * change. The entity's status stays too, so this does not finish each removal
+ * with completeRelationshipRemoval: a deleted entity never becomes active again.
+ */
+export const removeOutgoingRelationships = withUserLock(
+   async function removeOutgoingRelationships(
+      tx: RlsTx,
+      payload: RemoveOutgoingRelationshipsPayload,
+   ): Promise<void> {
+      const { entityId, actor } = payload;
+
+      const removed = await tx
+         .update(relationships)
+         .set({
+            ...createTombstone(randomUUID()),
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: 'entity_deleted',
+         })
+         .where(
+            and(
+               eq(relationships.fromId, entityId),
+               isNull(relationships.deletedAt),
+            ),
+         )
+         .returning();
+
+      await recordEvents(
+         tx,
+         removed.map((relationship) => ({
+            subjectId: relationship.id,
+            actor,
+            kind: 'relationship.deleted',
+            payload: toRelationshipEnds(relationship),
+         })),
+      );
    },
 );
 

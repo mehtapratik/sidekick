@@ -17,6 +17,7 @@ import { HTTP_STATUS } from '@sidekick/core/http';
 import { extractRefs, SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
    createSynergyErrorResponse,
+   deleteEntity,
    getEntity,
    identifyActor,
    registerEntity,
@@ -279,6 +280,45 @@ export function createSaveNoteHandler(
       }
    };
 }
+
+/**
+ * `DELETE /api/sandbox/notes/:id`: deletes a note and its entity in Synergy, with
+ * the entity's outgoing links. Answers 200 with no body, and 200 again for a
+ * note that is already deleted (D309). Answers 404 when there's no such note for
+ * the caller, or 409 `delete_blocked` while a live reference points at it.
+ */
+export const deleteNoteHandler: ApiHandler<NoteRouteParams> =
+   async function deleteNote({ tx, params, caller }) {
+      const { id } = params;
+      if (z.uuid().safeParse(id).error) {
+         return createErrorResponse(
+            SYNERGY_ERROR_CODE.NOT_FOUND,
+            HTTP_STATUS.NOT_FOUND,
+         );
+      }
+
+      try {
+         await deleteEntity(tx, {
+            id,
+            provider: FEATURE_KEY,
+            type: ENTITY_TYPE.NOTE,
+            actor: identifyActor(caller),
+         });
+
+         // Only a live row: the trigger refuses to update a tombstone, so a
+         // repeated delete must match nothing
+         await tx
+            .update(sandboxNotes)
+            .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+            .where(
+               and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)),
+            );
+
+         return new Response(null, { status: HTTP_STATUS.OK });
+      } catch (error) {
+         return createSynergyErrorResponse(error);
+      }
+   };
 
 /**
  * The linkable types this package registers with Synergy (D200). The features
