@@ -13,7 +13,7 @@ tags:
    - synergy
    - testing
    - postgresql
-status: planned
+status: completed
 ---
 
 > **Lesson 13 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. Next: [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
@@ -54,3 +54,14 @@ Lesson 12 ([[04-phases/03-synergy/00-lessons/lesson-12-tags/01-walkthrough|walkt
 **Exit check:** steps 2 to 4 green in CI, step 5's numbers recorded, step 6 seen to fail.
 
 **Out of scope:** load testing the API, the story 71 search test (3b).
+
+## As built
+
+An agent-driven lesson (Pratik, 2026-12-26): the coach wrote everything, so there is no walkthrough and no notes page. The code is [sidekick#112](https://github.com/mehtapratik/sidekick/pull/112).
+
+- **Harness (step 1):** `packages/platform/synergy/tests/race.ts`. `holdTransaction` runs a write in `withRLS` and keeps the transaction open until `release()`. `runRace` starts A, waits for A's work, starts B, then waits until B is queued behind the user lock (it reads `pg_locks` from a second connection; no sleeps), lets A commit, and returns both outcomes. If B is never queued because its write takes no lock, the wait ends when B's work ends, so a missing lock shows up as a failed assertion and not a timeout. The races call the repository inside `withRLS` and not the HTTP handlers, because the guard owns its transaction and a test cannot pause it.
+- **Races (steps 2 to 4):** `tests/integration/races.test.ts`. A save on an old copy answers `stale_content` and creates no link, both when B committed first and when A waits on B's lock. A delete against a new reference gives `not_found` when the delete is first and `delete_blocked` when the reference is first; a third test releases both at once and never sees two commits. Two `cites` references that close a loop commit one and answer `cycle` to the other; two `related-to` associations both ways commit both.
+- **Timing (step 5):** `tests/integration/cycle-check-timing.test.ts`, skipped unless `CYCLE_TIMING=1` (`CYCLE_TIMING_MAX` raises the size). It prints a table and asserts nothing. Result: no closure table for the MVP. A tree of 100,000 entities takes 317 ms. A chain 1,000 deep takes 1.2 s and 10,000 deep takes 4.8 s, because the `CYCLE` clause keeps each row's path; 100,000 deep fills the temp disk. 20 stacked diamonds (2^20 paths) take 5 s, because the walk is `UNION ALL`. Table and revisit trigger: [[03-system-design/functional-design/04-synergy/synergy-store-choices#Cycle check: a recursive query under a per-user lock|Synergy store choices]].
+- **Break it (step 6):** with `withUserLock` taken off `deleteEntity`, "the reference first" and "never lets both commit" failed with both writes committed. The lock is back.
+- **Not done:** a race for tags (two tabs add `deep-work`), as the lesson 12 handover said: only if Pratik asks. The tests ran on PostgreSQL 16 on the agent's machine; CI runs 17.
+- **Open for the checkpoint:** a walk that visits each entity once (`UNION` and a visited set) is the first fix if a real graph is ever deep or has many paths between the same two entities.
