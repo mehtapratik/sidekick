@@ -49,3 +49,4 @@ export {
 export { createApplyTagHandler } from './api/apply-tag';
 export { createRemoveTagHandler } from './api/remove-tag';
 export { listTagsHandler } from './api/list-tags';
+export { renameTagHandler } from './api/rename-tag';

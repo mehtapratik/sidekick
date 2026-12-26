@@ -220,3 +220,87 @@ export async function listTagsInUse(
       .orderBy(asc(tags.name))
       .limit(limit);
 }
+
+/** Whether a tag is on at least one entity that is not deleted (D329) */
+async function isTagInUse(tx: RlsTx, tagId: string): Promise<boolean> {
+   const uses = await selectLiveTagUses(tx, tagId).limit(1);
+
+   return uses.length > 0;
+}
+
+/** What renameTag needs to give a tag a new name */
+export interface RenameTagPayload {
+   /** The id of the tag */
+   id: string;
+   /** The new name, already parsed by tagNameSchema */
+   name: string;
+   /** Who is renaming the tag */
+   actor: Actor;
+}
+
+/**
+ * Gives a tag a new name, on every entity that has it. Under the user lock:
+ *
+ * 1. The name it already has changes nothing and records nothing.
+ * 2. A name that another tag in use has is refused: to make them one tag is a
+ *    merge (backlog B38).
+ * 3. A name that only an unused tag has is free. That tag becomes a tombstone.
+ *
+ * Throws SynergyError `not_found`, or `tag_name_in_use`.
+ */
+export const renameTag = withUserLock(async function renameTag(
+   tx: RlsTx,
+   { id, name, actor }: RenameTagPayload,
+): Promise<TagRow> {
+   const [tag] = await tx
+      .select()
+      .from(tags)
+      .where(and(eq(tags.id, id), isNull(tags.deletedAt)));
+   if (!tag) {
+      throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
+   }
+
+   if (tag.name === name) {
+      return tag;
+   }
+
+   const nameHolder = await findLiveTagByName(tx, name);
+   if (nameHolder) {
+      if (await isTagInUse(tx, nameHolder.id)) {
+         throw new SynergyError(SYNERGY_ERROR_CODE.TAG_NAME_IN_USE);
+      }
+
+      // Before the rename: the unique index permits one live tag with a name.
+      await tx
+         .update(tags)
+         .set({
+            deletedAt: sql`now()`,
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: null,
+         })
+         .where(eq(tags.id, nameHolder.id));
+   }
+
+   const renamed = requireRow(
+      await tx
+         .update(tags)
+         .set({
+            name,
+            updatedAt: sql`now()`,
+            ...toActorColumns(actor),
+            reason: null,
+         })
+         .where(eq(tags.id, id))
+         .returning(),
+   );
+
+   await recordEvent(tx, {
+      kind: 'tag.renamed',
+      subjectId: id,
+      actor,
+      payload: {},
+   });
+
+   return renamed;
+});

@@ -19,6 +19,7 @@ import { createChangeEntityStatusHandler } from '../../src/api/change-entity-sta
 import { listTagsHandler } from '../../src/api/list-tags';
 import { createReadEntityHandler } from '../../src/api/read-entity';
 import { createRemoveTagHandler } from '../../src/api/remove-tag';
+import { renameTagHandler } from '../../src/api/rename-tag';
 import { entityReadSchema } from '../../src/contracts/entity';
 import {
    tagSchema,
@@ -72,6 +73,7 @@ const PATCH_STATUS = withApiGuard(
    { lockUser: true },
 );
 const GET_TAGS = withApiGuard(listTagsHandler);
+const PATCH_TAG = withApiGuard(renameTagHandler, { lockUser: true });
 
 // A new owner for each test, so no test sees another one's tags
 let owner: string;
@@ -118,6 +120,16 @@ function getTags(cursor?: string): Promise<Response> {
    return GET_TAGS(new Request(`http://localhost/api/synergy/tags${query}`), {
       params: Promise.resolve({}),
    });
+}
+
+function patchTag(id: string, name: string): Promise<Response> {
+   return PATCH_TAG(
+      new Request(`http://localhost/api/synergy/tags/${id}`, {
+         method: 'PATCH',
+         body: JSON.stringify({ name }),
+      }),
+      { params: Promise.resolve({ id }) },
+   );
 }
 
 async function readTagsPage(cursor?: string): Promise<TagsPage> {
@@ -545,5 +557,120 @@ describe('GET /api/synergy/tags', () => {
 
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ code: 'invalid_cursor' });
+   });
+});
+
+describe('PATCH /api/synergy/tags/:id', () => {
+   async function readTags(entityId: string): Promise<Tag[]> {
+      return entityReadSchema.parse(await (await getEntity(entityId)).json())
+         .tags;
+   }
+
+   async function countRenames(tagId: string): Promise<number> {
+      const rows = await testAdminDb`
+         SELECT id FROM outbox
+         WHERE subject_id = ${tagId} AND kind = 'tag.renamed'
+            AND payload = '{}'::jsonb AND actor_id = ${owner}
+      `;
+      return rows.length;
+   }
+
+   it('shows the new name on every entity, with a new ETag, and does not touch them', async () => {
+      const noteId = await createNote();
+      const taskId = await createTask();
+      const tag = await addTag(noteId, 'ml');
+      await addTag(taskId, 'ml');
+      const before = await storedEntity(noteId);
+      const etag = (await getEntity(noteId)).headers.get('etag') ?? '';
+
+      const response = await patchTag(tag.id, 'Machine-Learning');
+
+      const renamed = { id: tag.id, name: 'machine-learning' };
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual(renamed);
+      expect(await readTags(noteId)).toEqual([renamed]);
+      expect(await readTags(taskId)).toEqual([renamed]);
+      expect((await getEntity(noteId, etag)).status).toBe(200);
+      expect(await storedEntity(noteId)).toEqual(before);
+      expect(await countRenames(tag.id)).toBe(1);
+   });
+
+   it('answers 200 to the name it already has, and writes nothing', async () => {
+      const tag = await addTag(await createNote(), 'ml');
+      await patchTag(tag.id, 'ai');
+
+      const repeat = await patchTag(tag.id, 'ai');
+
+      expect(repeat.status).toBe(200);
+      expect(await repeat.json()).toEqual({ id: tag.id, name: 'ai' });
+      expect(await countRenames(tag.id)).toBe(1);
+   });
+
+   it('refuses a name that another tag in use has, and changes nothing', async () => {
+      const noteId = await createNote();
+      const ml = await addTag(noteId, 'ml');
+      const ai = await addTag(await createTask(), 'ai');
+
+      const response = await patchTag(ml.id, 'ai');
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code: 'tag_name_in_use' });
+      expect(await storedTags()).toEqual([
+         { ...ai, deleted: false },
+         { ...ml, deleted: false },
+      ]);
+      expect(await countRenames(ml.id)).toBe(0);
+   });
+
+   it('takes the name of a tag that is on no live entity, which becomes a tombstone', async () => {
+      const noteId = await createNote();
+      const unused = await addTag(noteId, 'ml');
+      await deleteTag(noteId, unused.id);
+      const tag = await addTag(noteId, 'machine-learning');
+
+      expect((await patchTag(tag.id, 'ml')).status).toBe(200);
+
+      expect(await readTags(noteId)).toEqual([{ id: tag.id, name: 'ml' }]);
+      expect(await storedTags()).toEqual(
+         expect.arrayContaining([
+            { ...unused, deleted: true },
+            { id: tag.id, name: 'ml', deleted: false },
+         ]),
+      );
+      // A repeated remove of the tombstone, and a rename of it
+      expect((await deleteTag(noteId, unused.id)).status).toBe(200);
+      expect((await patchTag(unused.id, 'other')).status).toBe(404);
+   });
+
+   it('takes the name of a tag that is only on a deleted entity', async () => {
+      const deleted = await createNote();
+      await addTag(deleted, 'ml');
+      await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${deleted}`;
+      const tag = await addTag(await createNote(), 'machine-learning');
+
+      expect((await patchTag(tag.id, 'ml')).status).toBe(200);
+   });
+
+   it('refuses a malformed name', async () => {
+      const tag = await addTag(await createNote(), 'ml');
+
+      const response = await patchTag(tag.id, 'deep work');
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+         code: 'validation_failed',
+      });
+   });
+
+   it("answers 404 for another user's tag, a missing one and a malformed id", async () => {
+      signInAs(stranger);
+      const foreign = await addTag(await createNote(stranger), 'foreign');
+      signInAs(owner);
+
+      for (const id of [foreign.id, randomUUID(), 'not-an-id']) {
+         const response = await patchTag(id, 'mine');
+         expect(response.status).toBe(404);
+         expect(await response.json()).toEqual({ code: 'not_found' });
+      }
    });
 });
