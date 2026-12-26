@@ -95,4 +95,6 @@ export {
    type TagNameRequest,
    tagSchema,
    type Tag,
+   tagsPageSchema,
+   type TagsPage,
 } from './tag';

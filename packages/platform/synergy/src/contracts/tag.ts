@@ -37,3 +37,15 @@ export const tagSchema = z.object({
 
 /** A tag as Synergy's API returns it */
 export interface Tag extends z.infer<typeof tagSchema> {}
+
+/**
+ * One page of `GET /api/synergy/tags`: the tags in use, sorted by name.
+ * `nextCursor` is null on the last page.
+ */
+export const tagsPageSchema = z.object({
+   tags: z.array(tagSchema),
+   nextCursor: z.string().nullable(),
+});
+
+/** One page of the tags in use */
+export interface TagsPage extends z.infer<typeof tagsPageSchema> {}

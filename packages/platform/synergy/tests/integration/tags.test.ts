@@ -15,8 +15,17 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { createApplyTagHandler } from '../../src/api/apply-tag';
+import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
+import { listTagsHandler } from '../../src/api/list-tags';
+import { createReadEntityHandler } from '../../src/api/read-entity';
 import { createRemoveTagHandler } from '../../src/api/remove-tag';
-import { tagSchema, type Tag } from '../../src/contracts/tag';
+import { entityReadSchema } from '../../src/contracts/entity';
+import {
+   tagSchema,
+   tagsPageSchema,
+   type Tag,
+   type TagsPage,
+} from '../../src/contracts/tag';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
@@ -57,6 +66,13 @@ const DELETE_TAG = withApiGuard(createRemoveTagHandler(LINKABLE_TYPES), {
    lockUser: true,
 });
 
+const GET_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
+const PATCH_STATUS = withApiGuard(
+   createChangeEntityStatusHandler(LINKABLE_TYPES),
+   { lockUser: true },
+);
+const GET_TAGS = withApiGuard(listTagsHandler);
+
 // A new owner for each test, so no test sees another one's tags
 let owner: string;
 
@@ -85,6 +101,30 @@ async function addTag(entityId: string, name: string): Promise<Tag> {
    expect(response.status).toBe(201);
 
    return tagSchema.parse(await response.json());
+}
+
+function getEntity(id: string, etag?: string): Promise<Response> {
+   return GET_ENTITY(
+      new Request(`http://localhost/api/synergy/entities/${id}`, {
+         headers: etag === undefined ? {} : { 'If-None-Match': etag },
+      }),
+      { params: Promise.resolve({ id }) },
+   );
+}
+
+function getTags(cursor?: string): Promise<Response> {
+   const query =
+      cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`;
+   return GET_TAGS(new Request(`http://localhost/api/synergy/tags${query}`), {
+      params: Promise.resolve({}),
+   });
+}
+
+async function readTagsPage(cursor?: string): Promise<TagsPage> {
+   const response = await getTags(cursor);
+   expect(response.status).toBe(200);
+
+   return tagsPageSchema.parse(await response.json());
 }
 
 async function createEntity(
@@ -384,5 +424,126 @@ describe('the tagged entity', () => {
       await turnTasksOn();
       expect((await postTag(taskId, 'new-tag')).status).toBe(201);
       expect((await deleteTag(taskId, tag.id)).status).toBe(200);
+   });
+});
+
+describe('the tags in GET /api/synergy/entities/:id', () => {
+   it('are sorted by name, and empty for an entity with none', async () => {
+      const noteId = await createNote();
+      expect(await (await getEntity(noteId)).json()).toMatchObject({
+         tags: [],
+      });
+
+      const zebra = await addTag(noteId, 'zebra');
+      const ml = await addTag(noteId, 'ml');
+      const area = await addTag(noteId, 'area:health');
+      const removed = await addTag(noteId, 'dep-work');
+      await deleteTag(noteId, removed.id);
+
+      const entity = entityReadSchema.parse(
+         await (await getEntity(noteId)).json(),
+      );
+      expect(entity.tags).toEqual([area, ml, zebra]);
+   });
+
+   it('give a new ETag when one is added or removed', async () => {
+      const noteId = await createNote();
+      const readETag = async () =>
+         (await getEntity(noteId)).headers.get('etag') ?? '';
+
+      const untagged = await readETag();
+      const tag = await addTag(noteId, 'ml');
+      expect((await getEntity(noteId, untagged)).status).toBe(200);
+
+      const tagged = await readETag();
+      expect((await getEntity(noteId, tagged)).status).toBe(304);
+
+      await deleteTag(noteId, tag.id);
+      expect((await getEntity(noteId, tagged)).status).toBe(200);
+   });
+
+   it('are in the answer to a status change too', async () => {
+      const noteId = await createNote();
+      const tag = await addTag(noteId, 'ml');
+
+      const response = await PATCH_STATUS(
+         new Request(`http://localhost/api/synergy/entities/${noteId}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'deprecated' }),
+         }),
+         { params: Promise.resolve({ id: noteId }) },
+      );
+
+      expect(entityReadSchema.parse(await response.json()).tags).toEqual([tag]);
+   });
+});
+
+describe('GET /api/synergy/tags', () => {
+   it('lists each tag in use once, sorted by name', async () => {
+      const noteId = await createNote();
+      const zebra = await addTag(noteId, 'zebra');
+      const ml = await addTag(noteId, 'ml');
+      await addTag(await createTask(), 'ml');
+
+      expect(await readTagsPage()).toEqual({
+         tags: [ml, zebra],
+         nextCursor: null,
+      });
+   });
+
+   it('leaves out a tag that is on no entity, or only on a deleted one', async () => {
+      const noteId = await createNote();
+      const wrong = await addTag(noteId, 'dep-work');
+      await deleteTag(noteId, wrong.id);
+      await addTag(noteId, 'only-here');
+      const kept = await addTag(await createTask(), 'kept');
+      await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${noteId}`;
+
+      expect((await readTagsPage()).tags).toEqual([kept]);
+   });
+
+   it("leaves out another user's tags", async () => {
+      await addTag(await createNote(), 'mine');
+
+      signInAs(stranger);
+      const { tags } = await readTagsPage();
+
+      expect(tags.map(({ name }) => name)).not.toContain('mine');
+   });
+
+   it('still lists a tag that is only on an entity of a module that is off', async () => {
+      const tag = await addTag(await createTask(), 'area:health');
+      await turnTasksOff();
+
+      expect((await readTagsPage()).tags).toEqual([tag]);
+   });
+
+   it('gives 100 tags a page, and starts the next page after the last one', async () => {
+      const noteId = await createNote();
+      await testAdminDb`
+         WITH added AS (
+            INSERT INTO tags (user_id, name, actor_kind)
+            SELECT ${owner}, 'tag-' || lpad(n::text, 3, '0'), 'system'
+            FROM generate_series(1, 101) AS n
+            RETURNING id
+         )
+         INSERT INTO tag_applications (user_id, entity_id, tag_id, actor_kind)
+         SELECT ${owner}, ${noteId}, id, 'system' FROM added
+      `;
+
+      const first = await readTagsPage();
+      const second = await readTagsPage(first.nextCursor ?? undefined);
+
+      expect(first.tags).toHaveLength(100);
+      expect(first.tags.at(-1)?.name).toBe('tag-100');
+      expect(second.tags.map(({ name }) => name)).toEqual(['tag-101']);
+      expect(second.nextCursor).toBeNull();
+   });
+
+   it('answers 400 for a cursor it did not make', async () => {
+      const response = await getTags('not-a-cursor');
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ code: 'invalid_cursor' });
    });
 });

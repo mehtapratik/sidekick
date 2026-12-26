@@ -1,8 +1,19 @@
-import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
+import {
+   and,
+   asc,
+   eq,
+   exists,
+   getTableColumns,
+   gt,
+   isNull,
+   sql,
+   type InferSelectModel,
+} from 'drizzle-orm';
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
+import { entityIndex } from '../db/schema/entity-index';
 import { tagApplications } from '../db/schema/tag-applications';
 import { tags } from '../db/schema/tags';
 import { currentUserId, toActorColumns, type Actor } from './actor';
@@ -144,3 +155,68 @@ export const removeTag = withUserLock(async function removeTag(
       });
    }
 });
+
+/** Reads the tags on an entity, sorted by name */
+export async function listEntityTags(
+   tx: RlsTx,
+   entityId: string,
+): Promise<TagRow[]> {
+   return tx
+      .select(getTableColumns(tags))
+      .from(tagApplications)
+      .innerJoin(tags, eq(tags.id, tagApplications.tagId))
+      .where(
+         and(
+            eq(tagApplications.entityId, entityId),
+            isNull(tagApplications.deletedAt),
+            isNull(tags.deletedAt),
+         ),
+      )
+      .orderBy(asc(tags.name));
+}
+
+/**
+ * Selects the live uses of a tag: its applications on entities that are not
+ * deleted. A tag with at least one is in use (D329). `tagId` is a tag's id, or
+ * the `tags.id` column when an outer query asks for each of its tags.
+ */
+function selectLiveTagUses(tx: RlsTx, tagId: string | typeof tags.id) {
+   return tx
+      .select({ id: tagApplications.id })
+      .from(tagApplications)
+      .innerJoin(entityIndex, eq(entityIndex.id, tagApplications.entityId))
+      .where(
+         and(
+            eq(tagApplications.tagId, tagId),
+            isNull(tagApplications.deletedAt),
+            isNull(entityIndex.deletedAt),
+         ),
+      );
+}
+
+/** Which page of the tags in use to read */
+export interface ListTagsInUseOptions {
+   /** Only tags whose name sorts after this one; leave it out for the first page */
+   after?: string;
+   /** At most this many rows */
+   limit: number;
+}
+
+/** One page of the user's tags in use, sorted by name */
+export async function listTagsInUse(
+   tx: RlsTx,
+   { after, limit }: ListTagsInUseOptions,
+): Promise<TagRow[]> {
+   return tx
+      .select()
+      .from(tags)
+      .where(
+         and(
+            isNull(tags.deletedAt),
+            after === undefined ? undefined : gt(tags.name, after),
+            exists(selectLiveTagUses(tx, tags.id)),
+         ),
+      )
+      .orderBy(asc(tags.name))
+      .limit(limit);
+}
