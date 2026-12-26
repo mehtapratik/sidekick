@@ -9,6 +9,7 @@ import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { requireLiveEntity, type EntityIndexRow } from '../repository/entities';
 import { listOutgoingReferences } from '../repository/relationships';
+import { listEntityTags } from '../repository/tags';
 import {
    createEntityETag,
    createEntityHeaders,
@@ -18,6 +19,7 @@ import {
 import { createSynergyErrorResponse } from './error-response';
 import { toRollUpItem } from './relationship';
 import { decideRollUp } from './relationship-staleness';
+import { toTag } from './tag';
 
 /**
  * Whether an `If-None-Match` header names this ETag. The header may list
@@ -38,17 +40,18 @@ export function matchesIfNoneMatch(
 }
 
 /**
- * Reads what the API answers for an entity: its index fields and the roll-up
- * of its outgoing references. The read and the status change both answer
- * this, so their ETags agree.
+ * Reads what the API answers for an entity: its index fields, the roll-up of
+ * its outgoing references and its tags. The read and the status change both
+ * answer this, so their ETags agree.
  */
-export async function readEntityWithRollUp(
+export async function readEntityWithDetails(
    tx: RlsTx,
    row: EntityIndexRow,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<EntityRead> {
    const references = await listOutgoingReferences(tx, row.id);
+   const tags = await listEntityTags(tx, row.id);
 
    return {
       ...toEntity(row),
@@ -57,17 +60,18 @@ export async function readEntityWithRollUp(
             toRollUpItem(reference, linkableTypes, enabledFeatures),
          ),
       ),
+      tags: tags.map(toTag),
    };
 }
 
 /**
- * `GET /api/synergy/entities/:id`: an entity's index fields and the roll-up
- * of its outgoing references, with its ETag (createEntityETag), or 304 with
- * no body when the caller's `If-None-Match` already names it (D210). The
- * ETag hashes the whole body, so a change that moves only the roll-up gives a
- * new one (D271). Another user's id, a deleted entity and an id that never
- * existed all answer 404 (D209); an entity of a module the caller lacks
- * answers 403 `locked` (D324).
+ * `GET /api/synergy/entities/:id`: an entity's index fields, the roll-up of
+ * its outgoing references and its tags, with its ETag (createEntityETag), or
+ * 304 with no body when the caller's `If-None-Match` already names it (D210).
+ * The ETag hashes the whole body, so a change that moves only the roll-up or a
+ * tag's name gives a new one (D271). Another user's id, a deleted entity and an
+ * id that never existed all answer 404 (D209); an entity of a module the caller
+ * lacks answers 403 `locked` (D324).
  */
 export function createReadEntityHandler(
    linkableTypes: LinkableTypes,
@@ -89,7 +93,7 @@ export function createReadEntityHandler(
             linkableTypes,
             enabledFeatures,
          );
-         const entity = await readEntityWithRollUp(
+         const entity = await readEntityWithDetails(
             tx,
             row,
             linkableTypes,

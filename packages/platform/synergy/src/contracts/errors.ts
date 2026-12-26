@@ -32,6 +32,7 @@ export const SYNERGY_ERROR_CODE = Object.freeze({
    SELF_RELATIONSHIP: 'self_relationship',
    DELETE_BLOCKED: 'delete_blocked',
    SAVE_CONFLICT: 'save_conflict',
+   TAG_NAME_IN_USE: 'tag_name_in_use',
 });
 
 /** One of Synergy's error codes */
@@ -75,6 +76,7 @@ export const SYNERGY_ERROR_STATUS: Readonly<
    [SYNERGY_ERROR_CODE.SELF_RELATIONSHIP]: HTTP_STATUS.UNPROCESSABLE_CONTENT,
    [SYNERGY_ERROR_CODE.DELETE_BLOCKED]: HTTP_STATUS.CONFLICT,
    [SYNERGY_ERROR_CODE.SAVE_CONFLICT]: HTTP_STATUS.CONFLICT,
+   [SYNERGY_ERROR_CODE.TAG_NAME_IN_USE]: HTTP_STATUS.CONFLICT,
 };
 
 /**

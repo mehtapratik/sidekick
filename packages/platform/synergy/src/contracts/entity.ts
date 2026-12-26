@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { relationshipRollUpSchema } from './relationship-marks';
+import { tagSchema } from './tag';
 
 /**
  * The statuses a user can set by hand. Superseded is set only when another
@@ -55,12 +56,13 @@ export const entitySchema = z.object({
 export interface Entity extends z.infer<typeof entitySchema> {}
 
 /**
- * An entity as `GET /api/synergy/entities/:id` returns it: its index fields
- * and the roll-up of its outgoing references. A status change answers the
- * same; a provider's create answers `Entity`.
+ * An entity as `GET /api/synergy/entities/:id` returns it: its index fields,
+ * the roll-up of its outgoing references and its tags, sorted by name. A
+ * status change answers the same; a provider's create answers `Entity`.
  */
 export const entityReadSchema = entitySchema.extend({
    rollUp: relationshipRollUpSchema,
+   tags: z.array(tagSchema),
 });
 
 /** An entity as `GET /api/synergy/entities/:id` returns it */

@@ -18,12 +18,12 @@ import {
    type EntityRouteParams,
 } from './entity';
 import { createSynergyErrorResponse } from './error-response';
-import { readEntityWithRollUp } from './read-entity';
+import { readEntityWithDetails } from './read-entity';
 
 /**
  * `PATCH /api/synergy/entities/:id/status` with `{ "status": "deprecated" }`
  * or `"active"`: answers the entity after the change, as
- * `GET /api/synergy/entities/:id` would (roll-up included), with the same new
+ * `GET /api/synergy/entities/:id` would (roll-up and tags included), with the same new
  * ETag. Another user's id, a deleted entity and an id that never existed all
  * answer 404 (D209); an entity of a module the caller lacks answers 403
  * `locked` (D324).
@@ -60,7 +60,7 @@ export function createChangeEntityStatusHandler(
             status: parsed.data.status,
             actor: identifyActor(caller),
          });
-         const entity = await readEntityWithRollUp(
+         const entity = await readEntityWithDetails(
             tx,
             row,
             linkableTypes,
