@@ -27,7 +27,16 @@ A list row has no `to`; each member has `parent_id`, its own `to`, a position an
 
 **Every Synergy write takes the per-user lock first**, before reading anything: `pg_advisory_xact_lock(hashtextextended(current_setting('app.current_user_id'), 0))` inside the write's transaction, keyed on the user `withRLS` set. That includes the save call, link create, delete, restore, undo, relink, "point to the new entry" and changing a link's type from association to reference, so the delete block and the cycle check can never race each other, and one lock order rules out deadlocks. For one user the contention is negligible.
 
-Creating a reference runs one recursive query over the links of its own graph from the new target, looking for the source: `superseded-by` links for a `superseded-by`, every other reference for any other type ([[D295]]), so a loop that mixes the two is allowed. There is no depth cap, because a cap would let longer loops through. The query uses Postgres's `CYCLE` clause, so it still ends if a loop ever slipped in. The link picker runs the same query in reverse to grey out targets that would close a loop. A closure table only if a test on a large synthetic graph (a Phase 3 task) shows the query is too slow.
+Creating a reference runs one recursive query over the links of its own graph from the new target, looking for the source: `superseded-by` links for a `superseded-by`, every other reference for any other type ([[D295]]), so a loop that mixes the two is allowed. There is no depth cap, because a cap would let longer loops through. The query uses Postgres's `CYCLE` clause, so it still ends if a loop ever slipped in. The link picker runs the same query in reverse to grey out targets that would close a loop. A closure table only if a test on a large synthetic graph shows the query is too slow. Lesson 13 measured it (2026-12-26, `tests/integration/cycle-check-timing.test.ts`, run with `CYCLE_TIMING=1`; PostgreSQL 16 on a small cloud VM, one user, new link from an unrelated entity, median of three, the walk reaches everything the target reaches):
+
+| Graph | Reached | Check |
+| ----- | ------- | ----- |
+| Tree, 10 children each, 1,000 / 10,000 / 100,000 entities | all | 100 ms / 27 ms / 317 ms |
+| Chain 1,000 / 10,000 entities deep | all | 1.2 s / 4.8 s |
+| Chain 100,000 deep | all | failed: the temp disk filled up |
+| 8 / 12 / 16 / 20 layers of 2 entities, each linked to both of the next layer | 2^layers paths | 2 ms / 15 ms / 266 ms / 5.0 s |
+
+**Verdict: no closure table for the MVP.** A real graph is wide and shallow (tens of levels), and that costs milliseconds. Two shapes are slow, and both are far from real use: a chain thousands deep (the `CYCLE` clause keeps each row's path, so the cost grows with the square of the depth) and a graph with many paths between the same two entities (the walk is `UNION ALL`, so it follows every path, not every entity). **Revisit** if a real user has a reference chain deeper than about 100 or a graph with 15 or more stacked diamonds. The first fix to try is a walk that visits each entity once, before any closure table.
 
 ## Search: one central index until body search
 

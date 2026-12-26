@@ -20,7 +20,11 @@ status: planned
 
 **Learning payoff:** reading thirteen lessons as one system (the save path from a provider route to an outbox row); planning from what was built rather than from the design; deciding what to carry forward versus fix now.
 
-**Coach reads first:** [[04-phases/03-synergy/00-plan|the Phase 3 plan]] (exit criteria, decisions, the 3b candidate list), the thirteen walkthroughs in each lesson's folder under `04-phases/03-synergy/00-lessons/`, the Synergy overview at its current version, and every change it went through in 3a.
+## Handover from lesson 13
+
+Lesson 13 ([[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief#As built|brief, "As built"]], [sidekick#112](https://github.com/mehtapratik/sidekick/pull/112)) was agent-driven, so it has no walkthrough. The races for the lock-first rule and the stale-write check are green, the lock was seen to matter, and the cycle check needs no closure table for the MVP (numbers in [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]]). **Pratik pauses after lesson 13 to review everything built so far,** before M1, I1 and I2, the site lessons and 3b: this checkpoint is that review's home. Open: the walk that visits each entity once, and a tags race if Pratik asks.
+
+**Coach reads first:** [[04-phases/03-synergy/00-plan|the Phase 3 plan]] (exit criteria, decisions, the 3b candidate list), the walkthroughs of lessons 0 to 12 and lesson 13's "As built" in each lesson's folder under `04-phases/03-synergy/00-lessons/`, the Synergy overview at its current version, and every change it went through in 3a.
 
 ## Steps
 
