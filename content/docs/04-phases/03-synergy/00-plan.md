@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3-graph-store-metadata-service
 title: Synergy
 created: 2026-09-19
-updated: 2026-12-25
+updated: 2026-12-26
 kind: plan
-version: 2.16.0
+version: 2.17.0
 tags:
    - plan
    - living-plan
@@ -51,7 +51,7 @@ Lessons run one at a time, in this order, each in its own thread, on Pratik's Ma
 | 9      | [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief\|Save call]]                                  | current sets vs. diffs, self-healing writes, Tiptap JSON                                         | ✅     |
 | 10     | [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief\|Save call]]                                  | links into a passage, passage protection                                                          | ✅     |
 | 11     | [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief\|Delete]] | a delete block, RLS on a changed row, one entitlement rule for every route, errors that name each problem | ✅     |
-| 12     | [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief\|Tags]] | a many-to-many table, `key:value` checks, partial unique indexes |        |
+| 12     | [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief\|Tags]] | a many-to-many table, `key:value` checks, partial unique indexes | ✅     |
 | 13     | [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief\|Race tests]]                                   | two-connection tests, measuring before optimising                                                |        |
 | ✦      | [[04-phases/03-synergy/01-checkpoint-3a/00-brief\|Checkpoint 3a]]                                               | proving a part on `main`, planning from what was built                                           |        |
 
@@ -138,7 +138,7 @@ Candidates from the planning handover, to be merged, split or reordered at the c
 - **Sneak Peek Link:** the `/react` component with the inline and minimal display types only ([[D326]]), plain `link` and `words` props, `translateRefs`, the App's client wrapper for the editor, and words from the providers' catalogs and the `synergy` catalog through message references (D250, D251), tested in Vitest browser mode with Testing Library and MSW.
 - **Left out** ([[D326]], 2026-12-24): a dot on a mention of a list when a member needs attention, the relink offer in a target's text ([[D98]]), the render cache, and one list of links by type across the graph ([[D166]]). They are backlog B39.
 - **Backlinks:** live links only.
-- **Search:** `simple` full-text plus `pg_trgm` on display names, `btree_gin` indexes leading with `user_id`, `GET /api/synergy/search`, and the test pinning spec story 71 (trigram `word_similarity`).
+- **Search:** `simple` full-text plus `pg_trgm` on display names, `btree_gin` indexes leading with `user_id`, `GET /api/synergy/search`, and the test pinning spec story 71 (trigram `word_similarity`). A tag filter reads `tag_applications` by `tag_id`, which has its own partial index (lesson 12); it must ask for live applications on live entities, as `GET /api/synergy/tags` does.
 - **Playground and the RLS uuid fix:** a playground page in `apps/app` behind the sandbox entitlements, built on the public API; Sidekick migrations 0002 and 0007 compare uuids directly instead of casting to text.
 - **A test that no API response carries label text** (keys, never copy), once the resolved link exists.
 
@@ -181,6 +181,7 @@ Every item from the system-design session, and where it is built.
 | Supersede: `superseded-by` from old to each replacement, any number of successors                                                                                                                                                                                                                                                                                                                                 | lesson 8                                           |
 | Anchors: the passage's quote and removed version on the relationship, no `from_anchor`; the save call's current sets built with `extractRefs`; `entity_mentions` (dropped in lesson 11, [[D314]]); mock note bodies in minimal Tiptap JSON ([[03-system-design/functional-design/04-synergy/anchors-in-content\|decision]])                                                                                                   | lessons 9, 10                                      |
 | Delete with its block ([[D308]]), a save that names the links it can't create ([[D320]]), a locked module never answers ([[D324]]), `untyped` as an association ([[D325]]), no `entity_mentions` table ([[D314]]). Restore is not in the MVP ([[D323]]) | lesson 11 |
+| Tags: `tags` and `tag_applications`, add by name in one call, only tags in use listed, a rename for every entity ([[D328]], [[D329]]), the name format as zod and a CHECK ([[D330]]) | lesson 12 |
 | Race tests with two connections; the cycle check on a large synthetic graph                                                                                                                                                                                                                                                                                                                                       | lesson 13                                          |
 | Keys, never copy: Synergy stores and returns keys only                                                                                                                                                                                                                                                                                                                                                            | every lesson; the response test in 3b              |
 | Testing: integration tests through the guarded API ([[03-system-design/non-functional/testing/testing-layers\|testing layers]])                                                                                                                                                                                                                                                                                   | every lesson                                       |

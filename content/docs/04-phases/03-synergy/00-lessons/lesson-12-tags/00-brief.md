@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-12-tags
 title: "Synergy Lesson 12: Tags"
 created: 2026-11-01
-updated: 2026-12-25
+updated: 2026-12-26
 kind: plan
-version: 3.1.0
+version: 3.2.0
 tags:
    - plan
    - phase-3
@@ -13,7 +13,7 @@ tags:
    - synergy
    - api
    - database
-status: planned
+status: completed
 ---
 
 > **Lesson 12 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]]. Next: [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
@@ -120,6 +120,8 @@ All commands run from the repo root, `~/Projects/sidekick`. **Integration counts
 
 **Out of scope:** everything in B38 (the description included), search by tag and any screen (3b), suggestions of the keys that Sidekick ships, AI tag suggestions (Phase 6), and a limit on the number of tags on one entity.
 
+**Handover:** the lesson shipped as [sidekick#110](https://github.com/mehtapratik/sidekick/pull/110); [[04-phases/03-synergy/00-lessons/lesson-12-tags/01-walkthrough|the walkthrough]] and [[04-phases/03-synergy/00-lessons/lesson-12-tags/02-notes|the notes]] hold the final code and the questions. [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|Lesson 13's brief]] has the handover for the next lesson. The walkthrough lists where the build differs from this brief.
+
 ## For the close-out
 
-Besides the walkthrough, the notes and the handover to lesson 13: both tables in [[03-system-design/non-functional/database/delete-models|Delete models]]; the words "from lesson 12" in the overview and in [[03-system-design/non-functional/api/idempotent-api|Idempotent API]]; the README's status and "Where things stand" in the [[08-ai-coding-harness/agent-guide|agent guide]]. Tell B36 that a restored entity brings back only the tags that are still live: a rename may have made an unused one a tombstone. Tell the 3b search lesson that a tag filter reads `tag_applications` by `tag_id`.
+Done on 2026-12-26. The pages that this lesson changed are corrected: the overview's API table, the delete models table, the tables drawing (a tag has no description in the MVP), the plan, the agent guide and the README. Tell-forward notes went to B36 (restore) and to the plan's 3b search candidate. Two backlog items came out of the build: B40 (show a tag as the user typed it) and B41 (a lint rule for a package's own entry point).

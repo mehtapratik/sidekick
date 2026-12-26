@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-25
+updated: 2026-12-26
 kind: plan
-version: 1.17.2
+version: 1.18.0
 status: deferred
 tags:
    - plan
@@ -331,6 +331,8 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **What is already there:** a tombstone keeps its content, its links keep the deletion batch and the reason `entity_deleted`, and the update trigger allows a strict restore ([[D263]]), so neither level needs a data migration. The full design is done: [[D306]], [[D307]], [[D312]], [[D313]], [[D315]] to [[D318]], and the lesson plan in git history (`git show 8a8238e:content/docs/04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief.md`). `untyped` links are associations since then ([[D325]]), so read `untyped` as an association there. [[D315]] needs a `deletion_batch_id` column on `entity_index`, which lesson 11 did not add: an entity's delete took exactly the links with its id in `from_id` and the reason `entity_deleted`, so the migration that adds the column can fill it from them.
 
+**Tags** (lesson 12): a restored entity brings back only the tags that are still live. `deleteEntity` leaves the entity's tag applications live, and a tag that is only on deleted entities counts as unused ([[D329]]), so a later rename onto its name makes it a tombstone while the application stays live. The restore must check that the tag is still live before it shows the tag on the entity.
+
 **Why deferred:** One user rarely needs it, and the full restore was the larger part of lesson 11 (Pratik, 2026-12-24, [[D323]]).
 
 **When to implement:** The first level when Pratik first misses a deleted entry. The second only when recovered text without its links proves too little.
@@ -362,3 +364,19 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Also considered: a mark that finds its link by the two entities, not by the link's id** (Pratik, 2026-12-24), so that a new link between the same pair repairs old marks by itself. The first proposal was the key (`from_id`, `to_id`, `type`, `to_version`, `to_revision`). That key does not work: it is not unique (one note can link twice to one task with the same type), and three of its parts change on a live link (a retype, and "Still holds", which moves both counters), so each change would break the marks. What can work: the mark keeps the id and also stores the other entity's id. When the id is dead, the reader looks for a live link between the two entities. This is the better design if mentions of incoming links come back, because it needs neither a relink button nor a tombstone made live.
 
 **When to implement:** Links by type when a violations page is wanted. The render cache with the first card. The others when Pratik misses them.
+
+### B40 — Show a tag as the user typed it
+
+**What:** Keep the spelling of a tag's first use (`ML`, `Area:Health`) and compare names without case, so `ML`, `Ml` and `ml` are one tag (Pratik, 2026-12-26). It needs a CHECK on `lower(name)` in place of the lowercase rule, a unique index on `(user_id, lower(name))`, and a sort and cursor on `lower(name)`. Each is a new constraint or index; no existing row changes, because every name is lowercase today ([[D330]]).
+
+**Why deferred:** Today a name is made lowercase on input, so the three spellings are already one tag. What is missing is only the display. One tag is shared by every entity, so the spelling shown is the first one the user typed: a later `ml` on another note shows `ML`. That is a decision for a user who has the problem (Pratik, 2026-12-26, [[D321]]).
+
+**When to implement:** When Pratik wants capitals in a tag, for example an acronym.
+
+### B41 — A lint rule for a package's own entry point
+
+**What:** `sidekick/no-barrel-imports` ([[D275]]) checks only imports of files named `index`. An import of a package's own entry point from inside the package, such as `import { LinkableTypes } from '../server'` in `api/remove-tag.ts`, passes lint, and it makes a circular import because `server.ts` imports that file. Lesson 12 made it by hand and the coach found it in review. The rule should also refuse a relative import of the package's `server` file from inside the package.
+
+**Why deferred:** Three cases in seven lessons (6, 11 and 12), each caught in review. The rule lives in `packages/eslint-plugin-sidekick`.
+
+**When to implement:** With the next change to that plugin, or when a fourth case appears.

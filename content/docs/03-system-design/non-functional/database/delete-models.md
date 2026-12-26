@@ -52,6 +52,8 @@ A soft-deleted row under either soft model is never hard-deleted by the app. Era
 | `idempotency_keys` | Synergy | Hard delete | [[03-system-design/non-functional/database/non-syncable-tables\|Non-syncable]]: no device reads it, and a pruning job (with the first one) deletes old keys ([[03-system-design/non-functional/api/idempotent-api\|Idempotent API]]). |
 | `relationship_types` | Synergy | Hard delete | The vocabulary every link's type points at, the same for every user. Rows come from migrations, `app_runtime` may only read them, and a type is deprecated by its status, never deleted (Synergy lesson 6). |
 | `relationships` | Synergy | Tombstones visible | A mention must be able to say that its link is gone and why, and a later restore (backlog B36, not in the MVP) finds the links one delete removed ([[D66]], Synergy lesson 6). |
+| `tags` | Synergy | Tombstones visible | A rename can make an unused tag a tombstone, and a later restore (backlog B36, not in the MVP) must tell a tag that was renamed away from one that is live (Synergy lesson 12). |
+| `tag_applications` | Synergy | Tombstones visible | Removing a tag writes a tombstone and adding it again a new row; restore (B36) reads the tombstones to bring the tags back that are still live (Synergy lesson 12). |
 | `sandbox_notes` | `@sidekick/sandbox-notes` | Tombstones hidden | A mock provider's notes; nothing reads or restores a deleted one, and its entity in `entity_index` keeps the tombstone links need. |
 | `sandbox_tasks` | `@sidekick/sandbox-tasks` | Tombstones hidden | A mock provider's tasks, for the same reason. |
 
