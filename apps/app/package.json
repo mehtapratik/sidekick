@@ -11,10 +11,10 @@
       "typecheck": "tsc --noEmit"
    },
    "dependencies": {
-      "@mantine/core": "^9.9.1",
-      "@mantine/form": "^9.9.1",
-      "@mantine/hooks": "^9.9.1",
-      "@mantine/notifications": "^9.9.1",
+      "@mantine/core": "^9.9.2",
+      "@mantine/form": "^9.9.2",
+      "@mantine/hooks": "^9.9.2",
+      "@mantine/notifications": "^9.9.2",
       "@sidekick/copy": "workspace:*",
       "@sidekick/core": "workspace:*",
       "@sidekick/features-registry": "workspace:*",
