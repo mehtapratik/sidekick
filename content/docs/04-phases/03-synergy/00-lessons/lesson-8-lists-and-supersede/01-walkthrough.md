@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-8
 title: "Synergy Lesson 8 Walkthrough: Lists and Supersede"
 created: 2026-12-19
-updated: 2026-12-24
+updated: 2026-12-30
 kind: guidance
-version: 1.0.1
+version: 1.0.2
 tags:
    - build
    - walkthrough
@@ -31,6 +31,8 @@ It shipped as [sidekick#90](https://github.com/mehtapratik/sidekick/pull/90), on
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
 
 > **Post note (2026-12-24):** [sidekick#105](https://github.com/mehtapratik/sidekick/pull/105) took the list and member contracts out of `@sidekick/synergy/contracts`, because the MVP makes solo relationships only ([[D326]]). `contracts/index.ts` no longer exports `createListRelationshipRequestSchema`, `createMemberRelationshipRequestSchema`, `createRelationshipRequestSchema`, `CreateRelationshipRequest`, `relationshipWithMembersSchema` or `RelationshipWithMembers`. Synergy imports them from `./relationship`, and the API still accepts lists. The export block in this page shows the file as this lesson merged it.
+
+> **Post note (2026-12-30):** [sidekick#115](https://github.com/mehtapratik/sidekick/pull/115) made `Relationship` a union on `role` ([[D331]]), which closed backlog item B29. The row types are now in `repository/relationship-row.ts`, where `toRelationshipRow` and `requireRelationshipRole` replace `hasTarget`, `requireTarget` and `requireMember`. `createRelationshipList` and `getLiveRelationshipDetail` answer the list's own fields with its `members`, not `{ list, members }` or `{ relationship, members }`. The table and the JSON of the API are the same. The code in this page shows the lesson as it was merged.
 
 ## How to read this page
 

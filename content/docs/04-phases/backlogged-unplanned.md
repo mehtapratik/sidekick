@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-26
+updated: 2026-12-30
 kind: plan
-version: 1.18.0
+version: 1.19.0
 status: deferred
 tags:
    - plan
@@ -260,14 +260,6 @@ These items are known, intentional gaps — deferred, not forgotten.
 **Why deferred:** Storing it needs a column or a lookup in the outbox, and the rule in D206 is simple and predictable (Synergy lesson 8, 2026-12-19).
 
 **When to implement:** When a user reports a deprecated entity coming back as active, or when a status history is added.
-
-### B29 — `Relationship` as a discriminated union on `role`
-
-**What:** `Relationship` has optional `toId`, `toVersion`, `toRevision`, `parentId` and `position`, and `RelationshipWithMembers` an optional `members`. A client that checks `role` must still check each field. A union on `role` (a list has no target and has `members` on a read; a solo has a target; a member has a target, `parentId` and `position`) lets TypeScript narrow by role.
-
-**Why deferred:** A partial fix would add a third pattern beside the optional fields; the whole contract should change at once (Synergy lesson 8, 2026-12-17).
-
-**When to implement:** At Checkpoint 3a, before any 3b screen reads relationships.
 
 ### B30 — A read that lists the referencers of an entity
 

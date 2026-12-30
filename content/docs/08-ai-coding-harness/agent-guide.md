@@ -3,9 +3,9 @@ publish: true
 id: harness.agent-guide
 title: Agent Guide
 created: 2026-09-19
-updated: 2026-12-25
+updated: 2026-12-30
 kind: guidance
-version: 1.21.1
+version: 1.22.0
 tags:
    - ai-coding
    - agent
@@ -77,7 +77,7 @@ pnpm ops:entitlements:grant --email <email> --all [--apply]
 - **Decide in a pure function, act in a thin shell** (D276); a generic helper only on the third case. **One noun, "relationship"** (D277). **Read every `jsonb` column through one mapper that parses with the contracts schema** (D278). **Never cache authorization across requests** (D279). **Never regenerate or squash migration history** (D280). **A write that adds or changes a relationship needs both ends unlocked; a removal does not** (D281). All in [[08-ai-coding-harness/architecture-invariants|Architecture Invariants]] and the pages they name.
 - **A malformed path id answers 404 `not_found`**, the same as a missing or foreign id, in every handler ([[03-system-design/functional-design/04-synergy/00-overview|D282]]). The handler checks the id with `z.uuid()` before it queries.
 - **Status codes** ([[03-system-design/functional-design/04-synergy/00-overview|D287]]): 400 for a request of the wrong shape, 422 for a well-formed request a rule refuses, 409 for a conflict with a row's state. Each 422 refusal gets its own code; `validation_failed` stays a 400 with `issues`.
-- **A database-tied type ends in `Row` or `Rows`**, composites included; a contract type has no suffix ([[08-ai-coding-harness/architecture-invariants|D284]]).
+- **A database-tied type ends in `Row` or `Rows`**, composites included; a contract type has no suffix ([[08-ai-coding-harness/architecture-invariants|D284]]). **Rows with different shapes are a union on the column that names the shape**, in the row type, the contract and the mapper, never one type with optional fields ([[08-ai-coding-harness/architecture-invariants|D331]]).
 - **Every function name is a verb phrase** (D273, [[08-ai-coding-harness/architecture-invariants|Function names]]): `create*` builds a value, `to*` converts, `add*` only when it changes its argument.
 - Syncable entities use client-generated IDs and soft deletes; APIs are idempotent ([[03-system-design/non-functional/api/idempotent-api|D272]]: a create repeats safely by client id or `Idempotency-Key`, an update is a `PATCH` of the end state, a repeated delete is 200, every mutation's test runs twice).
 - User-visible copy belongs in `packages/foundation/copy` until lesson I1, then in each package's catalog ([[03-system-design/non-functional/content/internationalization|Internationalization]]). `@sidekick/ui` holds no words: labels are props.

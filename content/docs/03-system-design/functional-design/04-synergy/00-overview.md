@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-25
+updated: 2026-12-30
 kind: spec
-version: 1.24.0
+version: 1.25.0
 tags:
    - system-design
    - synergy
@@ -291,6 +291,12 @@ Entity content (create, save, delete) goes through each provider's own routes, w
 | `PATCH /tags/:id`                       | `{ name }`                                                | the tag                                           | `validation_failed`, `tag_name_in_use` (409), `not_found`                        |
 | `GET /relationship-types`                   | none                                                      | vocabulary                                        | none                                                                             |
 
+`role` decides which fields a relationship has in these responses ([[D331]]):
+
+- A `solo` has a target: `toId`, the snapshot (`toVersion` and `toRevision`) and, for a link to words of the target, `anchoredText`.
+- A `member` has the same fields, plus `parentId` (its list) and `position`.
+- A `list` has none of them. `POST /relationships` and `GET /relationships/:id` answer it with its `members`; the `PATCH` routes answer it without them.
+
 `POST /relationships/resolve` is how a client asks for card and preview data: the server never parses content, so only the client knows each mention's display type.
 
 ### "Page updated"
@@ -369,6 +375,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 ## Decision History
 
 - 2026-12-25 · accepted · Tags are added by name and removed by id ([[D328]]), only tags in use are listed ([[D329]]), the format ([[D330]]); `POST /tags`, `/tags/:id/applications` and `invalid_tag` are gone (planning of Synergy lesson 12)
+- 2026-12-30 · accepted · The relationship that the API returns is a union on `role` ([[D331]]); the JSON is the same (review before 3b)
 - 2026-12-25 · accepted · Delete, `save_conflict` and the entitlement check on every named entity built; a write refuses an unknown entity and a read shows it ([[D327]]); corrected: only links get a deletion batch id, not the entity (Synergy lesson 11)
 - 2026-12-24 · accepted · Scope review: no restore in the MVP ([[D323]]), a locked module never answers ([[D324]]), `untyped` is an association ([[D325]], replaces [[D319]]), and what else the MVP leaves out ([[D326]])
 - 2026-12-24 · revised · After the review of the lesson 11 plan: the reasons and their order ([[D306]]), one rule set for restores ([[D281]]), a repeated restore tries again ([[D309]]); `untyped` links don't block a delete ([[D319]]); a save names the links it can't create ([[D320]])
