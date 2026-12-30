@@ -5,7 +5,7 @@ title: Architecture Invariants
 created: 2026-09-19
 updated: 2026-12-30
 kind: guidance
-version: 1.6.0
+version: 1.7.0
 tags:
    - ai-coding
    - architecture
@@ -40,7 +40,7 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## One noun for a stored connection
 
-**D277** `rule` #naming #synergy: In code the stored connection between two entities is a **relationship**, and its vocabulary is a **relationship type** (Pratik, 2026-12-05 and 2026-12-08, Synergy lesson 6). Not `relation` (it clashes with Postgres and with Drizzle's `relations`) and not `link` (it clashes with Tiptap's `Link` mark, `next/link` and `LinkableTypeServer`). Routes, tables, files, types and functions all say `relationship`; user-facing copy may still say "link". Kept: the verb "to link", `LinkableTypeServer` and `LINKABLE_TYPES` (the verb form the overview uses), and the product name "Sneak Peek Link". Words with fixed meanings: `live` means not deleted and allowed (a relationship state), `active` is a status (an entity or type); `get*` returns one row, `list*` returns a page; a related entity is the entity at the other side of a relationship from the one you list. derived-from [[D273]]
+**D277** `rule` #naming #synergy: In code the stored connection between two entities is a **relationship**, and its vocabulary is a **relationship type** (Pratik, 2026-12-05 and 2026-12-08, Synergy lesson 6). Not `relation` (it clashes with Postgres and with Drizzle's `relations`) and not `link` (it clashes with Tiptap's `Link` mark, `next/link` and `LinkableTypeServer`). Routes, tables, files, types and functions all say `relationship`; user-facing copy may still say "link". Kept: the verb "to link", `LinkableTypeServer` and `LINKABLE_TYPES` (the verb form the overview uses), and the product name "Sneak Peek Link". Words with fixed meanings: `availability` is what the caller may see of an entity (`live`, `locked`, `deleted` or `unknown`), and `live` means not deleted and allowed; `state` is kept for the link itself (`no_longer_linked`); `active` is a status (an entity or type); `get*` returns one row, `list*` returns a page; a related entity is the entity at the other side of a relationship from the one you list. derived-from [[D273]]
 
 ## Type names by layer
 
