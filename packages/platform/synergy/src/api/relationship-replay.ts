@@ -2,7 +2,11 @@ import type {
    CreateAnchoredRelationship,
    CreateRelationshipRequest,
 } from '../contracts/relationship';
-import type { RelationshipRow } from '../repository/relationships';
+import type {
+   MemberRelationshipRow,
+   RelationshipRow,
+} from '../repository/relationship-row';
+import type { RelationshipListRows } from '../repository/relationships';
 
 /** The fields of a stored row that decide whether a repeated create replays */
 type StoredRelationship = Pick<
@@ -18,10 +22,12 @@ type StoredRelationship = Pick<
    | 'anchoredText'
 >;
 
-/** A stored list and its live members in position order */
-export interface StoredList {
-   list: StoredRelationship;
-   members: Pick<RelationshipRow, 'id' | 'toId'>[];
+/** The fields of a stored list, and of its live members in position order, that decide the same */
+export interface StoredList extends Pick<
+   RelationshipListRows,
+   'deletedAt' | 'attached' | 'fromId' | 'type' | 'label'
+> {
+   members: Pick<MemberRelationshipRow, 'id' | 'toId'>[];
 }
 
 /** What a repeated solo create asks for, with the type resolved */
@@ -129,15 +135,14 @@ export function matchesListCreate(
    existing: StoredList,
    request: Extract<CreateRelationshipRequest, { role: 'list' }>,
 ): boolean {
-   const { list, members } = existing;
+   const { members } = existing;
 
    return (
-      list.role === 'list' &&
-      list.deletedAt === null &&
-      list.attached &&
-      list.fromId === request.fromId &&
-      list.type === request.type &&
-      list.label === (request.label ?? null) &&
+      existing.deletedAt === null &&
+      existing.attached &&
+      existing.fromId === request.fromId &&
+      existing.type === request.type &&
+      existing.label === (request.label ?? null) &&
       members.length === request.members.length &&
       members.every(
          (member, index) =>

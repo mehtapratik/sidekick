@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
@@ -138,7 +138,8 @@ async function readMemberIds(listId: string) {
    );
    expect(response.status).toBe(200);
    const list = relationshipWithMembersSchema.parse(await response.json());
-   return (list.members ?? []).map((member) => member.id);
+   assert(list.role === 'list');
+   return list.members.map((member) => member.id);
 }
 
 function supersede(fromId: string, toId: string, confirm?: true) {

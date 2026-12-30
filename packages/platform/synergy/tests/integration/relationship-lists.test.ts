@@ -139,7 +139,7 @@ describe('createRelationshipList', () => {
 
       const created = await createList(note, targets, { id });
 
-      expect(created.list).toMatchObject({
+      expect(created).toMatchObject({
          id,
          role: 'list',
          fromId: note,
@@ -174,12 +174,12 @@ describe('createRelationshipList', () => {
       const events = await testAdminDb`
          SELECT subject_id FROM outbox
          WHERE kind = 'relationship.created'
-            AND subject_id IN ${testAdminDb([created.list.id, ...created.members.map((member) => member.id)])}
+            AND subject_id IN ${testAdminDb([created.id, ...created.members.map((member) => member.id)])}
          ORDER BY id
       `;
 
       expect(events.map((event) => event.subject_id)).toEqual([
-         created.list.id,
+         created.id,
          ...created.members.map((member) => member.id),
       ]);
    });
@@ -242,7 +242,7 @@ describe('createRelationshipList', () => {
          createList(note, [note], { type: 'related-to' }),
       ).rejects.toMatchObject(refused);
 
-      const { list } = await createList(note, [await newEntity()], {
+      const list = await createList(note, [await newEntity()], {
          type: 'related-to',
       });
       await expect(addMember(list.id, note)).rejects.toMatchObject(refused);
@@ -295,7 +295,7 @@ describe('addListMember', () => {
       const note = await newEntity();
       const targets = [await newEntity(), await newEntity(), await newEntity()];
       const created = await createList(note, targets);
-      return { note, targets, created, listId: created.list.id };
+      return { note, targets, created, listId: created.id };
    }
 
    it('adds a member last when `after` is left out', async () => {
@@ -422,7 +422,7 @@ describe('updateRelationship on the members of a list', () => {
       const note = await newEntity();
       const targets = [await newEntity(), await newEntity(), await newEntity()];
       const created = await createList(note, targets);
-      return { note, targets, created, listId: created.list.id };
+      return { note, targets, created, listId: created.id };
    }
 
    // Moves one relationship as the owner
@@ -583,7 +583,7 @@ describe('deleting a list and its members', () => {
       const note = await newEntity();
       const targets = [await newEntity(), await newEntity(), await newEntity()];
       const created = await createList(note, targets);
-      return { targets, created, listId: created.list.id };
+      return { targets, created, listId: created.id };
    }
 
    // Deletes one relationship as the owner
@@ -680,8 +680,7 @@ describe('deleting a list and its members', () => {
          getLiveRelationshipDetail(tx, listId),
       );
 
-      expect(detail?.relationship.deletedAt).toBeNull();
-      expect(detail?.members).toEqual([]);
+      expect(detail).toMatchObject({ deletedAt: null, members: [] });
    });
 
    it('takes the members too when a PATCH detaches the list', async () => {

@@ -4,11 +4,10 @@ import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
-import type { RelationshipWithMembers } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { getLiveRelationshipDetail } from '../repository/relationships';
 import {
-   createRelationshipMapper,
+   readRelationshipDetailBody,
    type RelationshipRouteParams,
 } from './relationship';
 
@@ -35,26 +34,21 @@ export function createReadRelationshipHandler(
          );
       }
 
-      const found = await getLiveRelationshipDetail(tx, id);
-      if (!found) {
+      const relationship = await getLiveRelationshipDetail(tx, id);
+      if (!relationship) {
          return createErrorResponse(
             SYNERGY_ERROR_CODE.NOT_FOUND,
             HTTP_STATUS.NOT_FOUND,
          );
       }
 
-      const { relationship, members } = found;
-      const mapRelationship = await createRelationshipMapper(
-         tx,
-         [relationship, ...(members ?? [])],
-         linkableTypes,
-         await readEnabledFeatures(),
+      return Response.json(
+         await readRelationshipDetailBody(
+            tx,
+            relationship,
+            linkableTypes,
+            await readEnabledFeatures(),
+         ),
       );
-      const body: RelationshipWithMembers = {
-         ...mapRelationship(relationship),
-         members: members?.map(mapRelationship),
-      };
-
-      return Response.json(body);
    };
 }

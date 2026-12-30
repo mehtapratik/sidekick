@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RelationshipRow } from './relationship-row';
 import {
    createRelationshipUpdateEvents,
    createRelationshipUpdatePlan,
    isRelationshipUnheld,
 } from './relationship-update-plan';
-import type { RelationshipRow } from './relationships';
 
 // Only the fields the plan reads matter; the rest fill the row's type
 const current = {

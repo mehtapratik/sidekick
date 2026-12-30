@@ -5,7 +5,7 @@ import {
    type SynergyErrorCode,
 } from '../contracts/errors';
 import type { RelationshipKind } from '../contracts/relationship-type';
-import type { RelationshipRow } from './relationships';
+import type { RelationshipRow } from './relationship-row';
 
 /** What decideEntityAnchorRefusal reads of a relationship an anchor names */
 export type EntityAnchoredRelationship = Pick<

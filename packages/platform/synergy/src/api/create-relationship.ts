@@ -3,6 +3,7 @@ import {
    createOrReplay,
    parseRequestBody,
    type ApiHandler,
+   type CreateOrReplayResult,
 } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
@@ -11,7 +12,6 @@ import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import {
    createRelationshipRequestSchema,
    type CreateRelationshipRequest,
-   type RelationshipWithMembers,
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import type { Actor } from '../repository/actor';
@@ -24,13 +24,13 @@ import {
    addListMember,
    createRelationship,
    createRelationshipList,
-   getRelationship,
-   listMembers,
+   getRelationshipDetail,
+   type RelationshipDetailRows,
 } from '../repository/relationships';
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
-import { createRelationshipMapper, readRelationshipBody } from './relationship';
+import { readRelationshipDetailBody } from './relationship';
 import {
    matchesListCreate,
    matchesMemberCreate,
@@ -127,15 +127,22 @@ export function createCreateRelationshipHandler(
             );
          }
 
+         const body = await readRelationshipDetailBody(
+            tx,
+            result.row,
+            linkableTypes,
+            await readEnabledFeatures(),
+         );
+
          if (idempotencyKey) {
             await saveStoredResponse(tx, idempotencyKey, {
                requestHash,
                status: HTTP_STATUS.CREATED,
-               body: result.body,
+               body,
             });
          }
 
-         return Response.json(result.body, { status: HTTP_STATUS.CREATED });
+         return Response.json(body, { status: HTTP_STATUS.CREATED });
       } catch (error) {
          return createSynergyErrorResponse(error);
       }
@@ -151,7 +158,7 @@ interface CreateContext {
 }
 
 /** What a create answers: the relationship (a list with its members), or a conflict */
-type CreateResult = { ok: true; body: RelationshipWithMembers } | { ok: false };
+type CreateResult = CreateOrReplayResult<RelationshipDetailRows>;
 
 /** Creates what the request's `role` names, or replays it when it was already created */
 function createOrReplayByRole(
@@ -168,15 +175,15 @@ function createOrReplayByRole(
    }
 }
 
-async function createSoloOrReplay(
+function createSoloOrReplay(
    { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'solo' }>,
 ): Promise<CreateResult> {
    const { id, fromId, toId, label, confirm } = request;
    const type = request.type ?? DEFAULT_RELATIONSHIP_TYPE;
 
-   const result = await createOrReplay({
-      find: () => getRelationship(tx, id),
+   return createOrReplay<RelationshipDetailRows>({
+      find: () => getRelationshipDetail(tx, id),
       matches: (existing) =>
          matchesSoloCreate(existing, { fromId, toId, type, label }),
       create: async () =>
@@ -193,32 +200,16 @@ async function createSoloOrReplay(
             enabledFeatures: await readEnabledFeatures(),
          }),
    });
-
-   if (!result.ok) {
-      return result;
-   }
-
-   return {
-      ok: true,
-      body: await readRelationshipBody(
-         tx,
-         result.row,
-         linkableTypes,
-         await readEnabledFeatures(),
-      ),
-   };
 }
 
-async function createListOrReplay(
+function createListOrReplay(
    { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'list' }>,
 ): Promise<CreateResult> {
-   const result = await createOrReplay({
-      find: async () => {
-         const list = await getRelationship(tx, request.id);
-         return list && { list, members: await listMembers(tx, request.id) };
-      },
-      matches: (existing) => matchesListCreate(existing, request),
+   return createOrReplay<RelationshipDetailRows>({
+      find: () => getRelationshipDetail(tx, request.id),
+      matches: (existing) =>
+         existing.role === 'list' && matchesListCreate(existing, request),
       create: async () =>
          createRelationshipList(tx, {
             id: request.id,
@@ -231,34 +222,14 @@ async function createListOrReplay(
             enabledFeatures: await readEnabledFeatures(),
          }),
    });
-
-   if (!result.ok) {
-      return result;
-   }
-
-   const { list, members } = result.row;
-   const mapRelationship = await createRelationshipMapper(
-      tx,
-      [list, ...members],
-      linkableTypes,
-      await readEnabledFeatures(),
-   );
-
-   return {
-      ok: true,
-      body: {
-         ...mapRelationship(list),
-         members: members.map(mapRelationship),
-      },
-   };
 }
 
-async function createMemberOrReplay(
+function createMemberOrReplay(
    { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'member' }>,
 ): Promise<CreateResult> {
-   const result = await createOrReplay({
-      find: () => getRelationship(tx, request.id),
+   return createOrReplay<RelationshipDetailRows>({
+      find: () => getRelationshipDetail(tx, request.id),
       matches: (existing) => matchesMemberCreate(existing, request),
       create: async () =>
          addListMember(tx, {
@@ -271,18 +242,4 @@ async function createMemberOrReplay(
             enabledFeatures: await readEnabledFeatures(),
          }),
    });
-
-   if (!result.ok) {
-      return result;
-   }
-
-   return {
-      ok: true,
-      body: await readRelationshipBody(
-         tx,
-         result.row,
-         linkableTypes,
-         await readEnabledFeatures(),
-      ),
-   };
 }
