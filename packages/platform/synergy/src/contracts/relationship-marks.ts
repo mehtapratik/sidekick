@@ -15,7 +15,7 @@ export const RELATIONSHIP_MARKS = [
    'edited',
 ] as const;
 
-/** A reference's state. One of `RELATIONSHIP_MARKS` values. */
+/** A reference's mark. One of `RELATIONSHIP_MARKS` values. */
 export type RelationshipMark = (typeof RELATIONSHIP_MARKS)[number];
 
 /** The one colour a reader sees: `urgent` needs a look, `standard` is a quiet dot */

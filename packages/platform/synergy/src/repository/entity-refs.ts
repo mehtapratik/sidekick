@@ -5,11 +5,11 @@ import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { createOrReplay } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
+import { decideEntityAvailability } from '../api/entity-availability';
 import {
    matchesAnchoredCreate,
    matchesMentionedCreate,
 } from '../api/relationship-replay';
-import { decideRelationshipState } from '../api/relationship-state';
 import type { EntityRefs } from '../contracts/entity-refs';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type {
@@ -147,7 +147,7 @@ async function requireCreatableRelationships(
       newEnds.map(({ relationshipId, otherEnd, otherEntityId }) => ({
          relationshipId,
          otherEnd,
-         otherEndState: decideRelationshipState(
+         otherEndAvailability: decideEntityAvailability(
             otherEntityId ? entitiesById.get(otherEntityId) : undefined,
             linkableTypes,
             enabledFeatures,

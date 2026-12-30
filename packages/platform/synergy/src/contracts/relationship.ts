@@ -1,11 +1,11 @@
 import z from 'zod';
 
 import { ENTITY_STATUSES } from './entity';
+import { ENTITY_AVAILABILITIES } from './entity-availability';
 import {
    RELATIONSHIP_ATTENTION_LEVELS,
    RELATIONSHIP_MARKS,
 } from './relationship-marks';
-import { RELATIONSHIP_STATES } from './relationship-state';
 import { SUPERSEDED_BY_RELATIONSHIP_TYPE } from './relationship-type';
 
 /** What role the relationship entry represents: solo relationship, list,
@@ -261,8 +261,9 @@ export type RelationshipWithMembers = z.infer<
 
 /**
  * The related entity of a listed relationship: the one that is not the entity
- * being listed. It is what the index knows of it: name, type and status,
- * never content. This is all a `locked` or `unknown` relationship shows.
+ * being listed. It is what the index knows of it (name, type and status, never
+ * content) and what this caller may see of it. A `locked` or `unknown` entity
+ * shows no more than this.
  */
 export const relatedEntitySchema = z.object({
    id: z.uuid(),
@@ -270,6 +271,7 @@ export const relatedEntitySchema = z.object({
    type: z.string(),
    displayName: z.string(),
    status: z.enum(ENTITY_STATUSES),
+   availability: z.enum(ENTITY_AVAILABILITIES),
 });
 
 /** The related entity of a listed relationship */
@@ -277,20 +279,18 @@ export interface RelatedEntity extends z.infer<typeof relatedEntitySchema> {}
 
 // What a listed relationship adds to the relationship itself
 const listedRelationshipFields = {
-   state: z.enum(RELATIONSHIP_STATES),
    mark: z.enum(RELATIONSHIP_MARKS).optional(),
    attention: z.enum(RELATIONSHIP_ATTENTION_LEVELS).optional(),
    relatedEntity: relatedEntitySchema,
 };
 
 /**
- * A relationship in a page of an entity's relationships: the relationship, the
- * state of its related entity for this caller, who that entity is, and, for a
- * reference, whether its target moved since the snapshot. It is a solo or a
- * member, never a list, so it always has a target. The related entity is the
- * target for `direction=out` and the source for `direction=in`; the marks
- * always describe the target. `mark` and `attention` are left out when there is
- * nothing to show.
+ * A relationship in a page of an entity's relationships: the relationship, its
+ * related entity, and, for a reference, whether its target moved since the
+ * snapshot. It is a solo or a member, never a list, so it always has a target.
+ * The related entity is the target for `direction=out` and the source for
+ * `direction=in`; the marks always describe the target. `mark` and `attention`
+ * are left out when there is nothing to show.
  */
 export const entityRelationshipSchema = z.discriminatedUnion('role', [
    soloRelationshipSchema.extend(listedRelationshipFields),

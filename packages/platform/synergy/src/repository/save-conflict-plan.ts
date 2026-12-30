@@ -1,5 +1,5 @@
+import type { EntityAvailability } from '../contracts/entity-availability';
 import type { SaveConflict } from '../contracts/errors';
-import type { RelationshipState } from '../contracts/relationship-state';
 
 /** A link a save declares, seen from the saved entity */
 export interface DeclaredRelationship {
@@ -7,19 +7,19 @@ export interface DeclaredRelationship {
    relationshipId: string;
    /** Which end the other entity is: the save itself is the other one */
    otherEnd: 'source' | 'target';
-   /** What the other entity looks like to the caller */
-   otherEndState: RelationshipState;
+   /** What the caller may see of the other entity */
+   otherEndAvailability: EntityAvailability;
 }
 
 function decideConflictReason({
    otherEnd,
-   otherEndState,
+   otherEndAvailability,
 }: DeclaredRelationship): SaveConflict['reason'] | undefined {
-   if (otherEndState === 'locked') {
+   if (otherEndAvailability === 'locked') {
       return 'locked';
    }
 
-   if (otherEndState === 'deleted') {
+   if (otherEndAvailability === 'deleted') {
       return otherEnd === 'target' ? 'target_deleted' : 'source_deleted';
    }
 

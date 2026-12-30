@@ -1,10 +1,10 @@
 import type { EntityStatus } from '../contracts/entity';
+import type { EntityAvailability } from '../contracts/entity-availability';
 import type {
    RelationshipAttentionLevel,
    RelationshipMark,
    RelationshipRollUp,
 } from '../contracts/relationship-marks';
-import type { RelationshipState } from '../contracts/relationship-state';
 import type { RelationshipKind } from '../contracts/relationship-type';
 
 /** An entity's two content counters */
@@ -16,8 +16,8 @@ export interface Counter {
 /** What `decideRelationshipStaleness` reads */
 export interface RelationshipStalenessInput {
    kind: RelationshipKind;
-   // Already decided by `decideRelationshipState`
-   state: RelationshipState;
+   // Already decided by `decideEntityAvailability`
+   targetAvailability: EntityAvailability;
    // The reference's `to_version` and `to_revision`
    snapshot: Counter;
    // Whether a new version of the target removed the words it points at
@@ -32,8 +32,8 @@ export interface RelationshipStaleness {
    attention?: RelationshipAttentionLevel;
 }
 
-/** The relationship states in which a reader may learn what happened to the target */
-const RELATIONSHIP_STATES_TO_MARK: ReadonlyArray<RelationshipState> = [
+/** The availabilities in which a reader may learn what happened to the target */
+const ENTITY_AVAILABILITIES_TO_MARK: ReadonlyArray<EntityAvailability> = [
    'live',
    'deleted',
 ];
@@ -56,17 +56,17 @@ const ENTITY_STATUSES_TO_MARK_URGENT: ReadonlyArray<EntityStatus> = [
 export function decideRelationshipStaleness(
    input: RelationshipStalenessInput,
 ): RelationshipStaleness {
-   const { kind, state: relationshipState, target } = input;
+   const { kind, targetAvailability, target } = input;
 
    if (
       kind !== 'reference' ||
-      !RELATIONSHIP_STATES_TO_MARK.includes(relationshipState)
+      !ENTITY_AVAILABILITIES_TO_MARK.includes(targetAvailability)
    ) {
       return {};
    }
 
    const mark = decideMark(input);
-   const attention = decideAttention(mark, target.status, relationshipState);
+   const attention = decideAttention(mark, target.status, targetAvailability);
 
    return {
       mark,
@@ -92,12 +92,12 @@ function decideMark({
 function decideAttention(
    mark: RelationshipMark | undefined,
    targetStatus: EntityStatus,
-   relationshipState: RelationshipState,
+   targetAvailability: EntityAvailability,
 ): RelationshipAttentionLevel | undefined {
    if (
       mark === 'anchor_removed' ||
       mark === 'changed' ||
-      relationshipState === 'deleted' ||
+      targetAvailability === 'deleted' ||
       ENTITY_STATUSES_TO_MARK_URGENT.includes(targetStatus)
    ) {
       return 'urgent';

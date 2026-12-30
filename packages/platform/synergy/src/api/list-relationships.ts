@@ -40,8 +40,8 @@ const relationshipCursorSchema = z.object({
  * `GET /api/synergy/entities/:id/relationships[?direction=out|in&type=…&cursor=…]`:
  * one page of the entity's live relationships, newest first. `out` lists what
  * the entity points to (the default), `in` lists what points at it. Each item
- * carries the state of its related entity for this caller, and that entity's name,
- * type and status, never its content. Another user's id, a deleted entity and
+ * carries its related entity: name, type, status and availability to this
+ * caller, never its content. Another user's id, a deleted entity and
  * an id that never existed all answer 404 (D209); an entity of a module the
  * caller lacks answers 403 `locked` (D324); a cursor this API didn't make
  * answers 400.

@@ -31,7 +31,7 @@ export interface DeleteEntityPayload {
  *    can't delete a task.
  * 2. An entity that is already deleted stays as it is and records nothing (D309).
  * 3. A live reference to it refuses the delete. Associations never do; they
- *    stay live and show the entity's name with the state `deleted`.
+ *    stay live and show the entity's name as `deleted`.
  *
  * Its status does not change. Throws SynergyError `not_found`, or
  * `delete_blocked` with `referencedBy`.

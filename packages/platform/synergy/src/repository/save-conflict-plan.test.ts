@@ -8,20 +8,27 @@ describe('decideSaveConflicts', () => {
       ['source', 'locked', 'locked'],
       ['target', 'deleted', 'target_deleted'],
       ['source', 'deleted', 'source_deleted'],
-   ] as const)('names a %s that is %s as %s', (otherEnd, state, reason) => {
-      expect(
-         decideSaveConflicts([
-            { relationshipId: 'link', otherEnd, otherEndState: state },
-         ]),
-      ).toEqual([{ relationshipId: 'link', reason }]);
-   });
+   ] as const)(
+      'names a %s that is %s as %s',
+      (otherEnd, otherEndAvailability, reason) => {
+         expect(
+            decideSaveConflicts([
+               { relationshipId: 'link', otherEnd, otherEndAvailability },
+            ]),
+         ).toEqual([{ relationshipId: 'link', reason }]);
+      },
+   );
 
    it.each(['live', 'unknown'] as const)(
       'leaves out a link whose other end is %s',
-      (otherEndState) => {
+      (otherEndAvailability) => {
          expect(
             decideSaveConflicts([
-               { relationshipId: 'link', otherEnd: 'target', otherEndState },
+               {
+                  relationshipId: 'link',
+                  otherEnd: 'target',
+                  otherEndAvailability,
+               },
             ]),
          ).toEqual([]);
       },
@@ -33,13 +40,17 @@ describe('decideSaveConflicts', () => {
             {
                relationshipId: 'a',
                otherEnd: 'target',
-               otherEndState: 'deleted',
+               otherEndAvailability: 'deleted',
             },
-            { relationshipId: 'b', otherEnd: 'target', otherEndState: 'live' },
+            {
+               relationshipId: 'b',
+               otherEnd: 'target',
+               otherEndAvailability: 'live',
+            },
             {
                relationshipId: 'c',
                otherEnd: 'source',
-               otherEndState: 'locked',
+               otherEndAvailability: 'locked',
             },
          ]),
       ).toEqual([

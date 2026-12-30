@@ -1,18 +1,18 @@
-import type { RelationshipState } from '../contracts/relationship-state';
+import type { EntityAvailability } from '../contracts/entity-availability';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../registration/linkable-type';
 import type { EntityIndexRow } from '../repository/entities';
 
-/** The fields of an entity's index row that `decideRelationshipState` reads */
+/** The fields of an entity's index row that `decideEntityAvailability` reads */
 export interface LinkableEntity extends Pick<
    EntityIndexRow,
    'provider' | 'type' | 'deletedAt'
 > {}
 
 /**
- * Decides what an entity looks like to the caller, from its index row, the
+ * Decides what the caller may see of an entity, from its index row, the
  * registered types and the caller's enabled features. The entity may be either
  * end of a relationship, or one the caller opens. Pure: no database, no provider.
  *
@@ -26,11 +26,11 @@ export interface LinkableEntity extends Pick<
  * @param linkableTypes The registry's map of linkable types
  * @param enabledFeatures The caller's enabled feature keys
  */
-export function decideRelationshipState(
+export function decideEntityAvailability(
    entity: LinkableEntity | undefined,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): RelationshipState {
+): EntityAvailability {
    // No row the caller can read: missing, erased or another user's
    if (!entity) {
       return 'unknown';

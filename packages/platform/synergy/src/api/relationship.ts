@@ -1,5 +1,6 @@
 import type { RlsTx } from '@sidekick/core/db';
 
+import type { EntityAvailability } from '../contracts/entity-availability';
 import type {
    EntityRelationship,
    ListRelationship,
@@ -8,7 +9,6 @@ import type {
    RelationshipWithMembers,
    SoloRelationship,
 } from '../contracts/relationship';
-import type { RelationshipState } from '../contracts/relationship-state';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { listEntitiesByIds, type EntityIndexRow } from '../repository/entities';
 import type {
@@ -23,11 +23,11 @@ import type {
    OutgoingReferenceRow,
    RelationshipDetailRows,
 } from '../repository/relationships';
+import { decideEntityAvailability } from './entity-availability';
 import {
    decideRelationshipStaleness,
    type RelationshipRollUpItem,
 } from './relationship-staleness';
-import { decideRelationshipState } from './relationship-state';
 
 /** The fields that every role has */
 function toBaseFields(row: RelationshipRow) {
@@ -50,10 +50,10 @@ function toBaseFields(row: RelationshipRow) {
  */
 function toTargetFields(
    row: TargetedRelationshipRow,
-   targetState: RelationshipState,
+   targetAvailability: EntityAvailability,
 ) {
    const showsTargetContent =
-      targetState === 'live' || targetState === 'deleted';
+      targetAvailability === 'live' || targetAvailability === 'deleted';
 
    return {
       toId: row.toId,
@@ -67,23 +67,23 @@ function toTargetFields(
 
 function toSoloRelationship(
    row: SoloRelationshipRow,
-   targetState: RelationshipState,
+   targetAvailability: EntityAvailability,
 ): SoloRelationship {
    return {
       role: row.role,
       ...toBaseFields(row),
-      ...toTargetFields(row, targetState),
+      ...toTargetFields(row, targetAvailability),
    };
 }
 
 function toMemberRelationship(
    row: MemberRelationshipRow,
-   targetState: RelationshipState,
+   targetAvailability: EntityAvailability,
 ): MemberRelationship {
    return {
       role: row.role,
       ...toBaseFields(row),
-      ...toTargetFields(row, targetState),
+      ...toTargetFields(row, targetAvailability),
       parentId: row.parentId,
       position: row.position,
    };
@@ -95,23 +95,23 @@ function toListRelationship(row: ListRelationshipRow): ListRelationship {
 
 function toTargetedRelationship(
    row: TargetedRelationshipRow,
-   targetState: RelationshipState,
+   targetAvailability: EntityAvailability,
 ): SoloRelationship | MemberRelationship {
    return row.role === 'member'
-      ? toMemberRelationship(row, targetState)
-      : toSoloRelationship(row, targetState);
+      ? toMemberRelationship(row, targetAvailability)
+      : toSoloRelationship(row, targetAvailability);
 }
 
 /**
  * Reads the targets of these rows in one query, and answers a function that
- * decides the state of a row's target for this caller.
+ * decides the availability of a row's target to this caller.
  */
-async function createTargetStateDecider(
+async function createTargetAvailabilityDecider(
    tx: RlsTx,
    rows: ReadonlyArray<TargetedRelationshipRow>,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): Promise<(row: TargetedRelationshipRow) => RelationshipState> {
+): Promise<(row: TargetedRelationshipRow) => EntityAvailability> {
    const targets = await listEntitiesByIds(
       tx,
       rows.map(({ toId }) => toId),
@@ -119,7 +119,7 @@ async function createTargetStateDecider(
    const targetsById = new Map(targets.map((target) => [target.id, target]));
 
    return ({ toId }) =>
-      decideRelationshipState(
+      decideEntityAvailability(
          targetsById.get(toId),
          linkableTypes,
          enabledFeatures,
@@ -141,14 +141,14 @@ export async function readRelationshipBody(
       return toListRelationship(row);
    }
 
-   const decideTargetState = await createTargetStateDecider(
+   const decideTargetAvailability = await createTargetAvailabilityDecider(
       tx,
       [row],
       linkableTypes,
       enabledFeatures,
    );
 
-   return toTargetedRelationship(row, decideTargetState(row));
+   return toTargetedRelationship(row, decideTargetAvailability(row));
 }
 
 /**
@@ -161,7 +161,7 @@ export async function readRelationshipDetailBody(
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<RelationshipWithMembers> {
-   const decideTargetState = await createTargetStateDecider(
+   const decideTargetAvailability = await createTargetAvailabilityDecider(
       tx,
       detail.role === 'list' ? detail.members : [detail],
       linkableTypes,
@@ -172,16 +172,16 @@ export async function readRelationshipDetailBody(
       ? {
            ...toListRelationship(detail),
            members: detail.members.map((member) =>
-              toMemberRelationship(member, decideTargetState(member)),
+              toMemberRelationship(member, decideTargetAvailability(member)),
            ),
         }
-      : toTargetedRelationship(detail, decideTargetState(detail));
+      : toTargetedRelationship(detail, decideTargetAvailability(detail));
 }
 
 /**
- * Maps a listed relationship to the item the API returns: the relationship,
- * the state of its related entity for this caller, that entity's name, type
- * and status (never its content), and the relationship's staleness.
+ * Maps a listed relationship to the item the API returns: the relationship, its
+ * staleness, and its related entity: name, type, status and availability to
+ * this caller, never its content.
  * @param target The relationship's target: the related entity for
  * `direction=out`, the listed entity for `direction=in`
  */
@@ -192,14 +192,14 @@ export function toEntityRelationship(
    enabledFeatures: ReadonlyArray<string>,
 ): EntityRelationship {
    // Decided for the target, which for `direction=in` is not the related entity
-   const targetState = decideRelationshipState(
+   const targetAvailability = decideEntityAvailability(
       target,
       linkableTypes,
       enabledFeatures,
    );
    const staleness = decideRelationshipStaleness({
       kind,
-      state: targetState,
+      targetAvailability,
       snapshot: {
          version: relationship.toVersion,
          revision: relationship.toRevision,
@@ -208,12 +208,7 @@ export function toEntityRelationship(
       target,
    });
    return {
-      ...toTargetedRelationship(relationship, targetState),
-      state: decideRelationshipState(
-         relatedEntity,
-         linkableTypes,
-         enabledFeatures,
-      ),
+      ...toTargetedRelationship(relationship, targetAvailability),
       ...staleness,
       relatedEntity: {
          id: relatedEntity.id,
@@ -221,6 +216,11 @@ export function toEntityRelationship(
          type: relatedEntity.type,
          displayName: relatedEntity.displayName,
          status: relatedEntity.status,
+         availability: decideEntityAvailability(
+            relatedEntity,
+            linkableTypes,
+            enabledFeatures,
+         ),
       },
    };
 }
@@ -232,7 +232,7 @@ export interface RelationshipRouteParams {
 
 /**
  * Maps an outgoing reference to what `decideRollUp` reads: its id and its
- * staleness, decided in the same order as a list item (state, then marks).
+ * staleness, decided in the same order as a list item (availability, then marks).
  */
 export function toRollUpItem(
    { relationship, target }: OutgoingReferenceRow,
@@ -244,7 +244,11 @@ export function toRollUpItem(
       ...decideRelationshipStaleness({
          // listOutgoingReferences returns references only
          kind: 'reference',
-         state: decideRelationshipState(target, linkableTypes, enabledFeatures),
+         targetAvailability: decideEntityAvailability(
+            target,
+            linkableTypes,
+            enabledFeatures,
+         ),
          snapshot: {
             version: relationship.toVersion,
             revision: relationship.toRevision,

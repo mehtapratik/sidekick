@@ -9,7 +9,7 @@ import {
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { decideRelationshipState } from '../api/relationship-state';
+import { decideEntityAvailability } from '../api/entity-availability';
 import type { EntityStatus, ExplicitEntityStatus } from '../contracts/entity';
 import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import { entityIndex } from '../db/schema/entity-index';
@@ -408,17 +408,17 @@ export async function requireLiveEntity(
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<EntityIndexRow> {
    const entity = await getEntity(tx, id, { includeDeleted: true });
-   const state = decideRelationshipState(
+   const availability = decideEntityAvailability(
       entity,
       linkableTypes,
       enabledFeatures,
    );
 
-   if (state === 'locked') {
+   if (availability === 'locked') {
       throw new SynergyError(SYNERGY_ERROR_CODE.LOCKED);
    }
 
-   if (state !== 'live' || !entity) {
+   if (availability !== 'live' || !entity) {
       throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
    }
 
