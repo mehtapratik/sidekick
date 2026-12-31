@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-6-core-drive-ai-layer-alter-ego
 title: Alter Ego
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-31
 kind: plan
-version: 1.0.2
+version: 1.0.3
 tags:
    - plan
    - living-plan
@@ -37,7 +37,7 @@ depends_on:
 | 6A.1 | Create `packages/features/core-drive`; define entry schema with the anatomy from [[02-prd/03-features/00-core-drive/03.prd.features.core-drive.anatomy-of-a-core-drive-entry\|the anatomy of a Core Drive entry]] — `category` (identity/principle/mental-model/heuristic/tool/preference), `directive` (compact injectable form), `weight`, `kernel` flag, `lastLoadedAt` | 🔴         | 📦 🗄️    |
 | 6A.2 | Migration, RLS, trigger bindings, feature registry entry + entity type                                                                                                                                                                                        | 🟡         | 🔐 🗄️    |
 | 6A.3 | Apply applicability metadata via Synergy's tags (`#principle`, `#domain:spending`, `#situation:planning`, …)                                                                                                                                          | 🟡         | 🗄️       |
-| 6A.4 | Repository + API routes + minimal palette-reachable UI for authoring entries (full prose + directive form)                                                                                                                                                    | 🟡         | 🧩 🎨    |
+| 6A.4 | Operations, one file for each ([[D332]]), API routes and a minimal palette-reachable UI for authoring entries (full prose + directive form)                                                                                                                   | 🟡         | 🧩 🎨    |
 | 6A.5 | Seed Core Drive from the principles in `content/docs/00-principles/life/` (once `docs/core-drive/`) — mark universal principles as `kernel`                                                                                                                                                                       | 🟢         |          |
 
 > [!note]

@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-7-war-room-factory-v1
 title: War Room
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-31
 kind: plan
-version: 1.0.2
+version: 1.0.3
 tags:
    - plan
    - living-plan
@@ -35,7 +35,7 @@ depends_on:
 | ---- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
 | 7A.1 | Create `packages/features/war-room`; define `tasks` (and optionally `plans`) schema — syncable                               | 🟡         | 📦 🗄️    |
 | 7A.2 | Migration, RLS, trigger bindings, registry entry + entity types                                                              | 🟡         | 🔐 🗄️    |
-| 7A.3 | Repository + guarded API routes (CRUD, soft-delete)                                                                          | 🟡         | 🧩 🔐    |
+| 7A.3 | Operations, one file for each ([[D332]]), and guarded API routes (CRUD, soft-delete)                                         | 🟡         | 🧩 🔐    |
 | 7A.4 | Palette-reachable UI: today view, task create/complete flows                                                                 | 🟡         | 🧩 🎨    |
 | 7A.5 | Wire War Room/Factory state into the Context Assembler as Tier 2 sources (structured queries: open tasks, priorities, goals) | 🔴         | 🤖 🧩    |
 

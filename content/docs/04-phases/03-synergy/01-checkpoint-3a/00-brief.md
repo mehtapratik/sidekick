@@ -5,7 +5,7 @@ title: "Synergy Checkpoint 3a: Prove the Store, Plan 3b"
 created: 2026-11-01
 updated: 2026-12-31
 kind: plan
-version: 1.3.4
+version: 1.3.5
 tags:
    - plan
    - phase-3
@@ -33,7 +33,7 @@ One document or decision at a time: the coach drafts or recommends, Pratik edits
 1. **Re-prove 3a on `main`.** Fill the plan's exit-criteria table with the test that proves each 3a row (file and test name), and run the integration suites with Turbo `--force`. Anything that doesn't hold becomes a fix before 3b.
 2. **Reconcile the design.** List where 3a departed from the overview and the decisions, and check each departure is recorded (overview version, decision notes, post notes).
 3. **Settle the deferred questions**, one at a time, each with a recommendation:
-   - **Editor order.** Passages need Tiptap, planned for Phase 5, while Taxila's passages are in Phase 4. Move the shared editor ahead of Taxila's passages, or move the passages to Phase 5? The editor lesson also owns the 409 auto-merge and the "Page updated" banner, and three rules that keep dead links out of the text ([[D326]], [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]]): a target's text offers an anchor only, an anchor with no live link shows as plain text, and an undo after an autosave makes the link again with a new id.
+   - **Editor order.** Passages need Tiptap, planned for Phase 5, while Taxila's passages are in Phase 4. Move the shared editor ahead of Taxila's passages, or move the passages to Phase 5? The editor lesson also owns the 409 auto-merge and the "Page updated" banner, and three rules that keep dead links out of the text ([[D326]], [[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]]): a target's text offers an anchor only, an anchor with no live link shows as plain text, and an undo after an autosave makes the link again with a new id. The same lesson builds the rule that an editor never saves a note that it could not read ([[D338]]).
    - **Retiring the sandbox providers.** Name the lessons that delete `packages/features/_sandbox/notes` and `/tasks` (for example when Taxila's notes and War Room's second real type land), and where their renderers live on as Synergy test fixtures.
    - **Backlog items that come due** ([[backlogged-unplanned]]). B15 (one error style) is done (2026-12-31, the Synergy review). Give B18 (a typed client) one with the 3b playground. B30, B32 and B34 come with the 3b screens that need them.
    - **What a delete dialog says.** While erasure (B1) is open, a deleted row and its content stay in the database, so no dialog may say "permanently" ([[D311]]). Give this rule to the first 3b or editor lesson that has a delete button.
