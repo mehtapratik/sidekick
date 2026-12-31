@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { wouldCloseCycle } from '../../src/relationships/repository/cycle-check';
+import { wouldCloseCycle } from '../../src/relationship/commons/cycle-check';
 
 // Measures the cycle check (wouldCloseCycle) on big synthetic graphs, to decide
 // whether a closure table is ever needed (synergy-store-choices). It prints a

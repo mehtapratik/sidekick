@@ -6,7 +6,7 @@ import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { getEntity } from '../entities/repository/entities';
 import { recordEvent, recordEvents } from '../outbox/repository/outbox';
-import { relationships } from '../relationships/db/relationships';
+import { relationships } from '../relationship/db-schema/relationships';
 import { toRelationshipEnds } from '../relationships/repository/relationship-row';
 import { countReferencers } from '../relationships/repository/relationships';
 import { createTombstone } from '../relationships/repository/remove-relationships';

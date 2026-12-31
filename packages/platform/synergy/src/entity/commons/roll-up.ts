@@ -4,16 +4,16 @@ import type { RlsTx } from '@sidekick/core/db';
 
 import type { EntityIndexRow } from '../../entities/repository/entities';
 import { decideEntityAvailability } from '../../entities/repository/entity-availability';
+import type {
+   RelationshipAttentionLevel,
+   RelationshipRollUp,
+} from '../../relationship/commons/contracts/relationship-marks';
+import { relationshipTypes } from '../../relationship/db-schema/relationship-types';
+import { relationships } from '../../relationship/db-schema/relationships';
 import {
    decideRelationshipStaleness,
    type RelationshipStaleness,
 } from '../../relationships/api/relationship-staleness';
-import type {
-   RelationshipAttentionLevel,
-   RelationshipRollUp,
-} from '../../relationships/contracts/relationship-marks';
-import { relationshipTypes } from '../../relationships/db/relationship-types';
-import { relationships } from '../../relationships/db/relationships';
 import {
    requireRelationshipRole,
    type TargetedRelationshipRow,

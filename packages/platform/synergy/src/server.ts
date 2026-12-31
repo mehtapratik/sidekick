@@ -27,7 +27,7 @@ export { createReadEntityHandler } from './entity/read-entity';
 export { type Actor } from './shared/repository/actor';
 export { createChangeEntityStatusHandler } from './entity/change-entity-status';
 export { createListEntityVersionsHandler } from './version-history/list-versions';
-export { listRelationshipTypesHandler } from './relationships/api/list-relationship-types';
+export { listRelationshipTypesHandler } from './relationship/list-relationship-types';
 export {
    buildLinkableTypeKey,
    type LinkableTypeServer,
@@ -37,16 +37,16 @@ export {
    decideEntityAvailability,
    type LinkableEntity,
 } from './entities/repository/entity-availability';
-export { createCreateRelationshipHandler } from './relationships/api/create-relationship';
-export { createUpdateRelationshipHandler } from './relationships/api/update-relationship';
-export { deleteRelationshipHandler } from './relationships/api/delete-relationship';
-export { createListRelationshipsHandler } from './relationships/api/list-relationships';
-export { createMoveRelationshipSnapshotHandler } from './relationships/api/move-relationship-snapshot';
-export { createReadRelationshipHandler } from './relationships/api/read-relationship';
+export { createCreateRelationshipHandler } from './relationship/create-relationship/create-relationship';
+export { createUpdateRelationshipHandler } from './relationship/update-relationship';
+export { deleteRelationshipHandler } from './relationship/delete-relationship';
+export { createListRelationshipsHandler } from './relationship/list-relationships';
+export { createMoveRelationshipSnapshotHandler } from './relationship/move-relationship-snapshot';
+export { createReadRelationshipHandler } from './relationship/read-relationship';
 export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
-} from './entity-refs/repository/entity-refs';
+} from './relationship/save-entity-refs/save-entity-refs';
 export { deleteEntity, type DeleteEntityPayload } from './entity/delete-entity';
 export { createApplyTagHandler } from './tag/apply-tag';
 export { createRemoveTagHandler } from './tag/remove-tag';

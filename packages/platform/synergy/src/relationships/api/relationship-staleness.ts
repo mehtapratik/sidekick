@@ -3,8 +3,8 @@ import type { EntityAvailability } from '../../entity/commons/contracts/entity-a
 import type {
    RelationshipAttentionLevel,
    RelationshipMark,
-} from '../contracts/relationship-marks';
-import type { RelationshipKind } from '../contracts/relationship-type';
+} from '../../relationship/commons/contracts/relationship-marks';
+import type { RelationshipKind } from '../../relationship/commons/contracts/relationship-type';
 
 /** An entity's two content counters */
 interface Counter {

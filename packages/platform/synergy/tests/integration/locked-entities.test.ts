@@ -10,14 +10,14 @@ import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-
 import { deleteEntity } from '../../src/entity/delete-entity';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
-import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
-import { createReadRelationshipHandler } from '../../src/relationships/api/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
 import {
    relationshipSchema,
    relationshipsPageSchema,
-} from '../../src/relationships/contracts/relationship';
-import { createRelationship } from '../../src/relationships/repository/create-relationship';
+} from '../../src/relationship/commons/contracts/relationship';
+import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
+import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

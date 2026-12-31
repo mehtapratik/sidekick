@@ -6,11 +6,11 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { getEntity } from '../../src/entities/repository/entities';
-import { saveEntityRefs } from '../../src/entity-refs/repository/entity-refs';
 import { deleteEntity } from '../../src/entity/delete-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
-import { createRelationship } from '../../src/relationships/repository/create-relationship';
+import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
+import { saveEntityRefs } from '../../src/relationship/save-entity-refs/save-entity-refs';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

@@ -50,7 +50,7 @@ export {
    type RelationshipTypeStatus,
    relationshipTypeSchema,
    type RelationshipType,
-} from './relationships/contracts/relationship-type';
+} from './relationship/commons/contracts/relationship-type';
 export {
    RELATIONSHIP_LABEL_MAX_LENGTH,
    createSoloRelationshipRequestSchema,
@@ -70,7 +70,7 @@ export {
    type CreateMentionedRelationship,
    createAnchoredRelationshipSchema,
    type CreateAnchoredRelationship,
-} from './relationships/contracts/relationship';
+} from './relationship/commons/contracts/relationship';
 export {
    RELATIONSHIP_MARKS,
    type RelationshipMark,
@@ -78,7 +78,7 @@ export {
    type RelationshipAttentionLevel,
    relationshipRollUpSchema,
    type RelationshipRollUp,
-} from './relationships/contracts/relationship-marks';
+} from './relationship/commons/contracts/relationship-marks';
 export {
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
    TIPTAP_MARK_TYPE_FOR_ANCHOR,
@@ -87,7 +87,7 @@ export {
    type EntityRefs,
    type EntityAnchor,
    extractRefs,
-} from './entity-refs/contracts/entity-refs';
+} from './relationship/commons/contracts/entity-refs';
 export {
    TAG_NAME_MAX_LENGTH,
    tagNameSchema,

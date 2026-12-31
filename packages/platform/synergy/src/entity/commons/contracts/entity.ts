@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { relationshipRollUpSchema } from '../../../relationships/contracts/relationship-marks';
+import { relationshipRollUpSchema } from '../../../relationship/commons/contracts/relationship-marks';
 import { tagSchema } from '../../../tag/commons/contracts/tag';
 
 /**

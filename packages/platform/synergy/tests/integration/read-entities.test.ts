@@ -13,7 +13,7 @@ import { createEntityETag } from '../../src/entity/commons/entity-response';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
-import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

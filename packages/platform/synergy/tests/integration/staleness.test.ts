@@ -12,11 +12,11 @@ import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
-import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
-import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
-import { createMoveRelationshipSnapshotHandler } from '../../src/relationships/api/move-relationship-snapshot';
-import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
-import { relationshipsPageSchema } from '../../src/relationships/contracts/relationship';
+import { relationshipsPageSchema } from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
+import { createMoveRelationshipSnapshotHandler } from '../../src/relationship/move-relationship-snapshot';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

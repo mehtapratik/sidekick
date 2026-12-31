@@ -8,15 +8,15 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
-import { deleteRelationshipHandler } from '../../src/relationships/api/delete-relationship';
-import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
-import { createReadRelationshipHandler } from '../../src/relationships/api/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
 import {
    relationshipSchema,
    relationshipsPageSchema,
-} from '../../src/relationships/contracts/relationship';
+} from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { deleteRelationshipHandler } from '../../src/relationship/delete-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
+import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

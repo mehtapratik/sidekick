@@ -8,9 +8,9 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
-import { createMoveRelationshipSnapshotHandler } from '../../src/relationships/api/move-relationship-snapshot';
-import { relationshipSchema } from '../../src/relationships/contracts/relationship';
+import { relationshipSchema } from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { createMoveRelationshipSnapshotHandler } from '../../src/relationship/move-relationship-snapshot';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

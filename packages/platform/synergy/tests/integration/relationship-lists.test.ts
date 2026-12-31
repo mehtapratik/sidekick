@@ -7,19 +7,17 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { listOutgoingReferences } from '../../src/entity/commons/roll-up';
 import { registerEntity } from '../../src/entity/register-entity';
-import type { UpdateRelationshipRequest } from '../../src/relationships/contracts/relationship';
-import { createRelationship } from '../../src/relationships/repository/create-relationship';
+import { addListMember } from '../../src/relationship/commons/add-list-member';
+import type { UpdateRelationshipRequest } from '../../src/relationship/commons/contracts/relationship';
+import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
 import {
-   addListMember,
-   createRelationshipList,
-} from '../../src/relationships/repository/create-relationship-list';
-import {
-   getLiveRelationshipDetail,
    getRelationship,
    listMembers,
-} from '../../src/relationships/repository/relationships';
-import { deleteRelationship } from '../../src/relationships/repository/remove-relationships';
-import { updateRelationship } from '../../src/relationships/repository/update-relationship';
+} from '../../src/relationship/commons/relationships';
+import { createRelationshipList } from '../../src/relationship/create-relationship/create-relationship-list';
+import { deleteRelationship } from '../../src/relationship/delete-relationship';
+import { getLiveRelationshipDetail } from '../../src/relationship/read-relationship';
+import { updateRelationship } from '../../src/relationship/update-relationship';
 import { SYNERGY_ERROR_CODE } from '../../src/shared/contracts/errors';
 import {
    buildLinkableTypeKey,

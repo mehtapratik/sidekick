@@ -9,9 +9,9 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
-import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
-import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
-import { relationshipsPageSchema } from '../../src/relationships/contracts/relationship';
+import { relationshipsPageSchema } from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

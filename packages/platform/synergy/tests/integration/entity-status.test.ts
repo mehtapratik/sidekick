@@ -6,14 +6,14 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import {
-   markEntityActive,
-   markEntitySuperseded,
-} from '../../src/entities/repository/entities';
 import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
+import {
+   markEntityActive,
+   markEntitySuperseded,
+} from '../../src/relationship/commons/entities';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

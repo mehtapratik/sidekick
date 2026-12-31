@@ -8,8 +8,8 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
-import { deleteRelationshipHandler } from '../../src/relationships/api/delete-relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { deleteRelationshipHandler } from '../../src/relationship/delete-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
