@@ -64,7 +64,7 @@ function read(id: string, ifNoneMatch?: string) {
    );
 }
 
-// Registers a fresh entity, straight through the repository
+// Registers a fresh entity, straight through registerEntity
 async function newEntity(
    user: string = owner,
    provider: typeof NOTES | typeof TASKS = NOTES,

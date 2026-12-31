@@ -13,7 +13,7 @@ import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { versionLog } from '../../src/version-history/db-schema/version-log';
 
-// Proves Synergy's repository, RLS and triggers on entity_index and version_log,
+// Proves Synergy's entity functions, RLS and triggers on entity_index and version_log,
 // as app_runtime through withRLS: the path a provider takes. Runs inside
 // pnpm test:integration, which builds a fresh database from every package's
 // migrations and exports these connection URLs:

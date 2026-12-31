@@ -19,9 +19,9 @@ import { createRelationship } from '../../src/relationship/commons/create-solo-r
 import { saveEntityRefs } from '../../src/relationship/save-entity-refs/save-entity-refs';
 import { holdTransaction, runRace, type RaceOutcome } from '../race';
 
-// Races need two transactions open at the same time, so these tests call the
-// repository inside withRLS directly. A request through the guard holds its
-// transaction from start to finish and gives a test no way to pause it.
+// Races need two transactions open at the same time, so these tests call
+// Synergy's functions inside withRLS directly. A request through the guard holds
+// its transaction from start to finish and gives a test no way to pause it.
 // See tests/race.ts for how an order is forced.
 
 const testAuthDb = createTestAuthDb();

@@ -13,6 +13,9 @@ import { entityIndex } from '../../entity/db-schema/entity-index';
 import { completeRelationshipRemoval } from '../commons/relationship-removal';
 import { relationships } from '../db-schema/relationships';
 
+/** The system removes these: the target's author changed words, and deleted no link */
+const ANCHOR_REMOVED_ACTOR: Actor = { kind: 'system' };
+
 /** What removeUnheldRelationships needs */
 interface RemoveUnheldRelationshipsPayload {
    /** The live relationships a save left with neither `attached` nor `mentioned` */
@@ -133,6 +136,3 @@ export const removeAnchoredAssociations = withUserLock(
       }
    },
 );
-
-/** The system removes these: the target's author changed words, and deleted no link */
-const ANCHOR_REMOVED_ACTOR: Actor = { kind: 'system' };

@@ -17,6 +17,12 @@ import type { TagsPage } from './commons/contracts/tag';
 import { selectLiveTagUses } from './commons/tags';
 import { tags } from './db-schema/tags';
 
+/** How many tags one page holds */
+const PAGE_SIZE = 100;
+
+// What a tags cursor holds: the name the previous page ended on
+const tagCursorSchema = z.object({ after: z.string() });
+
 /**
  * `GET /api/synergy/tags[?cursor=…]`: one page of the tags in use, sorted by
  * name, with the cursor for the next page. It names no entity, so it needs no
@@ -54,9 +60,6 @@ export const listTagsHandler: ApiHandler = async function handleListTags({
    return Response.json(body);
 };
 
-// What a tags cursor holds: the name the previous page ended on
-const tagCursorSchema = z.object({ after: z.string() });
-
 /** Which page of the tags in use to read */
 interface ListTagsInUseOptions {
    /** Only tags whose name sorts after this one; leave it out for the first page */
@@ -83,6 +86,3 @@ async function listTagsInUse(
       .orderBy(asc(tags.name))
       .limit(limit);
 }
-
-/** How many tags one page holds */
-const PAGE_SIZE = 100;

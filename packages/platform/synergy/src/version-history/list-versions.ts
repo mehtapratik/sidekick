@@ -18,6 +18,12 @@ import {
 import type { Version, VersionsPage } from './commons/contracts/version';
 import { versionLog } from './db-schema/version-log';
 
+/** How many versions one page holds */
+const PAGE_SIZE = 20;
+
+// What a versions cursor holds: the version number the previous page ended on
+const versionCursorSchema = z.object({ before: z.int().positive() });
+
 /**
  * `GET /api/synergy/entities/:id/versions[?cursor=…]`: one page of the
  * entity's versions, newest first, with the cursor for the next page.
@@ -82,9 +88,6 @@ export function createListEntityVersionsHandler(
    };
 }
 
-// What a versions cursor holds: the version number the previous page ended on
-const versionCursorSchema = z.object({ before: z.int().positive() });
-
 /** Which page of an entity's version log to read */
 interface ListVersionsOptions {
    /** The entity whose versions to list */
@@ -120,9 +123,6 @@ async function listVersions(
       .orderBy(desc(versionLog.version))
       .limit(limit);
 }
-
-/** How many versions one page holds */
-const PAGE_SIZE = 20;
 
 /** Maps a version_log row to the Version the API returns */
 function toVersion(row: VersionLogRow): Version {

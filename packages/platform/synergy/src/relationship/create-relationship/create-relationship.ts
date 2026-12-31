@@ -1,4 +1,4 @@
-import z from 'zod';
+import { z } from 'zod';
 
 import {
    createErrorResponse,
@@ -82,6 +82,9 @@ export const createRelationshipRequestSchema = z.discriminatedUnion('role', [
 type CreateRelationshipRequest = z.infer<
    typeof createRelationshipRequestSchema
 >;
+
+/** The type a relationship has when the client names none: the system's 'untyped' */
+const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
 
 /**
  * `POST /api/synergy/relationships`: creates a relationship held outside the text and answers
@@ -244,9 +247,6 @@ function createSoloOrReplay(
          }),
    });
 }
-
-/** The type a relationship has when the client names none: the system's 'untyped' */
-const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
 
 /**
  * Whether the row stored under the request's id is what a repeated solo

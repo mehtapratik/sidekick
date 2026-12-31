@@ -1,4 +1,4 @@
-import z from 'zod';
+import { z } from 'zod';
 
 import { ENTITY_STATUSES } from '../../../entity/commons/contracts/entity';
 import { ENTITY_AVAILABILITIES } from '../../../entity/commons/contracts/entity-availability';

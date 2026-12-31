@@ -3,8 +3,8 @@ import { pgPolicy, type AnyPgColumn, type PgPolicy } from 'drizzle-orm/pg-core';
 
 /**
  * True when the row belongs to the user withRLS set. Compares only user_id,
- * never deleted_at: tombstones stay visible to the repository, which filters
- * deleted rows itself (D66).
+ * never deleted_at: tombstones stay visible to Synergy's queries, which filter
+ * deleted rows themselves (D66).
  */
 export function createOwnRowCondition(self: { userId: AnyPgColumn }): SQL {
    // nullif: once a withRLS transaction ends, its pooled connection reads the

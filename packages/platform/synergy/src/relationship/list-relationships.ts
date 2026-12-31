@@ -42,6 +42,29 @@ import { relationshipTypes } from './db-schema/relationship-types';
 import { relationships } from './db-schema/relationships';
 
 /**
+ * `created_at` cut to milliseconds. Postgres keeps microseconds and a JS
+ * `Date` only milliseconds, so a cursor holding a `Date` would otherwise sort
+ * a row before itself and show it on two pages.
+ */
+const createdAtMillisecs = sql`date_trunc('milliseconds', ${relationships.createdAt})`;
+
+/** How many relationships one page holds */
+const PAGE_SIZE = 20;
+
+/** The query of `GET /api/synergy/entities/:id/relationships` */
+const listQuerySchema = z.object({
+   direction: z.enum(RELATIONSHIP_DIRECTIONS).default('out'),
+   type: z.string().min(1).optional(),
+   cursor: z.string().optional(),
+});
+
+// What a relationships cursor holds: where the previous page ended
+const relationshipCursorSchema = z.object({
+   createdAt: z.iso.datetime().transform((value) => new Date(value)),
+   id: z.uuid(),
+});
+
+/**
  * `GET /api/synergy/entities/:id/relationships[?direction=out|in&type=…&cursor=…]`:
  * one page of the entity's live relationships, newest first. `out` lists what
  * the entity points to (the default), `in` lists what points at it. Each item
@@ -128,19 +151,6 @@ export function createListRelationshipsHandler(
    };
 }
 
-/** The query of `GET /api/synergy/entities/:id/relationships` */
-const listQuerySchema = z.object({
-   direction: z.enum(RELATIONSHIP_DIRECTIONS).default('out'),
-   type: z.string().min(1).optional(),
-   cursor: z.string().optional(),
-});
-
-// What a relationships cursor holds: where the previous page ended
-const relationshipCursorSchema = z.object({
-   createdAt: z.iso.datetime().transform((value) => new Date(value)),
-   id: z.uuid(),
-});
-
 /** Where a page starts: just after the relationship the previous page ended on */
 interface RelationshipCursor {
    createdAt: Date;
@@ -218,16 +228,6 @@ async function getEntityRelationships(
       relationship: requireRelationshipRole(row.relationship, 'solo', 'member'),
    }));
 }
-
-/**
- * `created_at` cut to milliseconds. Postgres keeps microseconds and a JS
- * `Date` only milliseconds, so a cursor holding a `Date` would otherwise sort
- * a row before itself and show it on two pages.
- */
-const createdAtMillisecs = sql`date_trunc('milliseconds', ${relationships.createdAt})`;
-
-/** How many relationships one page holds */
-const PAGE_SIZE = 20;
 
 /**
  * Maps a listed relationship to the item the API returns: the relationship, its

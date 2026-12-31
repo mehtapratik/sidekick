@@ -24,7 +24,7 @@ import { deleteRelationship } from '../../src/relationship/delete-relationship';
 import { getLiveRelationshipDetail } from '../../src/relationship/read-relationship';
 import { updateRelationship } from '../../src/relationship/update-relationship';
 
-// Proves the repository's list functions as a provider's route calls them:
+// Proves Synergy's list functions as a provider's route calls them:
 // through withRLS as app_runtime, with no HTTP layer in between. A thrown
 // error rolls the transaction back (D268), so "nothing is written" is read
 // back with a second transaction.

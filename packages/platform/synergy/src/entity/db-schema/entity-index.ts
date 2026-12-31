@@ -26,7 +26,7 @@ import { ENTITY_STATUSES } from '../commons/contracts/entity';
 /**
  * One row per entity any provider owns: its identity, names, status and version counters.
  * Delete model: soft delete, tombstones visible (D66). RLS compares only
- * user_id; the repository filters deleted_at in each query that wants live rows.
+ * user_id; each query that wants live rows filters deleted_at itself.
  */
 export const entityIndex = pgTable(
    'entity_index',

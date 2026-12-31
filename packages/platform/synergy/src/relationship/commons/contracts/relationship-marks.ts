@@ -1,4 +1,4 @@
-import z from 'zod';
+import { z } from 'zod';
 
 /**
  * What happened to a reference's target, strongest first; only the strongest

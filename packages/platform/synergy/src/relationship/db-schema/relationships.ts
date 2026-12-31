@@ -33,8 +33,8 @@ import { relationshipTypes } from './relationship-types';
  *
  * Delete model: soft delete, tombstones visible (D66). The mentions panel must
  * explain why a relationship is gone, and a restore brings back one delete's batch.
- * RLS compares only user_id; the repository filters deleted_at in each query
- * that wants live relationships.
+ * RLS compares only user_id; each query that wants live relationships filters
+ * deleted_at itself.
  */
 export const relationships = pgTable(
    'relationships',

@@ -10,6 +10,12 @@ import { currentUserId } from '../../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { idempotencyKeys } from '../db-schema/idempotency-keys';
 
+/** The header a client sends to make a create safe to retry */
+const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
+/** Longest key we store: a UUID is 36 characters, so this is generous */
+const IDEMPOTENCY_KEY_MAX_LENGTH = 255;
+
 interface IdempotencyKeyResultOK {
    ok: true;
    /** The client's key, or undefined when the request has none */
@@ -47,12 +53,6 @@ export function readIdempotencyKey(req: Request): IdempotencyKeyResult {
 
    return { ok: true, key };
 }
-
-/** The header a client sends to make a create safe to retry */
-const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
-
-/** Longest key we store: a UUID is 36 characters, so this is generous */
-const IDEMPOTENCY_KEY_MAX_LENGTH = 255;
 
 /**
  * The hash a stored key is compared with: SHA-256 of the parsed request, so
