@@ -6,11 +6,11 @@ import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { toActorColumns, type Actor } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { requireLiveEntity, type EntityIndexRow } from '../commons/entities';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { SynergyError } from '../commons/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
 import {
    recordEvents,
    RELATIONSHIP_UPDATED_FIELDS,
@@ -72,16 +72,12 @@ export const updateRelationshipEndpoint = defineEntityEndpoint({
       params: { id },
       body: changes,
    }): Promise<Relationship> {
-      const { tx, linkableTypes, enabledFeatures, actor } = context;
-      const row = await updateRelationship(tx, {
+      const row = await updateRelationship(context, {
          relationshipId: id,
          changes,
-         actor,
-         linkableTypes,
-         enabledFeatures,
       });
 
-      return readRelationshipBody(tx, row, linkableTypes, enabledFeatures);
+      return readRelationshipBody(context, row);
    },
 });
 
@@ -91,12 +87,6 @@ interface UpdateRelationshipPayload {
    relationshipId: string;
    /** The end state of the fields to change; a field left out stays as it is */
    changes: UpdateRelationshipRequest;
-   /** Who is changing the relationship */
-   actor: Actor;
-   /** The registry's map of linkable types */
-   linkableTypes: LinkableTypes;
-   /** The caller's enabled feature keys */
-   enabledFeatures: ReadonlyArray<string>;
 }
 
 /**
@@ -119,11 +109,11 @@ interface UpdateRelationshipPayload {
  */
 export const updateRelationship = withUserLock(
    async function updateRelationship(
-      tx: RlsTx,
+      context: SynergyContext,
       payload: UpdateRelationshipPayload,
    ): Promise<RelationshipDetailRows> {
-      const { relationshipId, changes, actor, linkableTypes, enabledFeatures } =
-         payload;
+      const { tx, actor } = context;
+      const { relationshipId, changes } = payload;
 
       const current = await requireLiveRelationship(tx, relationshipId);
       const plan = createRelationshipUpdatePlan(
@@ -142,13 +132,7 @@ export const updateRelationship = withUserLock(
       const allowedChange =
          plan.onlyRemoves || plan.onlyMoves
             ? undefined
-            : await requireAllowedChange(
-                 tx,
-                 current,
-                 plan,
-                 linkableTypes,
-                 enabledFeatures,
-              );
+            : await requireAllowedChange(context, current, plan);
       const snapshot = await readMovedSnapshot(tx, current, allowedChange);
 
       const updatedRow = requireRow(
@@ -161,16 +145,15 @@ export const updateRelationship = withUserLock(
       const updated = toRelationshipRow(updatedRow);
 
       await recordEvents(
-         tx,
+         context,
          createRelationshipUpdateEvents(plan, {
             subjectId: relationshipId,
-            actor,
             ends: toRelationshipEnds(updated),
          }),
       );
 
       if (plan.becomesTombstone) {
-         await completeRelationshipRemoval(tx, { removed: updated, actor });
+         await completeRelationshipRemoval(context, updated);
       }
 
       return readRelationshipDetail(tx, updated);
@@ -348,20 +331,14 @@ interface AllowedChange {
  * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary` or `cycle`.
  */
 async function requireAllowedChange(
-   tx: RlsTx,
+   context: SynergyContext,
    current: RelationshipRow,
    plan: RelationshipUpdatePlan,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<AllowedChange> {
+   const { tx } = context;
    // A list has no target: only its source can be checked
    if (current.role === 'list') {
-      await requireLiveEntity(
-         tx,
-         current.fromId,
-         linkableTypes,
-         enabledFeatures,
-      );
+      await requireLiveEntity(context, current.fromId);
       return { target: undefined, newType: undefined };
    }
 
@@ -370,13 +347,7 @@ async function requireAllowedChange(
    const newType = typeChanges
       ? await requireActiveRelationshipType(tx, plan.next.type)
       : undefined;
-   const { target } = await requireLiveEnds(
-      tx,
-      fromId,
-      toId,
-      linkableTypes,
-      enabledFeatures,
-   );
+   const { target } = await requireLiveEnds(context, fromId, toId);
 
    const closesCycle =
       newType?.kind === 'reference' &&
@@ -445,8 +416,6 @@ function createUpdateColumns(
 interface RelationshipEventSubject {
    /** The relationship's id */
    subjectId: string;
-   /** Who made the change */
-   actor: Actor;
    /** The two entities the relationship joins */
    ends: RelationshipEnds;
 }
@@ -458,7 +427,7 @@ interface RelationshipEventSubject {
  */
 export function createRelationshipUpdateEvents(
    plan: RelationshipUpdatePlan,
-   { subjectId, actor, ends }: RelationshipEventSubject,
+   { subjectId, ends }: RelationshipEventSubject,
 ): OutboxEvent[] {
    // Each candidate event with the rule that decides whether it happens
    const candidates: ReadonlyArray<[boolean, OutboxEvent]> = [
@@ -466,7 +435,6 @@ export function createRelationshipUpdateEvents(
          plan.changedFields.length > 0,
          {
             subjectId,
-            actor,
             kind: 'relationship.updated',
             payload: { ...ends, fields: plan.changedFields },
          },
@@ -475,7 +443,6 @@ export function createRelationshipUpdateEvents(
          plan.attachedChanges,
          {
             subjectId,
-            actor,
             kind: plan.next.attached
                ? 'relationship.attached'
                : 'relationship.detached',
@@ -484,7 +451,7 @@ export function createRelationshipUpdateEvents(
       ],
       [
          plan.becomesTombstone,
-         { subjectId, actor, kind: 'relationship.deleted', payload: ends },
+         { subjectId, kind: 'relationship.deleted', payload: ends },
       ],
    ];
 

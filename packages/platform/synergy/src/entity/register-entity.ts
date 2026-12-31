@@ -1,6 +1,7 @@
 import { withUserLock } from '@sidekick/core/db';
 
-import { currentUserId, toActorColumns, type Actor } from '../commons/actor';
+import { currentUserId, toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import type { EntityIndexRow } from '../commons/entities';
 import { SynergyError } from '../commons/errors';
@@ -20,21 +21,30 @@ export interface RegisterEntityPayload {
    displayName: string;
    /** The entity's title, if it has one */
    title?: string;
-   /** Who is creating the entity */
-   actor: Actor;
 }
 
 /**
- * Creates an entity's index row. The provider calls it in the same transaction
- * that inserts its own row. Throws SynergyError `id_in_use` if the id is taken,
- * by a live entity, a deleted one or another user's: the provider decides
- * beforehand whether a repeated create is a replay.
+ * Creates an entity's index row, its first version and `entity.created`. A
+ * feature calls it from its create endpoint, with the endpoint's context, in
+ * the same transaction that inserts its own row:
+ *
+ * ```ts
+ * await registerEntity(context, { id, provider: NOTES, type: 'note', displayName });
+ * ```
+ *
+ * The context gives the transaction and the actor that the rows name as the
+ * writer (D335). Throws SynergyError `id_in_use` if the id is taken, by a live
+ * entity, a deleted one or another user's: the feature decides beforehand
+ * whether a repeated create is a replay (createOrReplay).
+ * @param context The endpoint's SynergyContext
+ * @param payload The entity's id, provider, type and names
  */
 export const registerEntity = withUserLock(
    async function registerEntityMutation(
-      tx,
+      context: SynergyContext,
       payload: RegisterEntityPayload,
    ): Promise<EntityIndexRow> {
+      const { tx, actor } = context;
       // A plain insert on a taken id fails the whole transaction (Postgres
       // aborts it), so the conflict must be a normal result: zero rows back.
       // That also covers an id that is a tombstone or another user's.
@@ -46,7 +56,7 @@ export const registerEntity = withUserLock(
             type: payload.type,
             displayName: payload.displayName,
             title: payload.title,
-            ...toActorColumns(payload.actor),
+            ...toActorColumns(actor),
             userId: currentUserId,
          })
          .onConflictDoNothing({ target: entityIndex.id })
@@ -62,13 +72,12 @@ export const registerEntity = withUserLock(
          userId: currentUserId,
          entityId: entity.id,
          version: entity.version,
-         ...toActorColumns(payload.actor),
+         ...toActorColumns(actor),
       });
 
-      await recordEvent(tx, {
+      await recordEvent(context, {
          kind: 'entity.created',
          subjectId: entity.id,
-         actor: payload.actor,
          payload: { provider: entity.provider, type: entity.type },
       });
 

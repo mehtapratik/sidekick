@@ -23,7 +23,10 @@ const note: LinkableEntity = {
 describe('decideEntityAvailability', () => {
    it('is live for a registered, entitled, live target', () => {
       expect(
-         decideEntityAvailability(note, linkableTypes, ['sandbox-notes']),
+         decideEntityAvailability(note, {
+            linkableTypes,
+            enabledFeatures: ['sandbox-notes'],
+         }),
       ).toBe('live');
    });
 
@@ -31,15 +34,17 @@ describe('decideEntityAvailability', () => {
       expect(
          decideEntityAvailability(
             { ...note, provider: 'sandbox-tasks', type: 'task' },
-            linkableTypes,
-            ['sandbox-notes'],
+            { linkableTypes, enabledFeatures: ['sandbox-notes'] },
          ),
       ).toBe('unknown');
    });
 
    it('is locked when the caller lacks the type entitlement', () => {
       expect(
-         decideEntityAvailability(note, linkableTypes, ['sandbox-tasks']),
+         decideEntityAvailability(note, {
+            linkableTypes,
+            enabledFeatures: ['sandbox-tasks'],
+         }),
       ).toBe('locked');
    });
 
@@ -47,21 +52,26 @@ describe('decideEntityAvailability', () => {
       expect(
          decideEntityAvailability(
             { ...note, deletedAt: new Date() },
-            linkableTypes,
-            ['sandbox-notes'],
+            { linkableTypes, enabledFeatures: ['sandbox-notes'] },
          ),
       ).toBe('deleted');
    });
 
    it('is unknown when the target has no index row', () => {
       expect(
-         decideEntityAvailability(undefined, linkableTypes, ['sandbox-notes']),
+         decideEntityAvailability(undefined, {
+            linkableTypes,
+            enabledFeatures: ['sandbox-notes'],
+         }),
       ).toBe('unknown');
    });
 
    it('puts unknown before locked', () => {
       expect(
-         decideEntityAvailability(undefined, linkableTypes, ['sandbox-tasks']),
+         decideEntityAvailability(undefined, {
+            linkableTypes,
+            enabledFeatures: ['sandbox-tasks'],
+         }),
       ).toBe('unknown');
    });
 
@@ -69,8 +79,7 @@ describe('decideEntityAvailability', () => {
       expect(
          decideEntityAvailability(
             { ...note, deletedAt: new Date() },
-            linkableTypes,
-            ['sandbox-tasks'],
+            { linkableTypes, enabledFeatures: ['sandbox-tasks'] },
          ),
       ).toBe('locked');
    });

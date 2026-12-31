@@ -5,7 +5,7 @@ title: "Synergy Lesson 4 Walkthrough: Sandbox Providers and the First Routes"
 created: 2026-11-22
 updated: 2026-12-31
 kind: guidance
-version: 2.0.2
+version: 2.0.3
 tags:
    - build
    - walkthrough
@@ -27,6 +27,8 @@ applies_to:
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 > **Post note (2026-12-31):** every endpoint is now a definition ([[D333]]), and an expected failure is a thrown `ApiError` ([[D334]]). The handlers below are endpoints made by `defineEntityEndpoint`, such as `createNoteEndpoint`; `createErrorResponse`, `createSynergyErrorResponse`, `parseRequestBody` in a handler and the `lockUser` option are gone, because the wrapper parses the input and the lock follows the method. [[03-system-design/non-functional/security/with-api-guard|With API Guard]] shows the code as it is now. The code below shows it as it was when this lesson was written.
+
+> **Post note (2026-12-31):** Synergy's functions now take the endpoint's context first ([[D335]]): `registerEntity(context, payload)` and `saveEntityContent(context, payload)`, with no `actor` in the payload. `RlsTxWork` is gone; `withUserLock` wraps work whose first argument is a `TxContext` (`{ tx }`).
 
 # Synergy Lesson 4 Walkthrough — Sandbox Providers and the First Routes
 

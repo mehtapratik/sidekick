@@ -2,13 +2,13 @@ import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { idParamsSchema } from '@sidekick/core/api';
-import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
+import { requireRow, withUserLock } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { SynergyError } from '../commons/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
 import { recordEvent } from '../commons/outbox';
 import {
    requireRelationshipRole,
@@ -48,16 +48,12 @@ export const moveRelationshipSnapshotEndpoint = defineEntityEndpoint({
       params: { id },
       body: requested,
    }): Promise<Relationship> {
-      const { tx, linkableTypes, enabledFeatures, actor } = context;
-      const row = await moveRelationshipSnapshot(tx, {
+      const row = await moveRelationshipSnapshot(context, {
          relationshipId: id,
          requested,
-         actor,
-         linkableTypes,
-         enabledFeatures,
       });
 
-      return readRelationshipBody(tx, row, linkableTypes, enabledFeatures);
+      return readRelationshipBody(context, row);
    },
 });
 
@@ -67,12 +63,6 @@ interface MoveRelationshipSnapshotPayload {
    relationshipId: string;
    /** The target's version and revision the author has seen and confirms */
    requested: MoveRelationshipSnapshotRequest;
-   /** Who is confirming */
-   actor: Actor;
-   /** The registry's map of linkable types */
-   linkableTypes: LinkableTypes;
-   /** The caller's enabled feature keys */
-   enabledFeatures: ReadonlyArray<string>;
 }
 
 /**
@@ -89,16 +79,11 @@ interface MoveRelationshipSnapshotPayload {
  */
 const moveRelationshipSnapshot = withUserLock(
    async function moveRelationshipSnapshot(
-      tx: RlsTx,
+      context: SynergyContext,
       payload: MoveRelationshipSnapshotPayload,
    ): Promise<TargetedRelationshipRow> {
-      const {
-         relationshipId,
-         requested,
-         actor,
-         linkableTypes,
-         enabledFeatures,
-      } = payload;
+      const { tx, actor } = context;
+      const { relationshipId, requested } = payload;
 
       const current = await requireLiveRelationship(tx, relationshipId);
       const type = await getRelationshipType(tx, current.type);
@@ -108,11 +93,9 @@ const moveRelationshipSnapshot = withUserLock(
       }
 
       const { target } = await requireLiveEnds(
-         tx,
+         context,
          current.fromId,
          current.toId,
-         linkableTypes,
-         enabledFeatures,
       );
 
       const move = decideSnapshotMove({ requested, current, target });
@@ -137,10 +120,9 @@ const moveRelationshipSnapshot = withUserLock(
             .returning(),
       );
 
-      await recordEvent(tx, {
+      await recordEvent(context, {
          subjectId: relationshipId,
          kind: 'relationship.snapshot_moved',
-         actor,
          payload: {
             ...toRelationshipEnds(moved),
             from: { version: current.toVersion, revision: current.toRevision },

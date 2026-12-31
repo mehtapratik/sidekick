@@ -2,27 +2,20 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../../commons/actor';
+import { toActorColumns } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import type { TagRow } from '../../commons/tags';
 import { entityIndex } from '../../entity/db-schema/entity-index';
 import { tagApplications } from '../db-schema/tag-applications';
 import { tags } from '../db-schema/tags';
-
-/** What markEntityUpdated needs */
-interface MarkEntityUpdatedPayload {
-   /** The id of the entity */
-   id: string;
-   /** Who made the change */
-   actor: Actor;
-}
 
 /**
  * Moves an entity's `updated_at` for a change beside its content, such as a
  * tag. `edited_at` and the counters stay: they are for the author's content.
  */
 export const markEntityUpdated = withUserLock(async function markEntityUpdated(
-   tx: RlsTx,
-   { id, actor }: MarkEntityUpdatedPayload,
+   { tx, actor }: SynergyContext,
+   id: string,
 ): Promise<void> {
    await tx
       .update(entityIndex)

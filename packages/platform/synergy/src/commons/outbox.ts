@@ -1,7 +1,8 @@
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
 import type { EntityStatus } from '../entity/commons/contracts/entity';
-import { currentUserId, toActorColumns, type Actor } from './actor';
+import { currentUserId, toActorColumns } from './actor';
+import type { SynergyContext } from './context';
 import { outbox, type OUTBOX_EVENT_KINDS } from './db-schema/outbox';
 
 /** One of the kinds in OUTBOX_EVENT_KINDS */
@@ -68,8 +69,6 @@ interface OutboxPayloads {
 interface OutboxEventBase {
    /** The entity, relationship or tag the event is about */
    subjectId: string;
-   /** Who made the change */
-   actor: Actor;
 }
 
 /** An event of one kind, with that kind's payload */
@@ -85,11 +84,11 @@ export type OutboxEvent = {
 
 /**
  * Writes one event to the outbox in the caller's transaction, so the event
- * commits or rolls back with the change it describes. No RETURNING:
- * app_runtime may insert into the outbox but not read it.
+ * commits or rolls back with the change it describes. The context's actor made
+ * the change. No RETURNING: app_runtime may insert into the outbox but not read it.
  */
 export const recordEvent = withUserLock(async function recordEventWrite(
-   tx,
+   { tx, actor }: SynergyContext,
    event: OutboxEvent,
 ): Promise<void> {
    await tx.insert(outbox).values({
@@ -97,7 +96,7 @@ export const recordEvent = withUserLock(async function recordEventWrite(
       kind: event.kind,
       subjectId: event.subjectId,
       payload: event.payload,
-      ...toActorColumns(event.actor),
+      ...toActorColumns(actor),
    });
 });
 
@@ -106,10 +105,10 @@ export const recordEvent = withUserLock(async function recordEventWrite(
  * time, not in parallel: readers see them in the order they happened.
  */
 export async function recordEvents(
-   tx: RlsTx,
+   context: SynergyContext,
    events: ReadonlyArray<OutboxEvent>,
 ): Promise<void> {
    for (const event of events) {
-      await recordEvent(tx, event);
+      await recordEvent(context, event);
    }
 }

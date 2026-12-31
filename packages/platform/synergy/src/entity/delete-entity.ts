@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { getEntity } from '../commons/entities';
 import { SynergyError } from '../commons/errors';
@@ -22,14 +23,20 @@ export interface DeleteEntityPayload {
    provider: string;
    /** The provider's key for the entity's type, such as `note` */
    type: string;
-   /** Who is deleting it */
-   actor: Actor;
 }
 
 /**
  * Deletes an entity: it becomes a tombstone, and its live outgoing
- * relationships go with it (removeOutgoingRelationships). The provider calls it
- * in the transaction that soft-deletes its own row. Under the user lock:
+ * relationships go with it (removeOutgoingRelationships). A feature calls it
+ * from its delete endpoint, with the endpoint's context, in the transaction
+ * that soft-deletes its own row:
+ *
+ * ```ts
+ * await deleteEntity(context, { id, provider: NOTES, type: 'note' });
+ * ```
+ *
+ * The context gives the transaction and the actor that the rows name as the
+ * writer (D335). Under the user lock:
  *
  * 1. The entity must be this provider's and of this type, so a notes route
  *    can't delete a task.
@@ -39,12 +46,15 @@ export interface DeleteEntityPayload {
  *
  * Its status does not change. Throws SynergyError `not_found`, or
  * `delete_blocked` with `referencedBy`.
+ * @param context The endpoint's SynergyContext
+ * @param payload The entity's id, and the provider and type that own it
  */
 export const deleteEntity = withUserLock(async function deleteEntity(
-   tx: RlsTx,
+   context: SynergyContext,
    payload: DeleteEntityPayload,
 ): Promise<void> {
-   const { id, provider, type, actor } = payload;
+   const { tx, actor } = context;
+   const { id, provider, type } = payload;
 
    const entity = await getEntity(tx, id, { includeDeleted: true });
    if (entity?.provider !== provider || entity.type !== type) {
@@ -73,23 +83,14 @@ export const deleteEntity = withUserLock(async function deleteEntity(
       })
       .where(eq(entityIndex.id, id));
 
-   await recordEvent(tx, {
+   await recordEvent(context, {
       kind: 'entity.deleted',
       subjectId: id,
-      actor,
       payload: { provider, type },
    });
 
-   await removeOutgoingRelationships(tx, { entityId: id, actor });
+   await removeOutgoingRelationships(context, id);
 });
-
-/** What removeOutgoingRelationships needs */
-interface RemoveOutgoingRelationshipsPayload {
-   /** The deleted entity */
-   entityId: string;
-   /** Who deleted the entity */
-   actor: Actor;
-}
 
 /**
  * Tombstones every live relationship from a deleted entity in one batch. A
@@ -100,10 +101,10 @@ interface RemoveOutgoingRelationshipsPayload {
  */
 const removeOutgoingRelationships = withUserLock(
    async function removeOutgoingRelationships(
-      tx: RlsTx,
-      payload: RemoveOutgoingRelationshipsPayload,
+      context: SynergyContext,
+      entityId: string,
    ): Promise<void> {
-      const { entityId, actor } = payload;
+      const { tx, actor } = context;
 
       const removed = await tx
          .update(relationships)
@@ -122,10 +123,9 @@ const removeOutgoingRelationships = withUserLock(
          .returning();
 
       await recordEvents(
-         tx,
+         context,
          removed.map((relationship) => ({
             subjectId: relationship.id,
-            actor,
             kind: 'relationship.deleted',
             payload: toRelationshipEnds(relationship),
          })),

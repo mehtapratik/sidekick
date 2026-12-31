@@ -1,7 +1,7 @@
 import { idParamsSchema } from '@sidekick/core/api';
 import { withUserLock } from '@sidekick/core/db';
 
-import type { Actor } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import {
    getEntity,
@@ -35,12 +35,11 @@ export const changeEntityStatusEndpoint = defineEntityEndpoint({
       params: { id },
       body: { status },
    }): Promise<EntityRead> {
-      const { tx, linkableTypes, enabledFeatures, actor } = context;
-      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
+      await requireLiveEntity(context, id);
 
-      const row = await setEntityStatus(tx, { id, status, actor });
+      const row = await setEntityStatus(context, { id, status });
 
-      return readEntityWithDetails(tx, row, linkableTypes, enabledFeatures);
+      return readEntityWithDetails(context, row);
    },
 });
 
@@ -50,8 +49,6 @@ interface SetEntityStatusPayload {
    id: string;
    /** The status it moves to */
    status: ExplicitEntityStatus;
-   /** Who is changing it */
-   actor: Actor;
 }
 
 /**
@@ -63,11 +60,12 @@ interface SetEntityStatusPayload {
  */
 export const setEntityStatus = withUserLock(
    async function setEntityStatusMutation(
-      tx,
-      payload: SetEntityStatusPayload,
+      context: SynergyContext,
+      { id, status }: SetEntityStatusPayload,
    ): Promise<EntityIndexRow> {
-      const { id, status, actor } = payload;
-      const current = await getEntity(tx, id, { includeDeleted: false });
+      const current = await getEntity(context.tx, id, {
+         includeDeleted: false,
+      });
       if (!current) {
          throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
       }
@@ -76,6 +74,6 @@ export const setEntityStatus = withUserLock(
          throw new SynergyError(SYNERGY_ERROR_CODE.ENTITY_SUPERSEDED);
       }
 
-      return writeEntityStatus(tx, { current, status, actor });
+      return writeEntityStatus(context, { current, status });
    },
 );

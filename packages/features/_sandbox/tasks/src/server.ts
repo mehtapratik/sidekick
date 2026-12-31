@@ -13,8 +13,8 @@ import {
    registerEntity,
    saveEntityContent,
    SynergyError,
-   type Actor,
    type LinkableTypeServer,
+   type SynergyContext,
 } from '@sidekick/synergy/server';
 
 import {
@@ -60,29 +60,22 @@ async function findTask(tx: RlsTx, id: string): Promise<Task | undefined> {
    return toTask(row, entity.contentSeq);
 }
 
-/** Who creates a task: the user who owns it, and the writer Synergy records */
-interface TaskAuthor {
-   userId: string;
-   actor: Actor;
-}
-
-/** Registers the task's entity with Synergy and inserts the task */
+/** Registers the task's entity with Synergy and inserts the task for the caller */
 async function insertTask(
-   tx: RlsTx,
-   { userId, actor }: TaskAuthor,
+   context: SynergyContext,
    request: CreateTaskRequest,
 ): Promise<Task> {
+   const { tx, userId } = context;
    const { id, title, done } = request;
 
    // Order of operations, synergy's registerEntity or entity's own mutation,
    // doesn't matter for correctness: any throw rolls back both writes (D268).
-   const registeredEntity = await registerEntity(tx, {
+   const registeredEntity = await registerEntity(context, {
       id,
       provider: FEATURE_KEY,
       type: ENTITY_TYPE.TASK,
       displayName: title,
       title,
-      actor,
    });
 
    const insertedTask = requireRow(
@@ -106,24 +99,22 @@ async function insertTask(
  * someone saved since the request's baseline.
  */
 async function updateTask(
-   tx: RlsTx,
-   actor: Actor,
+   context: SynergyContext,
    id: string,
    request: SaveTaskRequest,
 ): Promise<Task> {
    const { title, done, baselineContentSeq, bump, changeNote } = request;
 
-   const savedEntity = await saveEntityContent(tx, {
+   const savedEntity = await saveEntityContent(context, {
       id,
       baselineContentSeq,
       bump,
       changeNote,
       displayName: title,
       title,
-      actor,
    });
 
-   const [updatedTask] = await tx
+   const [updatedTask] = await context.tx
       .update(sandboxTasks)
       .set({
          title,
@@ -160,7 +151,7 @@ export const createTaskEndpoint = defineEntityEndpoint({
          find: () => findTask(context.tx, id),
          matches: (existing) =>
             existing.title === title && existing.done === done,
-         create: () => insertTask(context.tx, context, request),
+         create: () => insertTask(context, request),
       });
    },
 });
@@ -175,7 +166,7 @@ export const saveTaskEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    body: saveTaskRequestSchema,
    async handle({ context, params: { id }, body: request }): Promise<Task> {
-      return updateTask(context.tx, context.actor, id, request);
+      return updateTask(context, id, request);
    },
 });
 
@@ -188,18 +179,15 @@ export const saveTaskEndpoint = defineEntityEndpoint({
 export const deleteTaskEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    async handle({ context, params: { id } }): Promise<void> {
-      const { tx, actor } = context;
-
-      await deleteEntity(tx, {
+      await deleteEntity(context, {
          id,
          provider: FEATURE_KEY,
          type: ENTITY_TYPE.TASK,
-         actor,
       });
 
       // Only a live row: the trigger refuses to update a tombstone, so a
       // repeated delete must match nothing
-      await tx
+      await context.tx
          .update(sandboxTasks)
          .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
          .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)));

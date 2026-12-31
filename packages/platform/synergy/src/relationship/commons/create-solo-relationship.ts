@@ -1,9 +1,9 @@
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
-import { currentUserId, toActorColumns, type Actor } from '../../commons/actor';
+import { currentUserId, toActorColumns } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { SynergyError } from '../../commons/errors';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import { recordEvent } from '../../commons/outbox';
 import {
    requireRelationshipRole,
@@ -39,12 +39,6 @@ interface CreateRelationshipPayload {
    confirm?: boolean;
    /** What keeps the new relationship live: attached by the user, or mentioned in the source's content */
    holder: 'attached' | 'mentioned';
-   /** Who is creating the relationship */
-   actor: Actor;
-   /** The registry's map of linkable types */
-   linkableTypes: LinkableTypes;
-   /** The caller's enabled feature keys */
-   enabledFeatures: ReadonlyArray<string>;
 }
 
 /**
@@ -64,32 +58,16 @@ interface CreateRelationshipPayload {
  */
 export const createRelationship = withUserLock(
    async function createRelationship(
-      tx: RlsTx,
+      context: SynergyContext,
       payload: CreateRelationshipPayload,
    ): Promise<SoloRelationshipRow> {
-      const {
-         id,
-         fromId,
-         toId,
-         type,
-         label,
-         anchoredText,
-         confirm,
-         holder,
-         actor,
-         linkableTypes,
-         enabledFeatures,
-      } = payload;
+      const { tx, actor } = context;
+      const { id, fromId, toId, type, label, anchoredText, confirm, holder } =
+         payload;
 
       requireDifferentEnds({ fromId, toId });
 
-      const { source, target } = await requireLiveEnds(
-         tx,
-         fromId,
-         toId,
-         linkableTypes,
-         enabledFeatures,
-      );
+      const { source, target } = await requireLiveEnds(context, fromId, toId);
 
       const relationshipType = await requireActiveRelationshipType(tx, type);
 
@@ -135,9 +113,8 @@ export const createRelationship = withUserLock(
       }
       const solo = requireRelationshipRole(createdRow, 'solo');
 
-      await recordEvent(tx, {
+      await recordEvent(context, {
          subjectId: id,
-         actor,
          kind: 'relationship.created',
          payload: {
             ...toRelationshipEnds(solo),
@@ -146,7 +123,7 @@ export const createRelationship = withUserLock(
       });
 
       if (startsSupersede) {
-         await markEntitySuperseded(tx, { id: fromId, actor });
+         await markEntitySuperseded(context, fromId);
       }
 
       return solo;

@@ -8,6 +8,7 @@ import { createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { registerEntity } from '../../src/entity/register-entity';
 import { relationships } from '../../src/relationship/db-schema/relationships';
+import { withTestContext } from '../helpers';
 
 // The database alone refuses a bad list row: these tests write rows as
 // app_runtime, with no API in between, and read the constraint's name off the
@@ -26,13 +27,12 @@ function refusedBy(constraintName: string) {
 
 async function registerNewEntity() {
    const id = randomUUID();
-   await withRLS(owner, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(owner, (context) =>
+      registerEntity(context, {
          id,
          provider: 'sandbox-notes',
          type: 'note',
          displayName: 'an entity',
-         actor: { kind: 'human', id: owner },
       }),
    );
    return id;

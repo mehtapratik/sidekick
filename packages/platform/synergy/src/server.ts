@@ -19,7 +19,6 @@ export {
    createSynergyContextWrapper,
    defineEntityEndpoint,
 } from './commons/entity-endpoint';
-export type { Actor } from './commons/actor';
 export {
    buildLinkableTypeKey,
    buildLinkableTypes,

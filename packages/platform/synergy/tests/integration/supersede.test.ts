@@ -13,7 +13,12 @@ import { registerEntity } from '../../src/entity/register-entity';
 import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
 import { deleteRelationshipEndpoint } from '../../src/relationship/delete-relationship';
 import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
-import { NOTES, signInAs, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves supersede end to end: the real guard, handler and database, with
 // only the Supabase session faked (see signInAs).
@@ -70,13 +75,12 @@ function supersede(oldId: string, newId: string, confirm?: boolean) {
 
 async function newNote(): Promise<string> {
    const id = randomUUID();
-   await withRLS(owner, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(owner, (context) =>
+      registerEntity(context, {
          id,
          provider: NOTES,
          type: 'note',
          displayName: 'A note',
-         actor: { kind: 'human', id: owner },
       }),
    );
    return id;

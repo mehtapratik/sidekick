@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-31
 kind: spec
-version: 1.29.0
+version: 1.30.0
 tags:
    - system-design
    - synergy
@@ -190,6 +190,22 @@ A provider saves inside one transaction that `withApiGuard` opens with the user 
 **D265** `rule` #synergy #concurrency #lint: Every write in Synergy runs inside `withUserLock(...)`, which takes the user lock before the write function runs; the lint rule `sidekick/require-user-lock` fails any insert, update or delete in Synergy's `src/` (tests excluded) outside it. derived-from [[D202]]
 
 `withUserLock` lives in `@sidekick/core/db` since lesson 4, and the lock statement itself is only reachable through it or through `withRLS`'s `lockUser`, which `withApiGuard` sets for every method except `GET` and `HEAD`. The rule checks every write call, so a helper that writes must be wrapped too; taking the lock twice in one transaction is free. It can't see raw SQL through `tx.execute`. Every write route takes the lock at the start of its transaction (lesson 4; since [[D333]] the method decides it), so no transaction holds a provider row lock before the user lock, and two tabs can't deadlock.
+
+A provider calls Synergy with the context its endpoint gets ([[D335]]): the transaction, the user, the actor, the linkable types and the caller's enabled features, in one argument. A payload holds only the facts of the call, so a provider cannot pass the wrong actor or forget the caller's features:
+
+```ts
+export const deleteNoteEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   async handle({ context, params: { id } }): Promise<void> {
+      await deleteEntity(context, {
+         id,
+         provider: FEATURE_KEY,
+         type: ENTITY_TYPE.NOTE,
+      });
+      // ...then the provider's own row, in the same transaction (context.tx)
+   },
+});
+```
 
 - **Create:** register the entity's index row (id, provider, type, display name).
 - **Save content:** the provider sends the base `content_seq`, revision or version, the optional change note, and the **current sets** it extracts from the new content with `extractRefs`: every relationship id the content mentions, and every anchor with its quote. It also declares the links this save creates (below). Synergy then:

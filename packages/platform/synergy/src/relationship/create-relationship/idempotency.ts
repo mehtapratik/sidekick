@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
 import { currentUserId } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { SynergyError } from '../../commons/errors';
 import { idempotencyKeys } from '../db-schema/idempotency-keys';
@@ -76,7 +77,7 @@ export async function findStoredResponse(
  */
 export const saveStoredResponse = withUserLock(
    async function saveStoredResponse(
-      tx,
+      { tx }: SynergyContext,
       key: string,
       response: StoredResponse,
    ): Promise<void> {

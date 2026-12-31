@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
-import type { Actor } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import {
    getEntity,
@@ -13,14 +13,6 @@ import { SynergyError } from '../../commons/errors';
 import type { EntityStatus } from '../../entity/commons/contracts/entity';
 import { entityIndex } from '../../entity/db-schema/entity-index';
 
-/** What markEntitySuperseded and markEntityActive need */
-interface MarkEntityStatusPayload {
-   /** The id of the entity */
-   id: string;
-   /** Who made the change that moves the status */
-   actor: Actor;
-}
-
 /**
  * Moves an entity to a status that its `superseded-by` links decide. A
  * tombstone is moved too, so a later restore (backlog B36) brings back a status that
@@ -28,16 +20,16 @@ interface MarkEntityStatusPayload {
  * entity with.
  */
 async function markEntityStatus(
-   tx: RlsTx,
-   { id, actor }: MarkEntityStatusPayload,
+   context: SynergyContext,
+   id: string,
    status: EntityStatus,
 ): Promise<EntityIndexRow> {
-   const current = await getEntity(tx, id, { includeDeleted: true });
+   const current = await getEntity(context.tx, id, { includeDeleted: true });
    if (!current) {
       throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
    }
 
-   return writeEntityStatus(tx, { current, status, actor });
+   return writeEntityStatus(context, { current, status });
 }
 
 /**
@@ -45,10 +37,10 @@ async function markEntityStatus(
  * it calls this, in the link's own transaction.
  */
 export function markEntitySuperseded(
-   tx: RlsTx,
-   payload: MarkEntityStatusPayload,
+   context: SynergyContext,
+   id: string,
 ): Promise<EntityIndexRow> {
-   return markEntityStatus(tx, payload, 'superseded');
+   return markEntityStatus(context, id, 'superseded');
 }
 
 /**
@@ -56,10 +48,10 @@ export function markEntitySuperseded(
  * `superseded-by` link calls this, in the removal's own transaction.
  */
 export function markEntityActive(
-   tx: RlsTx,
-   payload: MarkEntityStatusPayload,
+   context: SynergyContext,
+   id: string,
 ): Promise<EntityIndexRow> {
-   return markEntityStatus(tx, payload, 'active');
+   return markEntityStatus(context, id, 'active');
 }
 
 /** Reads the index rows of these entities, tombstones included, in no fixed order */

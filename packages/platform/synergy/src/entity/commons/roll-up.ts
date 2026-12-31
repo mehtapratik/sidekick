@@ -2,11 +2,11 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
+import type { EntityAccess } from '../../commons/context';
 import {
    decideEntityAvailability,
    type EntityIndexRow,
 } from '../../commons/entities';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import {
    requireRelationshipRole,
    type TargetedRelationshipRow,
@@ -107,19 +107,14 @@ export function decideRollUp(
  */
 export function toRollUpItem(
    { relationship, target }: OutgoingReferenceRow,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
+   access: EntityAccess,
 ): RelationshipRollUpItem {
    return {
       id: relationship.id,
       ...decideRelationshipStaleness({
          // listOutgoingReferences returns references only
          kind: 'reference',
-         targetAvailability: decideEntityAvailability(
-            target,
-            linkableTypes,
-            enabledFeatures,
-         ),
+         targetAvailability: decideEntityAvailability(target, access),
          snapshot: {
             version: relationship.toVersion,
             revision: relationship.toRevision,

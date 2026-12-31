@@ -3,7 +3,8 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { SynergyError } from '../commons/errors';
@@ -24,11 +25,7 @@ export const renameTagEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    body: tagNameRequestSchema,
    async handle({ context, params: { id }, body: { name } }): Promise<Tag> {
-      const tag = await renameTag(context.tx, {
-         id,
-         name,
-         actor: context.actor,
-      });
+      const tag = await renameTag(context, { id, name });
 
       return toTag(tag);
    },
@@ -40,8 +37,6 @@ interface RenameTagPayload {
    id: string;
    /** The new name, already parsed by tagNameSchema */
    name: string;
-   /** Who is renaming the tag */
-   actor: Actor;
 }
 
 /**
@@ -55,9 +50,10 @@ interface RenameTagPayload {
  * Throws SynergyError `not_found`, or `tag_name_in_use`.
  */
 const renameTag = withUserLock(async function renameTag(
-   tx: RlsTx,
-   { id, name, actor }: RenameTagPayload,
+   context: SynergyContext,
+   { id, name }: RenameTagPayload,
 ): Promise<TagRow> {
+   const { tx, actor } = context;
    const [tag] = await tx
       .select()
       .from(tags)
@@ -101,10 +97,9 @@ const renameTag = withUserLock(async function renameTag(
          .returning(),
    );
 
-   await recordEvent(tx, {
+   await recordEvent(context, {
       kind: 'tag.renamed',
       subjectId: id,
-      actor,
       payload: {},
    });
 

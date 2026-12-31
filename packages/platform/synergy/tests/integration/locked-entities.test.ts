@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { createSynergyContextWrapper } from '../../src/commons/entity-endpoint';
@@ -22,11 +21,11 @@ import { updateRelationshipEndpoint } from '../../src/relationship/update-relati
 import { listEntityVersionsEndpoint } from '../../src/version-history/list-versions';
 import {
    LINKABLE_TYPE_REGISTRATIONS,
-   LINKABLE_TYPES,
    NOTES,
    signInAs,
    TASKS,
    withSynergyContext,
+   withTestContext,
 } from '../helpers';
 
 // A module that is off gives no answer about its own entities (D324). The real
@@ -96,13 +95,12 @@ const ENTITY_ROUTES: ReadonlyArray<
 
 async function newTask(user: string): Promise<string> {
    const id = randomUUID();
-   await withRLS(user, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(user, (context) =>
+      registerEntity(context, {
          id,
          provider: TASKS,
          type: 'task',
          displayName: 'Secret task',
-         actor: { kind: 'human', id: user },
       }),
    );
 
@@ -114,25 +112,20 @@ async function citeTaskWords() {
    const noteId = randomUUID();
    const taskId = await newTask(owner);
    const linkId = randomUUID();
-   await withRLS(owner, async (tx) => {
-      const actor = { kind: 'human', id: owner } as const;
-      await registerEntity(tx, {
+   await withTestContext(owner, async (context) => {
+      await registerEntity(context, {
          id: noteId,
          provider: NOTES,
          type: 'note',
          displayName: 'My note',
-         actor,
       });
-      await createRelationship(tx, {
+      await createRelationship(context, {
          id: linkId,
          fromId: noteId,
          toId: taskId,
          type: 'cites',
          anchoredText: 'secret words',
          holder: 'attached',
-         actor,
-         linkableTypes: LINKABLE_TYPES,
-         enabledFeatures: [NOTES, TASKS],
       });
    });
 
@@ -290,12 +283,11 @@ describe('a link into a module that is off', () => {
       const { noteId, linkId } = await citeTaskWords();
       await turnTasksOff(owner);
 
-      await withRLS(owner, (tx) =>
-         deleteEntity(tx, {
+      await withTestContext(owner, (context) =>
+         deleteEntity(context, {
             id: noteId,
             provider: NOTES,
             type: 'note',
-            actor: { kind: 'human', id: owner },
          }),
       );
 
