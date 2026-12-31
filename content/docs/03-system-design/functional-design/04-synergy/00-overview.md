@@ -279,7 +279,7 @@ Entity content (create, save, delete) goes through each provider's own routes, w
 | `GET /entities/:id/relationships` | `direction` (`out` default, or `in`), `type` (optional), `cursor` | 20 relationships, newest first, each with `state`, `relatedEntity` and, for a reference, `mark` and `attention` when there is something to show; `nextCursor` | `validation_failed`, `invalid_cursor` (400), `locked`, `not_found` |
 | `POST /relationships`                           | `role`: `solo` (default; id, from, to, type, label, `confirm`), `list` (id, from, type, label, `members: [{ id, toId }]`) or `member` (id, `parentId`, to, `after`); `Idempotency-Key` (optional) | the relationship; a list with its `members`                 | `cycle`, `locked`, `deprecated_vocabulary`, `confirmation_required` (with `referencedBy`), `id_in_use`, `idempotency_key_reused`, `invalid_idempotency_key`, `not_a_list`, `not_a_member`, `not_found` |
 | `GET /relationships/:id`                        | none                                                      | the live relationship; a list with its live `members` in position order; no `anchoredText` for a locked target ([[D324]]) | `not_found` (also deleted)                                                       |
-| `PATCH /relationships/:id`                      | label (`null` clears), type, `attached`, `after` (a member's place: a member id or `null` for first) | the relationship                                  | `cycle`, `locked` (not for a removal or a move), `deprecated_vocabulary`, `not_a_member`, `type_fixed`, `not_found` |
+| `PATCH /relationships/:id`                      | label (`null` clears), type, `attached`, `after` (a member's place: a member id or `null` for first) | the relationship; a list with its live `members`  | `cycle`, `locked` (not for a removal or a move), `deprecated_vocabulary`, `not_a_member`, `type_fixed`, `not_found` |
 | `DELETE /relationships/:id`                     | none                                                      | 200, empty body; a repeat is 200 too, with no new event | `not_found` (a missing or foreign id only)                                                                      |
 | `PATCH /relationships/:id/snapshot`             | `{ toVersion, toRevision }`: the target's counters the author saw ("still holds") | the relationship; a repeat is 200 and writes nothing | `not_found`, `locked`, `not_a_reference` (422), `snapshot_outdated` (409)                                                  |
 | `POST /relationships/resolve`                   | `[{ relationshipId, display }]`                           | resolved links, in request order                  | none per item: a missing one resolves as not found                               |
@@ -295,7 +295,9 @@ Entity content (create, save, delete) goes through each provider's own routes, w
 
 - A `solo` has a target: `toId`, the snapshot (`toVersion` and `toRevision`) and, for a link to words of the target, `anchoredText`.
 - A `member` has the same fields, plus `parentId` (its list) and `position`.
-- A `list` has none of them. `POST /relationships` and `GET /relationships/:id` answer it with its `members`; the `PATCH` routes answer it without them.
+- A `list` has none of them. It has `members`: its live members in position order.
+
+Each role has one shape. A list has its `members` in the answer of a `GET`, a `POST` and a `PATCH`, so a client can put any of these answers in its cache.
 
 `POST /relationships/resolve` is how a client asks for card and preview data: the server never parses content, so only the client knows each mention's display type.
 
@@ -375,7 +377,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 ## Decision History
 
 - 2026-12-25 · accepted · Tags are added by name and removed by id ([[D328]]), only tags in use are listed ([[D329]]), the format ([[D330]]); `POST /tags`, `/tags/:id/applications` and `invalid_tag` are gone (planning of Synergy lesson 12)
-- 2026-12-30 · accepted · The relationship that the API returns is a union on `role` ([[D331]]); the JSON is the same (review before 3b)
+- 2026-12-30 · accepted · The relationship that the API returns is a union on `role` ([[D331]]); the JSON is the same, except that `PATCH /relationships/:id` answers a list with its `members` (review before 3b)
 - 2026-12-25 · accepted · Delete, `save_conflict` and the entitlement check on every named entity built; a write refuses an unknown entity and a read shows it ([[D327]]); corrected: only links get a deletion batch id, not the entity (Synergy lesson 11)
 - 2026-12-24 · accepted · Scope review: no restore in the MVP ([[D323]]), a locked module never answers ([[D324]]), `untyped` is an association ([[D325]], replaces [[D319]]), and what else the MVP leaves out ([[D326]])
 - 2026-12-24 · revised · After the review of the lesson 11 plan: the reasons and their order ([[D306]]), one rule set for restores ([[D281]]), a repeated restore tries again ([[D309]]); `untyped` links don't block a delete ([[D319]]); a save names the links it can't create ([[D320]])

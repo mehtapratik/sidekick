@@ -686,7 +686,7 @@ describe('deleting a list and its members', () => {
    it('takes the members too when a PATCH detaches the list', async () => {
       const { created, listId } = await newList();
 
-      await withRLS(owner, (tx) =>
+      const detached = await withRLS(owner, (tx) =>
          updateRelationship(tx, {
             relationshipId: listId,
             changes: { attached: false },
@@ -702,7 +702,7 @@ describe('deleting a list and its members', () => {
       );
       expect(list?.deletedAt).not.toBeNull();
       expect(member?.deletionBatchId).toBe(list?.deletionBatchId);
-      expect(await readTargets(listId)).toEqual([]);
+      expect(detached).toMatchObject({ id: listId, members: [] });
    });
 });
 

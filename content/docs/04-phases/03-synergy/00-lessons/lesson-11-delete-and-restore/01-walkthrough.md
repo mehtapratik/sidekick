@@ -30,7 +30,7 @@ It shipped as [sidekick#107](https://github.com/mehtapratik/sidekick/pull/107), 
 
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
 
-> **Post note (2026-12-30):** [sidekick#115](https://github.com/mehtapratik/sidekick/pull/115) made `Relationship` a union on `role` ([[D331]]). `toRelationship` is now one function for each role, and `readRelationshipDetailBody` replaces `createRelationshipMapper`. The JSON of the API is the same. The code in this page shows the lesson as it was merged.
+> **Post note (2026-12-30):** [sidekick#115](https://github.com/mehtapratik/sidekick/pull/115) made `Relationship` a union on `role` ([[D331]]). `toRelationship` is now one function for each role, and `readRelationshipBody` also maps a list with its members, so `createRelationshipMapper` is gone. `PATCH /relationships/:id` now answers a list with its `members`; the rest of the JSON is the same. The code in this page shows the lesson as it was merged.
 
 ## How to read this page
 

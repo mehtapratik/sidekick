@@ -122,9 +122,19 @@ export interface RelationshipListRows extends ListRelationshipRow {
    members: MemberRelationshipRow[];
 }
 
-/** A relationship as a read answers it: a list comes with its live members */
+/** A relationship as the API answers it: a list comes with its live members */
 export type RelationshipDetailRows =
    TargetedRelationshipRow | RelationshipListRows;
+
+/** Reads what a list adds to its row: its live members in position order */
+async function readRelationshipDetail(
+   tx: RlsTx,
+   relationship: RelationshipRow,
+): Promise<RelationshipDetailRows> {
+   return relationship.role === 'list'
+      ? { ...relationship, members: await listMembers(tx, relationship.id) }
+      : relationship;
+}
 
 /**
  * Reads one relationship by id, live or tombstone, and for a list its live
@@ -136,9 +146,7 @@ export async function getRelationshipDetail(
 ): Promise<RelationshipDetailRows | undefined> {
    const relationship = await getRelationship(tx, id);
 
-   return relationship?.role === 'list'
-      ? { ...relationship, members: await listMembers(tx, id) }
-      : relationship;
+   return relationship && readRelationshipDetail(tx, relationship);
 }
 
 /**
@@ -1133,6 +1141,8 @@ export interface UpdateRelationshipPayload {
  * 4. A relationship left with neither `attached` nor `mentioned` becomes a tombstone.
  * 5. When it was its source's last live `superseded-by`, the source is active again.
  *
+ * Answers the relationship after the change, and a list with its live members.
+ *
  * Throws SynergyError `not_found`, `locked`, `deprecated_vocabulary`, `cycle`,
  * `not_a_member` or `type_fixed`.
  */
@@ -1140,7 +1150,7 @@ export const updateRelationship = withUserLock(
    async function updateRelationship(
       tx: RlsTx,
       payload: UpdateRelationshipPayload,
-   ): Promise<RelationshipRow> {
+   ): Promise<RelationshipDetailRows> {
       const { relationshipId, changes, actor, linkableTypes, enabledFeatures } =
          payload;
 
@@ -1155,7 +1165,7 @@ export const updateRelationship = withUserLock(
          throw new SynergyError(SYNERGY_ERROR_CODE.TYPE_FIXED);
       }
       if (plan.changesNothing) {
-         return current;
+         return readRelationshipDetail(tx, current);
       }
 
       const allowedChange =
@@ -1192,7 +1202,7 @@ export const updateRelationship = withUserLock(
          await completeRelationshipRemoval(tx, { removed: updated, actor });
       }
 
-      return updated;
+      return readRelationshipDetail(tx, updated);
    },
 );
 
@@ -1226,7 +1236,7 @@ export const moveRelationshipSnapshot = withUserLock(
    async function moveRelationshipSnapshot(
       tx: RlsTx,
       payload: MoveRelationshipSnapshotPayload,
-   ): Promise<RelationshipRow> {
+   ): Promise<TargetedRelationshipRow> {
       const {
          relationshipId,
          requested,
@@ -1286,7 +1296,7 @@ export const moveRelationshipSnapshot = withUserLock(
          },
       });
 
-      return toRelationshipRow(moved);
+      return requireRelationshipRole(moved, 'solo', 'member');
    },
 );
 

@@ -11,10 +11,10 @@ import { createCreateRelationshipHandler } from '../../src/api/create-relationsh
 import { deleteRelationshipHandler } from '../../src/api/delete-relationship';
 import { createListRelationshipsHandler } from '../../src/api/list-relationships';
 import { createReadRelationshipHandler } from '../../src/api/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
 import {
    relationshipSchema,
    relationshipsPageSchema,
-   relationshipWithMembersSchema,
 } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
@@ -49,6 +49,9 @@ const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
    lockUser: true,
 });
 const GET = withApiGuard(createReadRelationshipHandler(LINKABLE_TYPES));
+const PATCH = withApiGuard(createUpdateRelationshipHandler(LINKABLE_TYPES), {
+   lockUser: true,
+});
 const DELETE = withApiGuard(deleteRelationshipHandler, { lockUser: true });
 const GET_ENTITY_RELATIONSHIPS = withApiGuard(
    createListRelationshipsHandler(LINKABLE_TYPES),
@@ -58,6 +61,16 @@ function get(id: string) {
    return GET(new Request(`http://localhost/api/synergy/relationships/${id}`), {
       params: Promise.resolve({ id }),
    });
+}
+
+function update(id: string, body: object) {
+   return PATCH(
+      new Request(`http://localhost/api/synergy/relationships/${id}`, {
+         method: 'PATCH',
+         body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id }) },
+   );
 }
 
 function remove(id: string) {
@@ -112,7 +125,7 @@ async function createListOf(size: number) {
    );
    const response = await post(body);
    expect(response.status).toBe(201);
-   const created = relationshipWithMembersSchema.parse(await response.json());
+   const created = relationshipSchema.parse(await response.json());
    assert(created.role === 'list');
    return { body, created };
 }
@@ -356,6 +369,22 @@ describe('POST /api/synergy/relationships with role member', () => {
    });
 });
 
+describe('PATCH /api/synergy/relationships/:id of a list', () => {
+   it('answers the list with its members, the same body as a read', async () => {
+      const { body, created } = await createListOf(2);
+
+      const response = await update(body.id, { label: 'Sources' });
+
+      expect(response.status).toBe(200);
+      const changed = await response.json();
+      expect(changed).toMatchObject({
+         label: 'Sources',
+         members: created.members,
+      });
+      expect(changed).toEqual(await (await get(body.id)).json());
+   });
+});
+
 describe('GET /api/synergy/relationships/:id', () => {
    it('reads a list with its members in position order, after an insert', async () => {
       const { body, created } = await createListOf(3);
@@ -371,7 +400,7 @@ describe('GET /api/synergy/relationships/:id', () => {
       const response = await get(body.id);
 
       expect(response.status).toBe(200);
-      const read = relationshipWithMembersSchema.parse(await response.json());
+      const read = relationshipSchema.parse(await response.json());
       assert(read.role === 'list');
       const [first, second, third] = body.members.map((member) => member.id);
       expect(read.members.map((member) => member.id)).toEqual([
