@@ -2,7 +2,7 @@ import 'server-only';
 
 import { withRLS, type RlsTx, type TxContext } from '../db/rls';
 import { getEnabledFeatures } from '../features/entitlements';
-import { HTTP_STATUS } from '../http/status';
+import { API_ERROR_CODE, HTTP_STATUS } from '../http/status';
 import {
    logEvent,
    toLoggedError,
@@ -17,7 +17,11 @@ import type { RouteParams } from './validation';
 export interface GuardOptions {
    /** Key of the feature the caller must be entitled to */
    feature?: string;
-   /** Scope an API-key caller must hold; session callers skip this check */
+   /**
+    * Scope an API-key caller must hold. API keys arrive in Phase 9; until then
+    * it refuses nobody, because a session caller has no scopes and skips this
+    * check. It stays so a route can name its scope before keys exist.
+    */
    requireScope?: string;
 }
 
@@ -37,26 +41,22 @@ export interface ApiContext extends TxContext {
    readEnabledFeatures: () => Promise<string[]>;
 }
 
-/** The error-shape table from contracts.md: one place maps a code to its status and message */
-const GUARD_ERRORS = {
-   UNAUTHENTICATED: { status: HTTP_STATUS.UNAUTHORIZED, error: 'Unauthorized' },
-   SCOPE_MISSING: { status: HTTP_STATUS.FORBIDDEN, error: 'Forbidden' },
-   FEATURE_DISABLED: {
-      status: HTTP_STATUS.FORBIDDEN,
-      error: 'Feature disabled',
-   },
-   INTERNAL: {
-      status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
-      error: 'Internal error',
-   },
+/**
+ * The guard's own errors and their statuses. The body is `{ code }`, like every
+ * other error: the client looks up the words for a code (D201).
+ */
+const GUARD_ERROR_STATUS = {
+   [API_ERROR_CODE.UNAUTHENTICATED]: HTTP_STATUS.UNAUTHORIZED,
+   [API_ERROR_CODE.SCOPE_MISSING]: HTTP_STATUS.FORBIDDEN,
+   [API_ERROR_CODE.FEATURE_DISABLED]: HTTP_STATUS.FORBIDDEN,
+   [API_ERROR_CODE.INTERNAL]: HTTP_STATUS.INTERNAL_SERVER_ERROR,
 } as const;
 
-type GuardErrorCode = keyof typeof GUARD_ERRORS;
+type GuardErrorCode = keyof typeof GUARD_ERROR_STATUS;
 
-function guardError(code: GuardErrorCode): Response {
-   const { status, error } = GUARD_ERRORS[code];
-
-   return Response.json({ error, code }, { status });
+/** The response for one of the guard's own errors */
+function createGuardErrorResponse(code: GuardErrorCode): Response {
+   return Response.json({ code }, { status: GUARD_ERROR_STATUS[code] });
 }
 
 /** Scopes only narrow what an API key may do; a session caller has no scopes to check */
@@ -96,12 +96,12 @@ async function authorizeAndHandle(
 ): Promise<Response | GuardDenial> {
    // No caller: nobody signed in, or an API key we can't look up yet (Phase 9)
    if (!caller) {
-      return { code: 'UNAUTHENTICATED' };
+      return { code: API_ERROR_CODE.UNAUTHENTICATED };
    }
 
    // Needs no database, so it runs before a transaction (and a pooled connection) is taken
    if (isMissingScope(caller, opts.requireScope)) {
-      return { code: 'SCOPE_MISSING', scope: opts.requireScope };
+      return { code: API_ERROR_CODE.SCOPE_MISSING, scope: opts.requireScope };
    }
 
    // Read before the transaction, so no pooled connection and no user lock
@@ -111,37 +111,31 @@ async function authorizeAndHandle(
    const params = (await ctx.params) ?? {};
    const rawBody = isRead ? undefined : await req.text().catch(() => undefined);
 
-   try {
-      return await withRLS(
-         caller.userId,
-         async (tx) => {
-            const readEnabledFeatures = createEnabledFeaturesReader(tx);
+   return withRLS(
+      caller.userId,
+      async (tx) => {
+         const readEnabledFeatures = createEnabledFeaturesReader(tx);
 
-            if (
-               opts.feature &&
-               !(await readEnabledFeatures()).includes(opts.feature)
-            ) {
-               return { code: 'FEATURE_DISABLED', feature: opts.feature };
-            }
+         if (
+            opts.feature &&
+            !(await readEnabledFeatures()).includes(opts.feature)
+         ) {
+            return {
+               code: API_ERROR_CODE.FEATURE_DISABLED,
+               feature: opts.feature,
+            };
+         }
 
-            // A failure is a throw, so it undoes everything the endpoint wrote (D268)
-            return runEndpoint(endpoint, {
-               context: { tx, caller, readEnabledFeatures },
-               req,
-               params,
-               rawBody,
-            });
-         },
-         { lockUser: !isRead },
-      );
-   } catch (error) {
-      // withRLS has rolled the transaction back: an expected failure answers
-      // with its own status and body (D334), anything else is a bug (500)
-      if (error instanceof ApiError) {
-         return Response.json(error.toBody(), { status: error.status });
-      }
-      throw error;
-   }
+         // A failure is a throw, so it undoes everything the endpoint wrote (D268)
+         return runEndpoint(endpoint, {
+            context: { tx, caller, readEnabledFeatures },
+            req,
+            params,
+            rawBody,
+         });
+      },
+      isRead ? { readOnly: true } : { lockUser: true },
+   );
 }
 
 /**
@@ -166,6 +160,8 @@ export function withApiGuard(
       const request = { method: req.method, path: new URL(req.url).pathname };
       // Known once the caller resolves, and still needed if a later step throws
       let userId: string | null = null;
+      // The code of an error answer, so the log line and the client have the same word
+      let errorCode: string | undefined;
       let response: Response;
 
       try {
@@ -184,19 +180,27 @@ export function withApiGuard(
          if (outcome instanceof Response) {
             response = outcome;
          } else {
-            // Turned away: log why, then send the matching { error, code } body
+            // Turned away: log why, then send the matching { code } body
             logEvent({ event: 'api.denied', ...request, userId, ...outcome });
-            response = guardError(outcome.code);
+            errorCode = outcome.code;
+            response = createGuardErrorResponse(outcome.code);
          }
       } catch (error) {
-         // withRLS has already rolled the transaction back
-         logEvent({
-            event: 'api.error',
-            ...request,
-            userId,
-            error: toLoggedError(error),
-         });
-         response = guardError('INTERNAL');
+         // withRLS has already rolled the transaction back: an expected failure
+         // answers with its own status and body (D334), anything else is a bug
+         if (error instanceof ApiError) {
+            errorCode = error.code;
+            response = Response.json(error.toBody(), { status: error.status });
+         } else {
+            logEvent({
+               event: 'api.error',
+               ...request,
+               userId,
+               error: toLoggedError(error),
+            });
+            errorCode = API_ERROR_CODE.INTERNAL;
+            response = createGuardErrorResponse(API_ERROR_CODE.INTERNAL);
+         }
       }
 
       logEvent({
@@ -204,6 +208,7 @@ export function withApiGuard(
          ...request,
          userId,
          status: response.status,
+         code: errorCode,
          latencyMs: Math.round(performance.now() - startedAt),
       });
       return response;

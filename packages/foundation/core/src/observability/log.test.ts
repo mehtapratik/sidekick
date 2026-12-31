@@ -32,7 +32,7 @@ const MOCK_LOG_EVENT_ARGS: readonly {
       mockEvent: {
          event: 'api.denied',
          ...MOCK_LOG_CONTEXT,
-         code: 'FEATURE_DISABLED',
+         code: 'feature_disabled',
          feature: 'taxila',
       },
       consoleMethod: 'warn',

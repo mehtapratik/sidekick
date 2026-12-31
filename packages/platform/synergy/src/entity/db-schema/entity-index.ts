@@ -13,6 +13,7 @@ import {
    tombstone,
    toUtcTimestamp,
 } from '@sidekick/core/db/columns';
+import { createOwnRowsPolicy } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
 
 import {
@@ -20,7 +21,6 @@ import {
    createProvenanceChecks,
    provenance,
 } from '../../commons/db-schema/columns';
-import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
 import { ENTITY_STATUSES } from '../commons/contracts/entity';
 
 /**

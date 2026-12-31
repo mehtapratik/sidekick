@@ -5,7 +5,7 @@ title: Row-Level Security
 created: 2026-09-19
 updated: 2026-12-31
 kind: spec
-version: 2.5.2
+version: 2.6.0
 tags:
    - system-design
    - security
@@ -18,7 +18,7 @@ tags:
 2. Always use `drizzle-orm` through `withRLS` for regular user queries.
 3. Choose the policy by the table's [[03-system-design/non-functional/database/delete-models|delete model]].
 
-Compare `user_id` as a `uuid`: `nullif(current_setting('app.current_user_id', true), '')::uuid`. The `true` returns NULL on a connection that never set the user; `nullif` turns the `''` a pooled connection reads back after an earlier `withRLS` transaction into NULL, where `''::uuid` would raise an error. Either way the comparison is never true, so the query sees no rows. Comparing `uuid` to `uuid` (not `user_id::text = …`, as core's first policies do) lets an index on `user_id` serve the filter.
+Compare `user_id` as a `uuid`: `nullif(current_setting('app.current_user_id', true), '')::uuid`. The `true` returns NULL on a connection that never set the user; `nullif` turns the `''` a pooled connection reads back after an earlier `withRLS` transaction into NULL, where `''::uuid` would raise an error. Either way the comparison is never true, so the query sees no rows. Comparing `uuid` to `uuid` (not `user_id::text = …`, as core's first two policies did until core migration 0011) lets an index on `user_id` serve the filter.
 
 ## Hard delete and tombstones visible
 
@@ -35,7 +35,7 @@ USING (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid)
 WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-Synergy writes this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/platform/synergy/src/commons/db-schema/policies.ts`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
+Synergy, notes and tasks write this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/foundation/core/src/db/policies.ts`, imported from `@sidekick/core/db/policies`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
 
 ## Tombstones hidden
 
@@ -72,6 +72,8 @@ The reader role stays `NOBYPASSRLS`: the policy opens one table, where `BYPASSRL
 
 **D267** `decision` #database #rls: Each table's policy spells out its own ownership check (`user_id = nullif(current_setting(…))::uuid`); a central SQL function that every policy calls is deferred until an ownership rule must change across most tables at once. related-to [[D264]]
 
+The Drizzle helper in core does not change this: it writes the same check into each table's own policy when drizzle-kit generates the migration, and the database has no central function.
+
 A policy could call one shared function, `USING (app_owns_row(user_id))`, and a single `CREATE OR REPLACE` would then change ownership for every table at once. Postgres runs the function at query time, so a rebuilt database still matches production, and a one-line `LANGUAGE sql STABLE` function is inlined at no measurable cost. It is deferred anyway (Pratik, 2026-11-17, Synergy lesson 4):
 
 1. The check it would centralize has not changed since Phase 1, and nothing planned before Phase 3b changes it.
@@ -91,13 +93,28 @@ export async function withRLS<T>(
    fn: RlsTxHandler<T>,
    options: RlsOptions = {},
 ): Promise<T> {
-   // With lockUser, the user's lock runs right after the user is set
-   const work = options.lockUser ? withUserLock(fn) : fn;
-   return withUserOnlyData(work)(userId);
+   return getUnsafeDb().transaction(
+      async (tx) => {
+         // is_local = true: the user ends with the transaction, so it can't leak
+         // to the next request on the pooled connection
+         await tx.execute(
+            sql`select set_config('app.current_user_id', ${userId}, true)`,
+         );
+         // Before fn touches a row, so two of the user's requests can't take
+         // locks in opposite orders and deadlock
+         if (options.lockUser) {
+            await lockCurrentUser(tx);
+         }
+         return fn(tx);
+      },
+      options.readOnly
+         ? { isolationLevel: 'repeatable read', accessMode: 'read only' }
+         : undefined,
+   );
 }
 ```
 
-`withUserOnlyData` (private) opens the transaction and sets the user; `withUserLock` (exported, also used by Synergy's repository) takes the user's advisory lock before its work runs. `withApiGuard` sets `lockUser` for every method except `GET` and `HEAD` ([[D333]]); until 2026-12-30 each write route set it in its options (Synergy lesson 4).
+`withRLS` opens the transaction, sets the user, and with `lockUser` takes the user's advisory lock before `fn` runs. With `readOnly` the transaction is `REPEATABLE READ` and `READ ONLY`, which the guard sets for `GET` and `HEAD` ([[D336]]). Until 2026-12-31 a private `withUserOnlyData` opened the transaction; it had one caller, so `withRLS` now does it itself. `withUserLock` (exported, used by Synergy) takes the same lock for work that takes its context first ([[D335]]). `withApiGuard` sets `lockUser` for every method except `GET` and `HEAD` ([[D333]]); until 2026-12-30 each write route set it in its options (Synergy lesson 4).
 
 1. Always use `withRLS` (`@sidekick/core/db`) to set the RLS context. Never set it inline or any other way.
 2. **Caution:** `set_config` must run inside the transaction with `is_local = true`, so the user id ends with the transaction. Without it, the user id would leak to every later request on the pooled connection.

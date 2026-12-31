@@ -14,6 +14,7 @@
       "./supabase/admin": "./src/supabase/admin.ts",
       "./db": "./src/db/index.ts",
       "./db/columns": "./src/db/columns.ts",
+      "./db/policies": "./src/db/policies.ts",
       "./db/schema": "./src/db/schema/index.ts",
       "./http": "./src/http/status.ts",
       "./features": "./src/features/entitlements.ts"

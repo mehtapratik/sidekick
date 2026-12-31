@@ -13,6 +13,12 @@ import type * as ESTree from 'estree';
  *   export const GET = withApiGuard(endpoint, options);
  *   (withApiGuard must be an imported binding, not a local look-alike)
  *
+ * A route that serves an endpoint of a feature package (it imports from
+ * `@sidekick/<feature>/server`) must also name the feature in each guard call
+ * (`{ feature: FEATURE_KEY }`). Without it, a user who does not have the
+ * feature can still call the route, and no test fails. Endpoints of core,
+ * synergy and the features registry are open to every signed-in user.
+ *
  * Reported:
  *   export async function GET() {}           function declaration
  *   export const GET = endpoint;              not wrapped
@@ -33,6 +39,37 @@ const HTTP_METHODS = new Set([
    'OPTIONS',
 ]);
 const GUARD_NAME = 'withApiGuard';
+
+/** The packages whose endpoints every signed-in user may call */
+const OPEN_PACKAGES = new Set(['core', 'synergy', 'features-registry']);
+
+/** The feature package a route file takes its endpoints from, or undefined for none */
+function findFeaturePackage(program: ESTree.Program): string | undefined {
+   return program.body
+      .flatMap((statement) =>
+         statement.type === 'ImportDeclaration'
+            ? [String(statement.source.value)]
+            : [],
+      )
+      .map((source) => /^@sidekick\/([^/]+)\/server$/.exec(source)?.[1])
+      .find((name) => name !== undefined && !OPEN_PACKAGES.has(name));
+}
+
+/** Whether a guard call names a feature in its options */
+function namesFeature(call: ESTree.Expression | null | undefined): boolean {
+   if (call?.type !== 'CallExpression') return false;
+   const options = call.arguments[1];
+
+   return (
+      options?.type === 'ObjectExpression' &&
+      options.properties.some(
+         (property) =>
+            property.type === 'Property' &&
+            property.key.type === 'Identifier' &&
+            property.key.name === 'feature',
+      )
+   );
+}
 
 function isImportedGuardCall(
    init: ESTree.Expression | null | undefined,
@@ -63,6 +100,8 @@ export const requireApiGuard: Rule.RuleModule = {
          notGuarded: `Route handler {{method}} must be exported as \`export const {{method}} = ${GUARD_NAME}(endpoint, options)\`, with ${GUARD_NAME} imported. Unguarded API routes are publicly reachable.`,
          unverifiable:
             'Route files may only export handlers as `export const METHOD = withApiGuard(...)`. This export form cannot be verified as guarded.',
+         featureMissing:
+            '{{method}} serves an endpoint of @sidekick/{{feature}}, so its guard needs `{ feature: FEATURE_KEY }`. Without it, a user who does not have the feature can still call this route.',
       },
       schema: [],
    },
@@ -106,6 +145,7 @@ export const requireApiGuard: Rule.RuleModule = {
             if (declaration.type !== 'VariableDeclaration') return;
 
             const scope = context.sourceCode.getScope(node);
+            const feature = findFeaturePackage(context.sourceCode.ast);
             for (const declarator of declaration.declarations) {
                if (declarator.id.type !== 'Identifier') continue;
                const method = declarator.id.name;
@@ -119,6 +159,12 @@ export const requireApiGuard: Rule.RuleModule = {
                      node: declarator,
                      messageId: 'notGuarded',
                      data: { method },
+                  });
+               } else if (feature && !namesFeature(declarator.init)) {
+                  context.report({
+                     node: declarator,
+                     messageId: 'featureMissing',
+                     data: { method, feature },
                   });
                }
             }

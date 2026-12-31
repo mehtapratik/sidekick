@@ -3,9 +3,9 @@ publish: false
 id: notes.coding-standards
 title: Coding Standards
 created: 2026-10-20
-updated: 2026-12-30
+updated: 2026-12-31
 kind: notes
-version: 1.7.0
+version: 1.8.0
 tags:
    - guidance
    - typescript
@@ -26,3 +26,4 @@ tags:
 13. A test earns its place by failing for a mistake no other test catches (Pratik, 2026-12-09). Check it: plant the mistake (remove `ON CONFLICT`, drop a `?? null`, force a comparison to `true`) and watch which tests fail. A test that no mutation needs is a candidate to delete.
 14. When the rows of one table have different shapes, make the type a union on the column that names the shape, not one type with optional fields (Pratik, 2026-12-30). The rule and its model are in [[08-ai-coding-harness/architecture-invariants|Rows with different shapes]] (D331).
 15. Take the whole type as a parameter (`RelationshipRow`), not a cut of it (`Pick<RelationshipRow, 'fromId' | 'toId'>`) (Pratik, 2026-12-30). A cut adds one more type to read, and it helps no caller that has the whole row. Use `Pick` only when the whole value does not exist at that point, such as a partial `select` or the columns of a row that is not inserted yet.
+16. An acronym in a name counts as one word: `RlsTx`, `ApiCaller`, `parseJsonBody` (Pratik, 2026-12-30). `withRLS` is older than this rule and keeps its name.

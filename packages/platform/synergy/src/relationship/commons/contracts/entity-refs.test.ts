@@ -119,15 +119,18 @@ describe('extractRefs', () => {
       expect(extractRefs(body).mentions).toEqual([{ relationshipId: first }]);
    });
 
-   it('ignores a relationship mark without attrs', () => {
+   it.each([
+      ['no attrs', {}],
+      ['attrs without an id', { attrs: { id: first } }],
+   ])('reads a relationship mark with %s as an empty id', (_, rest) => {
       const body = doc(
          paragraph({
             type: 'text',
             text: 'broken',
-            marks: [{ type: TIPTAP_MARK_TYPE_FOR_RELATIONSHIP }],
+            marks: [{ type: TIPTAP_MARK_TYPE_FOR_RELATIONSHIP, ...rest }],
          }),
       );
-      expect(extractRefs(body).mentions).toEqual([]);
+      expect(extractRefs(body).mentions).toEqual([{ relationshipId: '' }]);
    });
 
    it('gives no ids for input that is not an object', () => {

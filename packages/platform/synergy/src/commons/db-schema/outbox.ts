@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { toUtcTimestamp } from '@sidekick/core/db/columns';
+import { createOwnRowCondition } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
 
 import {
@@ -20,7 +21,6 @@ import {
    createProvenanceChecks,
    provenance,
 } from './columns';
-import { createOwnRowCondition } from './policies';
 
 /**
  * Every kind of event Synergy writes. Keys only (D201). Each lesson adds the
