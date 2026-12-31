@@ -5,7 +5,7 @@ title: Architecture Invariants
 created: 2026-09-19
 updated: 2026-12-31
 kind: guidance
-version: 1.10.0
+version: 1.11.0
 tags:
    - ai-coding
    - architecture
@@ -56,7 +56,7 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Where code lives in a package
 
-**D332** `rule` #architecture #monorepo #lint: Code lives in the smallest folder that holds all its users. It starts in the file of the operation that needs it, and it moves only when a second user needs it: to `commons/` of its noun, then to `src/commons/`, then to another package: `@sidekick/synergy` if it knows entities, else `@sidekick/core` (Pratik, 2026-12-30). A package has one folder for each noun and one file for each operation, and no layer folders such as `api/` or `repository/`. Lint (`sidekick/no-cross-slice-imports`) checks it in every feature and platform package.
+**D332** `rule` #architecture #monorepo #lint: Code lives in the smallest folder that holds all its users. It starts in the file of the operation that needs it, and it moves only when a second user needs it: to `commons/` of its noun, then to `src/commons/`, then to another package: `@sidekick/synergy` if it knows entities, else `@sidekick/core` (Pratik, 2026-12-30). A package has one folder for each noun and one file for each operation, and no layer folders such as `api/` or `repository/`. An operation that combines two nouns is a top-level file of `src/`. Lint (`sidekick/no-cross-slice-imports`) checks it in every feature and platform package.
 
 Synergy is the model:
 
@@ -85,8 +85,8 @@ packages/platform/synergy/src/
 | two or more nouns                  | `src/commons/`                                                  |
 | two or more packages               | `@sidekick/synergy` if it knows entities, else `@sidekick/core` |
 
-- **An operation is an endpoint, or a function that a feature calls.** In Synergy, `applyTagEndpoint` is one, and so is `registerEntity`, which a provider calls. Its file holds everything it needs: the contract, the endpoint, the queries and the mappers. It reads from the top: its contract if it has one, then its constants and schemas, then the endpoint or the exported function, then what it calls, in the order of the calls. `tag/list-tags.ts` holds `PAGE_SIZE` and `tagCursorSchema`, then `listTagsEndpoint`, then `listTagsInUse`.
-- **Only an entry point imports an operation:** `server.ts`, and `react.ts` for components. No operation imports another one, and no `commons/` file imports one. `contracts.ts` imports contracts only. When `list-tags.ts` and `rename-tag.ts` both needed `selectLiveTagUses`, it moved to `tag/commons/tags.ts`.
+- **An operation is an endpoint, or a function that a feature calls.** In Synergy, `applyTagEndpoint` is one, and so is `createEntity`, which a provider calls. Its file holds everything it needs: the contract, the endpoint, the queries and the mappers. It reads from the top: its contract if it has one, then its constants and schemas, then the endpoint or the exported function, then what it calls, in the order of the calls. `tag/list-tags.ts` holds `PAGE_SIZE` and `tagCursorSchema`, then `listTagsEndpoint`, then `listTagsInUse`.
+- **Only an entry point imports an operation:** `server.ts`, and `react.ts` for components, and a top-level file of `src/` that combines two nouns, such as `src/create-entity.ts` (`registerEntity` of `entity/` and `saveEntityRefs` of `relationship/`). No other operation imports another one, and no `commons/` file imports one. `contracts.ts` imports contracts only. When `list-tags.ts` and `rename-tag.ts` both needed `selectLiveTagUses`, it moved to `tag/commons/tags.ts`.
 - **A noun does not import the code of another noun.** An entity's delete tombstones its outgoing links, so `createTombstone` sits in `src/commons/relationships.ts`, not in `relationship/commons/`. So the folder shows who uses the code: a change in `tag/commons/` can affect only tags, and `src/commons/` never imports the code of a noun.
 - **Tables and contracts are shapes, and stay with their noun.** They sit in `<noun>/db-schema/` (one file for each table) and `<noun>/commons/contracts/`, and any noun may import them. `relationship/db-schema/relationships.ts` imports `entityIndex` from `entity/db-schema/` for its foreign keys. `src/db/schema.ts` re-exports every table for drizzle-kit only, so code imports a table from its `db-schema/` file.
 - **The browser is a user.** A schema that `contracts.ts` exports lives in a `commons/contracts/` folder, and a contract imports only other contracts. A schema in an operation file would bring `server-only`, the session and the database code into the browser: in a test, a login page that imported one failed `next build` with 16 errors. A schema that only the server reads stays in its operation, such as `moveRelationshipSnapshotRequestSchema`.
@@ -107,7 +107,7 @@ packages/platform/synergy/src/
 - **Copy `tag/rename-tag.ts`** for an endpoint with entities, and `apps/app/src/app/api/health/route.ts` for one without. [[03-system-design/non-functional/security/with-api-guard|With API Guard]] teaches both, with the route file and a test.
 - **The lock follows the method.** Every method except `GET` and `HEAD` takes the user's lock first. There is no option to turn it off, and none to turn it on for a read.
 - **`handle` never returns a `Response`.** It returns data, and the definition's `status` and `etag` decide the answer.
-- **Below the endpoint, pass the context, not its parts** ([[D335]]). `registerEntity(context, { id, provider, type, displayName })`, not `registerEntity(tx, { ..., actor })`. No payload type of Synergy holds `actor`, `linkableTypes` or `enabledFeatures`. `withUserLock` wraps work whose first argument is the context.
+- **Below the endpoint, pass the context, not its parts** ([[D335]]). `deleteEntity(context, { id, provider, type })`, not `deleteEntity(tx, { ..., actor })`. No payload type of Synergy holds `actor`, `linkableTypes` or `enabledFeatures`. `withUserLock` wraps work whose first argument is the context.
 - **A new feature adds no wrapper.** Its endpoints use `defineEntityEndpoint`, and its route files use the registry's `withSynergyContext` and its own `feature` key.
 - **Not yet decided:** a stream or a file upload. The first one needs a decision, because a stream must not hold the transaction open.
 
