@@ -17,7 +17,11 @@ import type { RouteParams } from './validation';
 export interface GuardOptions {
    /** Key of the feature the caller must be entitled to */
    feature?: string;
-   /** Scope an API-key caller must hold; session callers skip this check */
+   /**
+    * Scope an API-key caller must hold. API keys arrive in Phase 9; until then
+    * it refuses nobody, because a session caller has no scopes and skips this
+    * check. It stays so a route can name its scope before keys exist.
+    */
    requireScope?: string;
 }
 
