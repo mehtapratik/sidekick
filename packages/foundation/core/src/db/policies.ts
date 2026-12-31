@@ -12,7 +12,7 @@ export function createOwnRowCondition(self: { userId: AnyPgColumn }): SQL {
    return sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid`;
 }
 
-/** Synergy's row-level security: a user reads and writes only their own rows */
+/** Row-level security for a table with a `user_id`: a user reads and writes only their own rows */
 export function createOwnRowsPolicy(
    tableName: string,
    self: { userId: AnyPgColumn },

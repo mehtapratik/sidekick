@@ -1,7 +1,7 @@
-import { sql } from 'drizzle-orm';
-import { boolean, pgPolicy, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 
 import { timestamps, tombstone } from '@sidekick/core/db/columns';
+import { createOwnRowsPolicy } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
 
 /**
@@ -27,12 +27,7 @@ export const sandboxTasks = pgTable(
    (self) => [
       // Own rows, tombstones included. A deleted_at term here would refuse the
       // soft delete itself: when an UPDATE reads the table, Postgres applies
-      // USING to the new row too. nullif: a pooled connection reads the setting
-      // back as '', and ''::uuid would throw.
-      pgPolicy('sandbox_tasks_own_rows', {
-         for: 'all',
-         using: sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid`,
-         withCheck: sql`${self.userId} = nullif(current_setting('app.current_user_id', true), '')::uuid`,
-      }),
+      // USING to the new row too.
+      createOwnRowsPolicy('sandbox_tasks', self),
    ],
 );

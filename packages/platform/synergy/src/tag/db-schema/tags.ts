@@ -2,13 +2,13 @@ import { sql } from 'drizzle-orm';
 import { check, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { timestamps, tombstone } from '@sidekick/core/db/columns';
+import { createOwnRowsPolicy } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
 
 import {
    createProvenanceChecks,
    provenance,
 } from '../../commons/db-schema/columns';
-import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
 import {
    TAG_NAME_MAX_LENGTH,
    TAG_NAME_PATTERN,

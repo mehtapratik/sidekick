@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { timestamps, tombstone } from '@sidekick/core/db/columns';
+import { createOwnRowsPolicy } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
 
 import {
@@ -21,7 +22,6 @@ import {
    createProvenanceChecks,
    provenance,
 } from '../../commons/db-schema/columns';
-import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
 import { entityIndex } from '../../entity/db-schema/entity-index';
 import { RELATIONSHIP_ROLES } from '../commons/contracts/relationship';
 import { relationshipTypes } from './relationship-types';

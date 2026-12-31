@@ -8,9 +8,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { toUtcTimestamp } from '@sidekick/core/db/columns';
+import { createOwnRowsPolicy } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
-
-import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
 
 /**
  * One row per create that came with an Idempotency-Key: what the client sent

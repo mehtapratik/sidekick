@@ -5,7 +5,7 @@ title: Row-Level Security
 created: 2026-09-19
 updated: 2026-12-31
 kind: spec
-version: 2.5.2
+version: 2.6.0
 tags:
    - system-design
    - security
@@ -35,7 +35,7 @@ USING (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid)
 WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-Synergy writes this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/platform/synergy/src/commons/db-schema/policies.ts`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
+Synergy, notes and tasks write this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/foundation/core/src/db/policies.ts`, imported from `@sidekick/core/db/policies`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
 
 ## Tombstones hidden
 
@@ -71,6 +71,8 @@ The reader role stays `NOBYPASSRLS`: the policy opens one table, where `BYPASSRL
 ## Each table writes its own ownership check
 
 **D267** `decision` #database #rls: Each table's policy spells out its own ownership check (`user_id = nullif(current_setting(…))::uuid`); a central SQL function that every policy calls is deferred until an ownership rule must change across most tables at once. related-to [[D264]]
+
+The Drizzle helper in core does not change this: it writes the same check into each table's own policy when drizzle-kit generates the migration, and the database has no central function.
 
 A policy could call one shared function, `USING (app_owns_row(user_id))`, and a single `CREATE OR REPLACE` would then change ownership for every table at once. Postgres runs the function at query time, so a rebuilt database still matches production, and a one-line `LANGUAGE sql STABLE` function is inlined at no measurable cost. It is deferred anyway (Pratik, 2026-11-17, Synergy lesson 4):
 
