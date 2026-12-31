@@ -1,6 +1,6 @@
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import type { EntityStatus } from '../../entities/contracts/entity';
+import type { EntityStatus } from '../../entity/commons/contracts/entity';
 import {
    currentUserId,
    toActorColumns,

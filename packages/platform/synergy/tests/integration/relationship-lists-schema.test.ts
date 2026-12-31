@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { registerEntity } from '../../src/entities/repository/entities';
+import { registerEntity } from '../../src/entity/register-entity';
 import { relationships } from '../../src/relationships/db/relationships';
 
 // The database alone refuses a bad list row: these tests write rows as

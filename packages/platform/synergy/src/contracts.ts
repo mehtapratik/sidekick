@@ -32,17 +32,17 @@ export {
    type SetEntityStatusRequest,
    entityReadSchema,
    type EntityRead,
-} from './entities/contracts/entity';
+} from './entity/commons/contracts/entity';
 export {
    ENTITY_AVAILABILITIES,
    type EntityAvailability,
-} from './entities/contracts/entity-availability';
+} from './entity/commons/contracts/entity-availability';
 export {
    versionSchema,
    type Version,
    versionsPageSchema,
    type VersionsPage,
-} from './entities/contracts/version';
+} from './version-history/commons/contracts/version';
 export {
    RELATIONSHIP_KINDS,
    type RelationshipKind,

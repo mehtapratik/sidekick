@@ -21,7 +21,7 @@ import {
    provenance,
 } from '../../shared/db/columns';
 import { createOwnRowsPolicy } from '../../shared/db/policies';
-import { ENTITY_STATUSES } from '../contracts/entity';
+import { ENTITY_STATUSES } from '../commons/contracts/entity';
 
 /**
  * One row per entity any provider owns: its identity, names, status and version counters.

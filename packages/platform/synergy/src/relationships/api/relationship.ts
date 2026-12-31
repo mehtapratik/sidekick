@@ -1,11 +1,11 @@
 import type { RlsTx } from '@sidekick/core/db';
 
-import type { EntityAvailability } from '../../entities/contracts/entity-availability';
 import {
    listEntitiesByIds,
    type EntityIndexRow,
 } from '../../entities/repository/entities';
 import { decideEntityAvailability } from '../../entities/repository/entity-availability';
+import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
 import type { LinkableTypes } from '../../shared/linkable-type';
 import type {
    EntityRelationship,
@@ -23,13 +23,9 @@ import type {
 import type {
    EntityRelationshipRow,
    ListRelationshipDetailRows,
-   OutgoingReferenceRow,
    RelationshipDetailRows,
 } from '../repository/relationships';
-import {
-   decideRelationshipStaleness,
-   type RelationshipRollUpItem,
-} from './relationship-staleness';
+import { decideRelationshipStaleness } from './relationship-staleness';
 
 /** Decides the availability of a row's target for one caller */
 type TargetAvailabilityDecider = (
@@ -214,33 +210,4 @@ export function toEntityRelationship(
 /** The dynamic segments of `/api/synergy/relationships/[id]` */
 export interface RelationshipRouteParams {
    id: string;
-}
-
-/**
- * Maps an outgoing reference to what `decideRollUp` reads: its id and its
- * staleness, decided in the same order as a list item (availability, then marks).
- */
-export function toRollUpItem(
-   { relationship, target }: OutgoingReferenceRow,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
-): RelationshipRollUpItem {
-   return {
-      id: relationship.id,
-      ...decideRelationshipStaleness({
-         // listOutgoingReferences returns references only
-         kind: 'reference',
-         targetAvailability: decideEntityAvailability(
-            target,
-            linkableTypes,
-            enabledFeatures,
-         ),
-         snapshot: {
-            version: relationship.toVersion,
-            revision: relationship.toRevision,
-         },
-         isAnchorRemoved: relationship.anchorRemovedInVersion !== null,
-         target,
-      }),
-   };
 }

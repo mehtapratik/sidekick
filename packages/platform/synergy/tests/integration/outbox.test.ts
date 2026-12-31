@@ -5,11 +5,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import {
-   registerEntity,
-   saveEntityContent,
-   setEntityStatus,
-} from '../../src/entities/repository/entities';
+import { setEntityStatus } from '../../src/entity/change-entity-status';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { outbox } from '../../src/outbox/db/outbox';
 import type { Actor } from '../../src/shared/repository/actor';
 

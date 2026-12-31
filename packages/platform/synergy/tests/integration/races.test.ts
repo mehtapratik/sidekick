@@ -5,13 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import {
-   getEntity,
-   registerEntity,
-   saveEntityContent,
-} from '../../src/entities/repository/entities';
-import { deleteEntity } from '../../src/entities/repository/entity-deletion';
+import { getEntity } from '../../src/entities/repository/entities';
 import { saveEntityRefs } from '../../src/entity-refs/repository/entity-refs';
+import { deleteEntity } from '../../src/entity/delete-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createRelationship } from '../../src/relationships/repository/create-relationship';
 import {
    buildLinkableTypeKey,

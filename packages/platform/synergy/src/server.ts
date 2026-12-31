@@ -7,21 +7,26 @@ import 'server-only';
  */
 export {
    getEntity,
-   registerEntity,
-   saveEntityContent,
    type EntityIndexRow,
    type GetEntityOptions,
-   type RegisterEntityPayload,
-   type SaveEntityContentPayload,
 } from './entities/repository/entities';
+export {
+   registerEntity,
+   type RegisterEntityPayload,
+} from './entity/register-entity';
+export {
+   saveEntityContent,
+   type SaveEntityContentPayload,
+} from './entity/save-entity-content';
 export { createSynergyErrorResponse } from './shared/api/error-response';
 export { SynergyError } from './shared/repository/errors';
 export { identifyActor } from './shared/api/actor';
-export { toEntity, type EntityRouteParams } from './entities/api/entity';
-export { createReadEntityHandler } from './entities/api/read-entity';
+export { toEntity } from './entity/commons/entity-response';
+export { type EntityRouteParams } from './entities/api/entity';
+export { createReadEntityHandler } from './entity/read-entity';
 export { type Actor } from './shared/repository/actor';
-export { createChangeEntityStatusHandler } from './entities/api/change-entity-status';
-export { createListEntityVersionsHandler } from './entities/api/list-versions';
+export { createChangeEntityStatusHandler } from './entity/change-entity-status';
+export { createListEntityVersionsHandler } from './version-history/list-versions';
 export { listRelationshipTypesHandler } from './relationships/api/list-relationship-types';
 export {
    buildLinkableTypeKey,
@@ -42,10 +47,7 @@ export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
 } from './entity-refs/repository/entity-refs';
-export {
-   deleteEntity,
-   type DeleteEntityPayload,
-} from './entities/repository/entity-deletion';
+export { deleteEntity, type DeleteEntityPayload } from './entity/delete-entity';
 export { createApplyTagHandler } from './tag/apply-tag';
 export { createRemoveTagHandler } from './tag/remove-tag';
 export { listTagsHandler } from './tag/list-tags';

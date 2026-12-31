@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Entity } from '../contracts/entity';
-import { createEntityETag } from './entity';
+import type { Entity } from './contracts/entity';
+import { createEntityETag } from './entity-response';
 
 describe('createEntityETag', () => {
    const entity: Entity = {

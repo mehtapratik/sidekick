@@ -7,13 +7,11 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createChangeEntityStatusHandler } from '../../src/entities/api/change-entity-status';
-import { createReadEntityHandler } from '../../src/entities/api/read-entity';
-import { entityReadSchema } from '../../src/entities/contracts/entity';
-import {
-   registerEntity,
-   saveEntityContent,
-} from '../../src/entities/repository/entities';
+import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
 import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
 import { createMoveRelationshipSnapshotHandler } from '../../src/relationships/api/move-relationship-snapshot';

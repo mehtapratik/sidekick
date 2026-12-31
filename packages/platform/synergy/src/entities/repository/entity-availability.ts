@@ -1,8 +1,8 @@
+import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../../shared/linkable-type';
-import type { EntityAvailability } from '../contracts/entity-availability';
 import type { EntityIndexRow } from './entities';
 
 /** The fields of an entity's index row that `decideEntityAvailability` reads */

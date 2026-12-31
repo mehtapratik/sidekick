@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { registerEntity } from '../../src/entities/repository/entities';
+import { listOutgoingReferences } from '../../src/entity/commons/roll-up';
+import { registerEntity } from '../../src/entity/register-entity';
 import type { UpdateRelationshipRequest } from '../../src/relationships/contracts/relationship';
 import { createRelationship } from '../../src/relationships/repository/create-relationship';
 import {
@@ -16,7 +17,6 @@ import {
    getLiveRelationshipDetail,
    getRelationship,
    listMembers,
-   listOutgoingReferences,
 } from '../../src/relationships/repository/relationships';
 import { deleteRelationship } from '../../src/relationships/repository/remove-relationships';
 import { updateRelationship } from '../../src/relationships/repository/update-relationship';

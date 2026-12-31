@@ -7,7 +7,7 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { registerEntity } from '../../src/entities/repository/entities';
+import { registerEntity } from '../../src/entity/register-entity';
 import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
 import { relationshipSchema } from '../../src/relationships/contracts/relationship';
 import {

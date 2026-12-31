@@ -14,10 +14,10 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createChangeEntityStatusHandler } from '../../src/entities/api/change-entity-status';
-import { createReadEntityHandler } from '../../src/entities/api/read-entity';
-import { entityReadSchema } from '../../src/entities/contracts/entity';
-import { registerEntity } from '../../src/entities/repository/entities';
+import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,

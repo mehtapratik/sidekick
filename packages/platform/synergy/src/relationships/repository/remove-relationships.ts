@@ -4,8 +4,8 @@ import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { entityIndex } from '../../entities/db/entity-index';
 import { markEntityActive } from '../../entities/repository/entities';
+import { entityIndex } from '../../entity/db-schema/entity-index';
 import { recordEvent, recordEvents } from '../../outbox/repository/outbox';
 import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
 import { toActorColumns, type Actor } from '../../shared/repository/actor';
@@ -266,56 +266,6 @@ export const removeAnchoredAssociations = withUserLock(
             actor: ANCHOR_REMOVED_ACTOR,
          });
       }
-   },
-);
-
-/** What removeOutgoingRelationships needs */
-interface RemoveOutgoingRelationshipsPayload {
-   /** The deleted entity */
-   entityId: string;
-   /** Who deleted the entity */
-   actor: Actor;
-}
-
-/**
- * Tombstones every live relationship from a deleted entity in one batch. A
- * list and its members share the source, so one UPDATE covers them all.
- * `attached` and `mentioned` stay as they were, because the content did not
- * change. The entity's status stays too, so this does not finish each removal
- * with completeRelationshipRemoval: a deleted entity never becomes active again.
- */
-export const removeOutgoingRelationships = withUserLock(
-   async function removeOutgoingRelationships(
-      tx: RlsTx,
-      payload: RemoveOutgoingRelationshipsPayload,
-   ): Promise<void> {
-      const { entityId, actor } = payload;
-
-      const removed = await tx
-         .update(relationships)
-         .set({
-            ...createTombstone(randomUUID()),
-            updatedAt: sql`now()`,
-            ...toActorColumns(actor),
-            reason: 'entity_deleted',
-         })
-         .where(
-            and(
-               eq(relationships.fromId, entityId),
-               isNull(relationships.deletedAt),
-            ),
-         )
-         .returning();
-
-      await recordEvents(
-         tx,
-         removed.map((relationship) => ({
-            subjectId: relationship.id,
-            actor,
-            kind: 'relationship.deleted',
-            payload: toRelationshipEnds(relationship),
-         })),
-      );
    },
 );
 

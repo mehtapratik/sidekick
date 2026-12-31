@@ -1,9 +1,8 @@
-import type { EntityStatus } from '../../entities/contracts/entity';
-import type { EntityAvailability } from '../../entities/contracts/entity-availability';
+import type { EntityStatus } from '../../entity/commons/contracts/entity';
+import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
 import type {
    RelationshipAttentionLevel,
    RelationshipMark,
-   RelationshipRollUp,
 } from '../contracts/relationship-marks';
 import type { RelationshipKind } from '../contracts/relationship-type';
 
@@ -27,7 +26,7 @@ export interface RelationshipStalenessInput {
 }
 
 /** A relationship's marks: what moved, and how loudly to show it */
-interface RelationshipStaleness {
+export interface RelationshipStaleness {
    mark?: RelationshipMark;
    attention?: RelationshipAttentionLevel;
 }
@@ -104,38 +103,4 @@ function decideAttention(
    }
 
    return mark === 'edited' ? 'standard' : undefined;
-}
-
-/** One outgoing reference as the roll-up reads it */
-export interface RelationshipRollUpItem extends RelationshipStaleness {
-   id: string;
-}
-
-/** Attention levels, strongest first: the roll-up takes the first one any reference has */
-const ATTENTION_STRONGEST_FIRST: ReadonlyArray<RelationshipAttentionLevel> = [
-   'urgent',
-   'standard',
-];
-
-/**
- * Rolls the staleness of an entity's outgoing references up into one answer:
- * the strongest attention among them, and the references at that level. Pure.
- * @param items The entity's live outgoing references, each already decided
- */
-export function decideRollUp(
-   items: ReadonlyArray<RelationshipRollUpItem>,
-): RelationshipRollUp {
-   const attention = ATTENTION_STRONGEST_FIRST.find((level) =>
-      items.some((item) => item.attention === level),
-   );
-
-   if (!attention) {
-      return { relationshipIds: [] };
-   }
-
-   const relationshipIds = items
-      .filter((item) => item.attention === attention)
-      .map((item) => item.id);
-
-   return { attention, relationshipIds };
 }

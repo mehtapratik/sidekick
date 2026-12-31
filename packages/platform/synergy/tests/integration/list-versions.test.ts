@@ -6,20 +6,18 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createListEntityVersionsHandler } from '../../src/entities/api/list-versions';
-import {
-   versionsPageSchema,
-   type VersionsPage,
-} from '../../src/entities/contracts/version';
-import {
-   registerEntity,
-   saveEntityContent,
-} from '../../src/entities/repository/entities';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../../src/shared/linkable-type';
 import type { Actor } from '../../src/shared/repository/actor';
+import {
+   versionsPageSchema,
+   type VersionsPage,
+} from '../../src/version-history/commons/contracts/version';
+import { createListEntityVersionsHandler } from '../../src/version-history/list-versions';
 import { signInAs } from '../helpers';
 
 // Proves GET /api/synergy/entities/:id/versions end to end: the real guard,

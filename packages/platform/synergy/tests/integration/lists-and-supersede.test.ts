@@ -7,9 +7,9 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createReadEntityHandler } from '../../src/entities/api/read-entity';
-import { entityReadSchema } from '../../src/entities/contracts/entity';
-import { registerEntity } from '../../src/entities/repository/entities';
+import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
 import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
 import { deleteRelationshipHandler } from '../../src/relationships/api/delete-relationship';
 import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';

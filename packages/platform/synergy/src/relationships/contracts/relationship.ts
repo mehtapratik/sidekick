@@ -1,7 +1,7 @@
 import z from 'zod';
 
-import { ENTITY_STATUSES } from '../../entities/contracts/entity';
-import { ENTITY_AVAILABILITIES } from '../../entities/contracts/entity-availability';
+import { ENTITY_STATUSES } from '../../entity/commons/contracts/entity';
+import { ENTITY_AVAILABILITIES } from '../../entity/commons/contracts/entity-availability';
 import {
    RELATIONSHIP_ATTENTION_LEVELS,
    RELATIONSHIP_MARKS,

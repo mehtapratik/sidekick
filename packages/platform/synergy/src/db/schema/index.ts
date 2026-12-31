@@ -2,8 +2,8 @@
  * Synergy's Drizzle tables. drizzle-kit reads this file to generate
  * migrations, so every table must be exported from here.
  */
-export * from '../../entities/db/entity-index';
-export * from '../../entities/db/version-log';
+export * from '../../entity/db-schema/entity-index';
+export * from '../../version-history/db-schema/version-log';
 export * from '../../outbox/db/outbox';
 export * from '../../relationships/db/relationship-types';
 export * from '../../relationships/db/relationships';

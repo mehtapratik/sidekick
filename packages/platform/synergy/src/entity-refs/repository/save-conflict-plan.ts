@@ -1,4 +1,4 @@
-import type { EntityAvailability } from '../../entities/contracts/entity-availability';
+import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
 import type { SaveConflict } from '../../shared/contracts/errors';
 
 /** A link a save declares, seen from the saved entity */

@@ -1,36 +1,23 @@
+import { and, desc, eq, lt, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
+import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { createSynergyErrorResponse } from '../../shared/api/error-response';
+import type { EntityRouteParams } from '../entities/api/entity';
+import { requireLiveEntity } from '../entities/repository/entities';
+import { createSynergyErrorResponse } from '../shared/api/error-response';
 import {
    createPage,
    decodeCursor,
    encodeCursor,
    toFetchLimit,
-} from '../../shared/api/paging';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { LinkableTypes } from '../../shared/linkable-type';
-import type { Version, VersionsPage } from '../contracts/version';
-import { requireLiveEntity } from '../repository/entities';
-import { listVersions, type VersionLogRow } from '../repository/versions';
-import type { EntityRouteParams } from './entity';
-
-/** How many versions one page holds */
-const PAGE_SIZE = 20;
-
-// What a versions cursor holds: the version number the previous page ended on
-const versionCursorSchema = z.object({ before: z.int().positive() });
-
-/** Maps a version_log row to the Version the API returns */
-function toVersion(row: VersionLogRow): Version {
-   return {
-      version: row.version,
-      changeNote: row.changeNote ?? undefined,
-      createdAt: row.createdAt.toISOString(),
-   };
-}
+} from '../shared/api/paging';
+import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
+import type { LinkableTypes } from '../shared/linkable-type';
+import type { Version, VersionsPage } from './commons/contracts/version';
+import { versionLog } from './db-schema/version-log';
 
 /**
  * `GET /api/synergy/entities/:id/versions[?cursor=…]`: one page of the
@@ -93,5 +80,56 @@ export function createListEntityVersionsHandler(
       } catch (error) {
          return createSynergyErrorResponse(error);
       }
+   };
+}
+
+// What a versions cursor holds: the version number the previous page ended on
+const versionCursorSchema = z.object({ before: z.int().positive() });
+
+/** Which page of an entity's version log to read */
+interface ListVersionsOptions {
+   /** The entity whose versions to list */
+   entityId: string;
+   /** Only versions below this one; leave it out for the first page */
+   before?: number;
+   /** At most this many rows */
+   limit: number;
+}
+
+/** A row of version_log, exactly as Drizzle returns it */
+interface VersionLogRow extends InferSelectModel<typeof versionLog> {}
+
+/**
+ * One page of an entity's version log, newest first. RLS limits it to the
+ * user's own rows; the unique (entity_id, version) index serves the query.
+ */
+async function listVersions(
+   tx: RlsTx,
+   options: ListVersionsOptions,
+): Promise<VersionLogRow[]> {
+   const { entityId, before, limit } = options;
+
+   return tx
+      .select()
+      .from(versionLog)
+      .where(
+         and(
+            eq(versionLog.entityId, entityId),
+            before === undefined ? undefined : lt(versionLog.version, before),
+         ),
+      )
+      .orderBy(desc(versionLog.version))
+      .limit(limit);
+}
+
+/** How many versions one page holds */
+const PAGE_SIZE = 20;
+
+/** Maps a version_log row to the Version the API returns */
+function toVersion(row: VersionLogRow): Version {
+   return {
+      version: row.version,
+      changeNote: row.changeNote ?? undefined,
+      createdAt: row.createdAt.toISOString(),
    };
 }

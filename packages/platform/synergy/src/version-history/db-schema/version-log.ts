@@ -11,9 +11,9 @@ import {
 import { toUtcTimestamp } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
+import { entityIndex } from '../../entity/db-schema/entity-index';
 import { createProvenanceChecks, provenance } from '../../shared/db/columns';
 import { createOwnRowsPolicy } from '../../shared/db/policies';
-import { entityIndex } from './entity-index';
 
 /**
  * One row per version bump, written by saveEntityContent in the same transaction.

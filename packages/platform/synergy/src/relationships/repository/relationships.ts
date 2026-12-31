@@ -2,8 +2,8 @@ import { and, countDistinct, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { requireRow, type RlsTx } from '@sidekick/core/db';
 
-import { entityIndex } from '../../entities/db/entity-index';
 import type { EntityIndexRow } from '../../entities/repository/entities';
+import { entityIndex } from '../../entity/db-schema/entity-index';
 import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
 import { SynergyError } from '../../shared/repository/errors';
 import type { RelationshipDirection } from '../contracts/relationship';
@@ -230,50 +230,6 @@ export async function getEntityRelationships(
       )
       .orderBy(desc(createdAtMillisecs), desc(relationships.id))
       .limit(limit);
-
-   // The join on to_id left lists out
-   return rows.map((row) => ({
-      ...row,
-      relationship: requireRelationshipRole(row.relationship, 'solo', 'member'),
-   }));
-}
-
-/** A live outgoing reference with its target's index row */
-export interface OutgoingReferenceRow {
-   relationship: TargetedRelationshipRow;
-   /** The target's index row; it may be a tombstone */
-   target: EntityIndexRow;
-}
-
-/**
- * Every live reference from an entity, each with its target's index row, in
- * one statement on `relationships_from_id_idx`. Associations are left out:
- * only a reference can be stale. A deleted target still comes back (its
- * tombstone), because a deleted target calls for attention. Oldest first.
- * RLS limits all three tables to the user's own rows.
- */
-export async function listOutgoingReferences(
-   tx: RlsTx,
-   entityId: string,
-): Promise<OutgoingReferenceRow[]> {
-   const rows = await tx
-      .select({ relationship: relationships, target: entityIndex })
-      .from(relationships)
-      .innerJoin(entityIndex, eq(entityIndex.id, relationships.toId))
-      .innerJoin(
-         relationshipTypes,
-         eq(relationshipTypes.sourceKey, relationships.type),
-      )
-      .where(
-         and(
-            eq(relationships.fromId, entityId),
-            isNull(relationships.deletedAt),
-            eq(relationshipTypes.kind, 'reference'),
-         ),
-      )
-      // A stable order keeps the roll-up's ids, and so the ETag, the same
-      // from one read to the next
-      .orderBy(relationships.createdAt, relationships.id);
 
    // The join on to_id left lists out
    return rows.map((row) => ({

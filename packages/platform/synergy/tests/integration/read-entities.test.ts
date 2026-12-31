@@ -7,14 +7,12 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createEntityETag } from '../../src/entities/api/entity';
-import { createReadEntityHandler } from '../../src/entities/api/read-entity';
-import { entityReadSchema } from '../../src/entities/contracts/entity';
-import {
-   registerEntity,
-   saveEntityContent,
-   setEntityStatus,
-} from '../../src/entities/repository/entities';
+import { setEntityStatus } from '../../src/entity/change-entity-status';
+import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
+import { createEntityETag } from '../../src/entity/commons/entity-response';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
 import {
    buildLinkableTypeKey,

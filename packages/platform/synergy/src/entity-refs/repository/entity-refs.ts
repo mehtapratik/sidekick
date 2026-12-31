@@ -5,9 +5,9 @@ import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { createOrReplay } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { entityIndex } from '../../entities/db/entity-index';
 import { listEntitiesByIds } from '../../entities/repository/entities';
 import { decideEntityAvailability } from '../../entities/repository/entity-availability';
+import { entityIndex } from '../../entity/db-schema/entity-index';
 import { recordEvents, type OutboxEvent } from '../../outbox/repository/outbox';
 import type {
    CreateAnchoredRelationship,

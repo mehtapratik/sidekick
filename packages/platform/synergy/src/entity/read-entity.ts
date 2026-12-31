@@ -3,34 +3,16 @@ import { z } from 'zod';
 import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { createSynergyErrorResponse } from '../../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { LinkableTypes } from '../../shared/linkable-type';
-import { requireLiveEntity } from '../repository/entities';
+import type { EntityRouteParams } from '../entities/api/entity';
+import { requireLiveEntity } from '../entities/repository/entities';
+import { createSynergyErrorResponse } from '../shared/api/error-response';
+import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
+import type { LinkableTypes } from '../shared/linkable-type';
 import {
    createEntityETag,
    createEntityHeaders,
    readEntityWithDetails,
-   type EntityRouteParams,
-} from './entity';
-
-/**
- * Whether an `If-None-Match` header names this ETag. The header may list
- * several ETags, mark them weak (`W/"4"`) or be `*`.
- */
-export function matchesIfNoneMatch(
-   ifNoneMatch: string | null,
-   etag: string,
-): boolean {
-   if (!ifNoneMatch) {
-      return false;
-   }
-
-   return ifNoneMatch
-      .split(',')
-      .map((tag) => tag.trim().replace(/^W\//, ''))
-      .some((tag) => tag === '*' || tag === etag);
-}
+} from './commons/entity-response';
 
 /**
  * `GET /api/synergy/entities/:id`: an entity's index fields, the roll-up of
@@ -82,4 +64,22 @@ export function createReadEntityHandler(
          return createSynergyErrorResponse(error);
       }
    };
+}
+
+/**
+ * Whether an `If-None-Match` header names this ETag. The header may list
+ * several ETags, mark them weak (`W/"4"`) or be `*`.
+ */
+export function matchesIfNoneMatch(
+   ifNoneMatch: string | null,
+   etag: string,
+): boolean {
+   if (!ifNoneMatch) {
+      return false;
+   }
+
+   return ifNoneMatch
+      .split(',')
+      .map((tag) => tag.trim().replace(/^W\//, ''))
+      .some((tag) => tag === '*' || tag === etag);
 }
