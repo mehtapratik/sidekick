@@ -44,35 +44,39 @@ import {
 } from './remove-relationships';
 import { decideSaveConflicts } from './save-conflict-plan';
 
+/**
+ * What an entity's content refers to, as a create or a save hands it to
+ * Synergy: the marks that extractRefs reads (`mentions` and `anchors`), and
+ * the relationships that this create or save makes.
+ *
+ * It holds only what the text refers to. A relationship that the user makes in
+ * the links panel is not in it: the panel sends its own `POST /relationships`,
+ * and a save never touches it, except to set `mentioned` when the text marks
+ * it too.
+ */
+export interface EntityRefsToSave extends EntityRefs {
+   /** The relationships this save creates from the entity; each one's id is also in `mentions` */
+   newMentionedRelationships: ReadonlyArray<CreateMentionedRelationship>;
+   /** The relationships this save creates to the entity's words; each one's id is also in `anchors` */
+   newAnchoredRelationships: ReadonlyArray<CreateAnchoredRelationship>;
+}
+
 /** What saveEntityRefs needs to bring an entity's refs up to date */
 export interface SaveEntityRefsPayload {
    /** The entity whose content was just created or saved */
    entityId: string;
-   /** Everything the content refers to now, from extractRefs */
-   refs: EntityRefs;
+   /** What the content refers to now, and the relationships this save creates */
+   refs: EntityRefsToSave;
    /** Whether the save is a new version: only that may remove an anchor a reference relies on */
    isNewVersion: boolean;
-   /** The links this save creates from the entity; each one's id is also in `refs.mentions` */
-   newMentionedRelationships: ReadonlyArray<CreateMentionedRelationship>;
-   /** The links this save creates to the entity's words; each one's id is also in `refs.anchors` */
-   newAnchoredRelationships: ReadonlyArray<CreateAnchoredRelationship>;
 }
 
 /**
  * Brings Synergy in line with what an entity's content refers to, from the full
  * set of its marks (not the changes), so a repeated save changes nothing and a
- * lost one is repaired by the next. A feature calls it from its create or save
- * endpoint, after registerEntity or saveEntityContent, with the same context:
- *
- * ```ts
- * await saveEntityRefs(context, {
- *    entityId: id,
- *    refs: extractRefs(body),
- *    isNewVersion: false,
- *    newMentionedRelationships,
- *    newAnchoredRelationships,
- * });
- * ```
+ * lost one is repaired by the next. A feature never calls it itself:
+ * createEntity and saveEntity call it after they register or save the entity,
+ * with the same context (D337).
  *
  * The context gives the transaction, the actor, and what the caller may link
  * (D335). In order:
@@ -242,7 +246,7 @@ async function listDeclaredEnds(
    tx: RlsTx,
    payload: SaveEntityRefsPayload,
 ): Promise<DeclaredEnd[]> {
-   const { newMentionedRelationships, newAnchoredRelationships } = payload;
+   const { newMentionedRelationships, newAnchoredRelationships } = payload.refs;
 
    const parentIds = newAnchoredRelationships.flatMap((request) =>
       request.role === 'member' ? [request.parentId] : [],
@@ -391,7 +395,8 @@ async function createMentionedRelationships(
    context: SynergyContext,
    payload: SaveEntityRefsPayload,
 ): Promise<void> {
-   const { entityId, refs, newMentionedRelationships } = payload;
+   const { entityId, refs } = payload;
+   const { newMentionedRelationships } = refs;
 
    const mentionedIds = new Set(
       refs.mentions.map(({ relationshipId }) => relationshipId),
@@ -426,7 +431,8 @@ async function createAnchoredRelationships(
    context: SynergyContext,
    payload: SaveEntityRefsPayload,
 ): Promise<void> {
-   const { entityId, refs, newAnchoredRelationships } = payload;
+   const { entityId, refs } = payload;
+   const { newAnchoredRelationships } = refs;
 
    const anchoredTexts = new Map(
       refs.anchors.map(({ relationshipId, anchoredText }) => [

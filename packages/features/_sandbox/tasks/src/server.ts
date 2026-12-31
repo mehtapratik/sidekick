@@ -2,16 +2,16 @@ import 'server-only';
 
 import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
 
-import { createOrReplay, idParamsSchema } from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
+   createEntity,
    defineEntityEndpoint,
    deleteEntity,
    getEntity,
-   registerEntity,
-   saveEntityContent,
+   saveEntity,
    SynergyError,
    type LinkableTypeServer,
    type SynergyContext,
@@ -60,23 +60,14 @@ async function findTask(tx: RlsTx, id: string): Promise<Task | undefined> {
    return toTask(row, entity.contentSeq);
 }
 
-/** Registers the task's entity with Synergy and inserts the task for the caller */
+/** Inserts the caller's task beside the entity that Synergy just registered */
 async function insertTask(
    context: SynergyContext,
    request: CreateTaskRequest,
+   contentSeq: number,
 ): Promise<Task> {
    const { tx, userId } = context;
    const { id, title, done } = request;
-
-   // Order of operations, synergy's registerEntity or entity's own mutation,
-   // doesn't matter for correctness: any throw rolls back both writes (D268).
-   const registeredEntity = await registerEntity(context, {
-      id,
-      provider: FEATURE_KEY,
-      type: ENTITY_TYPE.TASK,
-      displayName: title,
-      title,
-   });
 
    const insertedTask = requireRow(
       await tx
@@ -90,7 +81,7 @@ async function insertTask(
          .returning(),
    );
 
-   return toTask(insertedTask, registeredEntity.contentSeq);
+   return toTask(insertedTask, contentSeq);
 }
 
 /**
@@ -105,13 +96,14 @@ async function updateTask(
 ): Promise<Task> {
    const { title, done, baselineContentSeq, bump, changeNote } = request;
 
-   const savedEntity = await saveEntityContent(context, {
+   const savedEntity = await saveEntity(context, {
       id,
       baselineContentSeq,
       bump,
       changeNote,
       displayName: title,
       title,
+      refs: 'none',
    });
 
    const [updatedTask] = await context.tx
@@ -147,11 +139,16 @@ export const createTaskEndpoint = defineEntityEndpoint({
    async handle({ context, body: request }): Promise<Task> {
       const { id, title, done } = request;
 
-      return createOrReplay({
+      return createEntity(context, {
+         id,
+         provider: FEATURE_KEY,
+         type: ENTITY_TYPE.TASK,
+         displayName: title,
+         title,
+         refs: 'none',
          find: () => findTask(context.tx, id),
-         matches: (existing) =>
-            existing.title === title && existing.done === done,
-         create: () => insertTask(context, request),
+         matches: (stored) => stored.title === title && stored.done === done,
+         insert: ({ contentSeq }) => insertTask(context, request, contentSeq),
       });
    },
 });

@@ -25,17 +25,13 @@ export interface RegisterEntityPayload {
 
 /**
  * Creates an entity's index row, its first version and `entity.created`. A
- * feature calls it from its create endpoint, with the endpoint's context, in
- * the same transaction that inserts its own row:
- *
- * ```ts
- * await registerEntity(context, { id, provider: NOTES, type: 'note', displayName });
- * ```
+ * feature never calls it itself: createEntity calls it for a new entity, before
+ * the feature inserts its own row (D337).
  *
  * The context gives the transaction and the actor that the rows name as the
  * writer (D335). Throws SynergyError `id_in_use` if the id is taken, by a live
  * entity, a deleted one or another user's: the feature decides beforehand
- * whether a repeated create is a replay (createOrReplay).
+ * whether a repeated create is a replay (createEntity does, with createOrReplay).
  * @param context The endpoint's SynergyContext
  * @param payload The entity's id, provider, type and names
  */
