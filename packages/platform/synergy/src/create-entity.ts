@@ -1,4 +1,4 @@
-import { createOrReplay, type CreateOrReplayOptions } from '@sidekick/core/api';
+import { createOrReplay } from '@sidekick/core/api';
 
 import type { SynergyContext } from './commons/context';
 import type { EntityIndexRow } from './commons/entities';
@@ -12,10 +12,11 @@ import {
 } from './relationship/save-entity-refs/save-entity-refs';
 
 /** What createEntity needs to create an entity together with the feature's own row */
-export interface CreateEntityPayload<Row>
-   extends
-      RegisterEntityPayload,
-      Pick<CreateOrReplayOptions<Row>, 'find' | 'matches'> {
+export interface CreateEntityPayload<Row> extends RegisterEntityPayload {
+   /** Reads the feature's row for the client's id, or `undefined` if there is none */
+   find: () => Promise<Row | undefined>;
+   /** Whether the row found is what this request would create; when it is not, the create answers 409 `id_in_use` */
+   matches: (existing: Row) => boolean;
    /**
     * What the content refers to, with the relationships this create makes, or
     * `'none'` for an entity without rich text. Required, so that a feature

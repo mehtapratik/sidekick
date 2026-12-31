@@ -62,7 +62,7 @@ export interface EntityRefsToSave extends EntityRefs {
 }
 
 /** What saveEntityRefs needs to bring an entity's refs up to date */
-export interface SaveEntityRefsPayload {
+interface SaveEntityRefsPayload {
    /** The entity whose content was just created or saved */
    entityId: string;
    /** What the content refers to now, and the relationships this save creates */

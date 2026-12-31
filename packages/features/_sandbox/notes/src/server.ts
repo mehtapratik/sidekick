@@ -103,9 +103,8 @@ async function insertNote(
 
 /**
  * Saves the note's entity and what its body refers to in Synergy, and updates
- * the note. Throws SynergyError
- * `not_found` when the caller has no such live note, and `stale_content` when
- * someone saved since the request's baseline.
+ * the note. Throws SynergyError `not_found` when the caller has no such live
+ * note, and `stale_content` when someone saved since the request's baseline.
  */
 async function updateNote(
    context: SynergyContext,
