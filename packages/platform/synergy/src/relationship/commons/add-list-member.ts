@@ -51,7 +51,7 @@ interface AddListMemberPayload {
  * `relationship.created`. No other member changes.
  * Throws SynergyError `not_found` (also for a deleted list or someone else's),
  * `not_a_list`, `self_relationship`, `locked`, `deprecated_vocabulary`,
- * `cycle`, `not_a_member` or `id_in_use`: the handler decides beforehand
+ * `cycle`, `not_a_member` or `id_in_use`: the endpoint decides beforehand
  * whether a repeated create is a replay.
  */
 export const addListMember = withUserLock(async function addListMember(

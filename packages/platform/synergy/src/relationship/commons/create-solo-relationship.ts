@@ -60,7 +60,7 @@ interface CreateRelationshipPayload {
  * Throws SynergyError `self_relationship`, `not_found`, `locked`,
  * `deprecated_vocabulary`, `cycle`, `confirmation_required` (with
  * `referencedBy`) or `id_in_use` (the id is taken, by any relationship of any
- * user): the handler decides beforehand whether a repeated create is a replay.
+ * user): the endpoint decides beforehand whether a repeated create is a replay.
  */
 export const createRelationship = withUserLock(
    async function createRelationship(

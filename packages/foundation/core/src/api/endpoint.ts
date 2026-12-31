@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 
 import { HTTP_STATUS, type HttpSuccessStatus } from '../http/status';
+import type { ApiContext } from './guard';
 import {
    parseQueryParams,
    parseRequestBody,
@@ -54,7 +55,7 @@ export interface EndpointDefinition<Context, Params, Query, Body> {
 }
 
 /** What the guard gives an endpoint to run it */
-export interface EndpointArgs<Context> {
+interface EndpointArgs<Context> {
    /** What the endpoint's work gets as its context */
    context: Context;
    /** The request, for its URL, method and headers; its body is already read */
@@ -74,8 +75,11 @@ export interface Endpoint<Context> {
    readonly [run]: (args: EndpointArgs<Context>) => Promise<Response>;
 }
 
-/** Methods whose 304 answers a cached copy: they only read */
-const CONDITIONAL_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
+/**
+ * Methods that only read: the guard takes no user lock and reads no body for
+ * them, and only they get a 304 for a cached copy.
+ */
+export const READ_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
 
 /**
  * The ETag of an answer: a hash of the exact JSON the API sends, so it changes
@@ -116,7 +120,7 @@ function answerWithETag(
    const headers = { 'ETag': etag, 'Cache-Control': 'private, no-cache' };
 
    if (
-      CONDITIONAL_METHODS.includes(req.method) &&
+      READ_METHODS.includes(req.method) &&
       matchesIfNoneMatch(req.headers.get('if-none-match'), etag)
    ) {
       return new Response(null, { status: HTTP_STATUS.NOT_MODIFIED, headers });
@@ -139,7 +143,7 @@ function answerWithETag(
  * @returns The endpoint that withApiGuard (or a context wrapper) takes
  */
 export function defineEndpoint<
-   Context,
+   Context = ApiContext,
    Params = undefined,
    Query = undefined,
    Body = undefined,

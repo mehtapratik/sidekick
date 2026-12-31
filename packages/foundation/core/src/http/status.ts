@@ -16,7 +16,7 @@ export const HTTP_STATUS = Object.freeze({
 });
 
 /** One of the statuses in HTTP_STATUS */
-export type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];
+type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];
 
 /** A status an endpoint may answer a success with */
 export type HttpSuccessStatus =

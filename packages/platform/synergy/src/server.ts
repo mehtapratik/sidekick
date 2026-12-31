@@ -3,8 +3,8 @@ import 'server-only';
 /**
  * Synergy's server entry point: its endpoints, the way any package makes an
  * endpoint that works with entities (defineEntityEndpoint), and the functions
- * providers call inside their transaction. server-only makes a browser bundle that imports it
- * fail to build (D199).
+ * providers call inside their transaction. server-only makes a browser bundle
+ * that imports it fail to build (D199).
  */
 export {
    decideEntityAvailability,
@@ -19,7 +19,7 @@ export {
    createSynergyContextWrapper,
    defineEntityEndpoint,
 } from './commons/entity-endpoint';
-export { identifyActor, type Actor } from './commons/actor';
+export type { Actor } from './commons/actor';
 export {
    buildLinkableTypeKey,
    buildLinkableTypes,

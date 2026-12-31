@@ -20,7 +20,7 @@ import {
 import { ApiError } from '../../src/api/api-error';
 import { resolveApiCaller } from '../../src/api/auth';
 import { defineEndpoint } from '../../src/api/endpoint';
-import { withApiGuard, type ApiContext } from '../../src/api/guard';
+import { withApiGuard } from '../../src/api/guard';
 import { requireRow } from '../../src/db/rows';
 import { profiles } from '../../src/db/schema/profiles';
 
@@ -75,7 +75,7 @@ describe('withApiGuard on a real database', () => {
    it('lets an entitled user reach a feature route', async () => {
       mockSignedInAs(entitledUserId);
       const guarded = withApiGuard(
-         defineEndpoint<ApiContext>({ handle: async () => ({ ok: true }) }),
+         defineEndpoint({ handle: async () => ({ ok: true }) }),
          { feature: 'core-drive' },
       );
 
@@ -86,10 +86,9 @@ describe('withApiGuard on a real database', () => {
    it('responds 403 to a user who is not entitled to the feature', async () => {
       mockSignedInAs(otherUserId);
       const mockHandler = vi.fn(async () => ({ ok: true }));
-      const guarded = withApiGuard(
-         defineEndpoint<ApiContext>({ handle: mockHandler }),
-         { feature: 'core-drive' },
-      );
+      const guarded = withApiGuard(defineEndpoint({ handle: mockHandler }), {
+         feature: 'core-drive',
+      });
 
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(403);
@@ -103,7 +102,7 @@ describe('withApiGuard on a real database', () => {
    it('gives the endpoint a transaction that sees only the caller’s profile', async () => {
       mockSignedInAs(entitledUserId);
       const guarded = withApiGuard(
-         defineEndpoint<ApiContext>({
+         defineEndpoint({
             handle: async ({ context: { tx } }) =>
                tx.select({ id: profiles.id }).from(profiles),
          }),
@@ -117,7 +116,7 @@ describe('withApiGuard on a real database', () => {
       mockSignedInAs(entitledUserId);
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const guarded = withApiGuard(
-         defineEndpoint<ApiContext>({
+         defineEndpoint({
             handle: async ({ context: { tx, caller } }) => {
                await tx
                   .update(profiles)
@@ -138,7 +137,7 @@ describe('withApiGuard on a real database', () => {
    it('rolls back the endpoint’s write when it throws an ApiError (D268)', async () => {
       mockSignedInAs(otherUserId);
       const guarded = withApiGuard(
-         defineEndpoint<ApiContext>({
+         defineEndpoint({
             handle: async ({ context: { tx, caller } }) => {
                await tx
                   .update(profiles)
@@ -170,7 +169,7 @@ describe('withApiGuard on a real database', () => {
          mockSignedInAs(entitledUserId);
          let held: number | undefined;
          const guarded = withApiGuard(
-            defineEndpoint<ApiContext>({
+            defineEndpoint({
                handle: async ({ context: { tx } }) => {
                   const row = requireRow(
                      await tx.execute<{ held: number }>(

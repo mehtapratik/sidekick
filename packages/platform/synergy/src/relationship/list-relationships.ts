@@ -147,7 +147,7 @@ interface EntityRelationshipRow {
 /**
  * One page of an entity's live relationships, newest first, each with the
  * index row of the related entity and the kind of its type. A deleted related entity
- * still comes back: its row is a tombstone, and the handler shows the relationship
+ * still comes back: its row is a tombstone, and the endpoint shows the relationship
  * as `deleted`. RLS limits both tables to the user's own rows.
  */
 async function getEntityRelationships(

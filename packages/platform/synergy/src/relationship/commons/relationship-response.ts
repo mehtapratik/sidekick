@@ -153,8 +153,3 @@ export async function readRelationshipBody(
       ? toListRelationship(detail, decideTargetAvailability)
       : toTargetedRelationship(detail, decideTargetAvailability(detail));
 }
-
-/** The dynamic segments of `/api/synergy/relationships/[id]` */
-export interface RelationshipRouteParams {
-   id: string;
-}

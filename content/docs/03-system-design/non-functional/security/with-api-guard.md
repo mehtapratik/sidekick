@@ -61,7 +61,7 @@ export interface EndpointInput<Context, Params, Query, Body> {
    headers: Headers; // for the rare endpoint that reads one of its own
 }
 
-export function defineEndpoint<Context, Params, Query, Body>(
+export function defineEndpoint<Context = ApiContext, Params, Query, Body>(
    definition: EndpointDefinition<Context, Params, Query, Body>,
 ): Endpoint<Context>;
 
@@ -140,7 +140,7 @@ export class ApiError<Code extends string = string> extends Error {
 ```
 
 - `status` is an `HttpErrorStatus`: 400 or above, so an error cannot claim a success.
-- The body is `{ code }`, plus the facts in `details` (such as `{ code: 'confirmation_required', count: 3 }`). The client looks up the words for the code (D201).
+- The body is `{ code }`, plus the facts in `details` (such as `{ code: 'confirmation_required', referencedBy: 3 }`). The client looks up the words for the code (D201).
 - Core throws three codes itself (`API_ERROR_CODE` in `@sidekick/core/http`): `validation_failed` 400 with `issues` ([[03-system-design/non-functional/runtime-validations|Runtime validations]]), `not_found` 404 for route segments that do not match (D282), and `id_in_use` 409 from `createOrReplay` ([[D272]]).
 - `SynergyError` extends `ApiError`. Its code alone gives its status, from `SYNERGY_ERROR_STATUS`.
 
@@ -313,7 +313,7 @@ import { renameTagEndpoint } from '@sidekick/synergy/server';
 export const PATCH = withApiGuard(withSynergyContext(renameTagEndpoint));
 ```
 
-Each HTTP method is its own export. A feature's endpoint adds its entitlement: `withApiGuard(withSynergyContext(createNoteEndpoint), { feature: NOTES_FEATURE_KEY })`.
+Each HTTP method is its own export. A feature's endpoint adds its entitlement: `withApiGuard(withSynergyContext(createNoteEndpoint), { feature: FEATURE_KEY })`.
 
 An integration test calls the same route handler with a real `Request` and the real database. Only the Supabase session is faked. From `packages/platform/synergy/tests/integration/tags.test.ts`:
 
@@ -372,7 +372,7 @@ const healthEndpoint = defineEndpoint({
 export const GET = withApiGuard(healthEndpoint);
 ```
 
-TypeScript infers the four types (context, segments, query, body) from the schemas and from `handle`. If you name one, name all four, because TypeScript cannot infer the rest: `defineEndpoint<ApiContext, { id: string }, undefined, undefined>`. The queries in `handle` need no user filter: RLS limits `context.tx` to the caller's rows.
+`defineEndpoint` names no types: the context is `ApiContext` by default, and TypeScript infers the segments, the query and the body from the schemas. The queries in `handle` need no user filter: RLS limits `context.tx` to the caller's rows.
 
 ## Decision History
 

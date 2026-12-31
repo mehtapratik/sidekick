@@ -10,7 +10,7 @@ import {
 } from '../observability/log';
 import { ApiError } from './api-error';
 import { resolveApiCaller, type ApiCaller } from './auth';
-import { runEndpoint, type Endpoint } from './endpoint';
+import { READ_METHODS, runEndpoint, type Endpoint } from './endpoint';
 import type { RouteParams } from './validation';
 
 /** Extra checks withApiGuard runs before the endpoint */
@@ -38,12 +38,6 @@ export interface ApiContext {
    /** Reads the caller's enabled feature keys; the query runs at most once per request */
    readEnabledFeatures: () => Promise<string[]>;
 }
-
-/**
- * Methods that only read: they take no user lock and send no body. Every other
- * method may write, so it takes the user's lock before anything else.
- */
-const READ_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
 
 /** The error-shape table from contracts.md: one place maps a code to its status and message */
 const GUARD_ERRORS = {
