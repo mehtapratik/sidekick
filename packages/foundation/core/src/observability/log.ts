@@ -21,6 +21,8 @@ export interface ApiRequestEvent extends RequestLogContext {
    event: 'api.request';
    /** The HTTP status sent back */
    status: number;
+   /** The error code sent back, for every error answer: a 409 alone has many reasons */
+   code?: string;
    /** How long the request took, in whole milliseconds */
    latencyMs: number;
 }

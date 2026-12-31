@@ -169,7 +169,7 @@ The guard is the only place that logs a request, one JSON line per event ([[03-s
 | ------------- | ------------------- | ------------------------------------------------------ |
 | `api.denied`  | every 401 and 403   | `code`, and `feature` or `scope`                       |
 | `api.error`   | every 500           | `error: { name, message, stack }`, no query parameters |
-| `api.request` | every request, last | `status`, `latencyMs`                                  |
+| `api.request` | every request, last | `status`, `latencyMs`, and `code` for an error answer  |
 
 Every event carries `method`, `path` (no query string) and `userId` (`null` without a caller). Headers, cookies, tokens, bodies and emails are never logged.
 

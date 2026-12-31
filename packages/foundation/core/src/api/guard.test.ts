@@ -277,7 +277,11 @@ describe('withApiGuard', () => {
          contentSeq: 4,
       });
       expect(loggedEvents()).toEqual([
-         expect.objectContaining({ event: 'api.request', status: 409 }),
+         expect.objectContaining({
+            event: 'api.request',
+            status: 409,
+            code: 'stale_content',
+         }),
       ]);
    });
 
@@ -329,7 +333,11 @@ describe('withApiGuard', () => {
                userId: loggedUserId,
                error: expect.objectContaining({ name: 'Error' }),
             },
-            expect.objectContaining({ event: 'api.request', status: 500 }),
+            expect.objectContaining({
+               event: 'api.request',
+               status: 500,
+               code: 'internal',
+            }),
          ]);
       },
    );
@@ -369,6 +377,7 @@ describe('withApiGuard', () => {
             expect.objectContaining({
                event: 'api.request',
                status: 401,
+               code: 'unauthenticated',
                userId: null,
             }),
          ]);

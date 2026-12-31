@@ -111,40 +111,31 @@ async function authorizeAndHandle(
    const params = (await ctx.params) ?? {};
    const rawBody = isRead ? undefined : await req.text().catch(() => undefined);
 
-   try {
-      return await withRLS(
-         caller.userId,
-         async (tx) => {
-            const readEnabledFeatures = createEnabledFeaturesReader(tx);
+   return withRLS(
+      caller.userId,
+      async (tx) => {
+         const readEnabledFeatures = createEnabledFeaturesReader(tx);
 
-            if (
-               opts.feature &&
-               !(await readEnabledFeatures()).includes(opts.feature)
-            ) {
-               return {
-                  code: API_ERROR_CODE.FEATURE_DISABLED,
-                  feature: opts.feature,
-               };
-            }
+         if (
+            opts.feature &&
+            !(await readEnabledFeatures()).includes(opts.feature)
+         ) {
+            return {
+               code: API_ERROR_CODE.FEATURE_DISABLED,
+               feature: opts.feature,
+            };
+         }
 
-            // A failure is a throw, so it undoes everything the endpoint wrote (D268)
-            return runEndpoint(endpoint, {
-               context: { tx, caller, readEnabledFeatures },
-               req,
-               params,
-               rawBody,
-            });
-         },
-         isRead ? { readOnly: true } : { lockUser: true },
-      );
-   } catch (error) {
-      // withRLS has rolled the transaction back: an expected failure answers
-      // with its own status and body (D334), anything else is a bug (500)
-      if (error instanceof ApiError) {
-         return Response.json(error.toBody(), { status: error.status });
-      }
-      throw error;
-   }
+         // A failure is a throw, so it undoes everything the endpoint wrote (D268)
+         return runEndpoint(endpoint, {
+            context: { tx, caller, readEnabledFeatures },
+            req,
+            params,
+            rawBody,
+         });
+      },
+      isRead ? { readOnly: true } : { lockUser: true },
+   );
 }
 
 /**
@@ -169,6 +160,8 @@ export function withApiGuard(
       const request = { method: req.method, path: new URL(req.url).pathname };
       // Known once the caller resolves, and still needed if a later step throws
       let userId: string | null = null;
+      // The code of an error answer, so the log line and the client have the same word
+      let errorCode: string | undefined;
       let response: Response;
 
       try {
@@ -189,17 +182,25 @@ export function withApiGuard(
          } else {
             // Turned away: log why, then send the matching { code } body
             logEvent({ event: 'api.denied', ...request, userId, ...outcome });
+            errorCode = outcome.code;
             response = createGuardErrorResponse(outcome.code);
          }
       } catch (error) {
-         // withRLS has already rolled the transaction back
-         logEvent({
-            event: 'api.error',
-            ...request,
-            userId,
-            error: toLoggedError(error),
-         });
-         response = createGuardErrorResponse(API_ERROR_CODE.INTERNAL);
+         // withRLS has already rolled the transaction back: an expected failure
+         // answers with its own status and body (D334), anything else is a bug
+         if (error instanceof ApiError) {
+            errorCode = error.code;
+            response = Response.json(error.toBody(), { status: error.status });
+         } else {
+            logEvent({
+               event: 'api.error',
+               ...request,
+               userId,
+               error: toLoggedError(error),
+            });
+            errorCode = API_ERROR_CODE.INTERNAL;
+            response = createGuardErrorResponse(API_ERROR_CODE.INTERNAL);
+         }
       }
 
       logEvent({
@@ -207,6 +208,7 @@ export function withApiGuard(
          ...request,
          userId,
          status: response.status,
+         code: errorCode,
          latencyMs: Math.round(performance.now() - startedAt),
       });
       return response;
