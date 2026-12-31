@@ -274,7 +274,9 @@ describe('a link into a module that is off', () => {
 
       await turnTasksOn(owner);
       expect((await listLinks(noteId))[0]?.anchoredText).toBe('secret words');
-      expect((await readLink(linkId)).anchoredText).toBe('secret words');
+      expect(await readLink(linkId)).toMatchObject({
+         anchoredText: 'secret words',
+      });
    });
 
    it('can still be unlinked, and the answer leaves the words out', async () => {
@@ -323,7 +325,9 @@ describe('a link into a module that is off', () => {
       await turnTasksOn(owner);
       await testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${taskId}`;
 
-      expect((await readLink(linkId)).anchoredText).toBe('secret words');
+      expect(await readLink(linkId)).toMatchObject({
+         anchoredText: 'secret words',
+      });
    });
 });
 

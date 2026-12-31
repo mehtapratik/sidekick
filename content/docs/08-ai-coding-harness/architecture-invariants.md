@@ -3,9 +3,9 @@ publish: true
 id: harness.architecture-invariants
 title: Architecture Invariants
 created: 2026-09-19
-updated: 2026-12-19
+updated: 2026-12-30
 kind: guidance
-version: 1.5.0
+version: 1.6.0
 tags:
    - ai-coding
    - architecture
@@ -44,7 +44,11 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Type names by layer
 
-**D284** `rule` #naming #typescript #database: A type tied to the database ends in `Row`, or `Rows` for a composite of rows (`EntityIndexRow`, `MemberRelationshipRow`, `RelationshipDetailRows`, `RelationshipListRows`); a contract type that crosses a package or API boundary has no suffix (`Relationship`, `RelationshipWithMembers`) (Pratik, 2026-12-17, Synergy lesson 8). The suffix tells a reader which side of the mapper a value is on. Extends the coding standard "Name a type by its layer".
+**D284** `rule` #naming #typescript #database: A type tied to the database ends in `Row`, or `Rows` for a composite of rows (`EntityIndexRow`, `MemberRelationshipRow`, `RelationshipDetailRows`, `ListRelationshipDetailRows`); a contract type that crosses a package or API boundary has no suffix (`Relationship`, `RelationshipsPage`) (Pratik, 2026-12-17, Synergy lesson 8). The suffix tells a reader which side of the mapper a value is on. Extends the coding standard "Name a type by its layer".
+
+## Rows with different shapes
+
+**D331** `rule` #typescript #database #api: When the rows of one table have different shapes, one column names the shape and the type is a union on that column, never one type with optional fields (Pratik, 2026-12-30). Four places have the same shapes: the table's CHECK constraints, the row type, the contract (`z.discriminatedUnion`) and the mapper (one function for each shape). `Relationship` is the model: `role` is `solo`, `member` or `list`, a solo and a member have a target, and a list has its members. Code that has checked `role` then has the exact fields, and a response that lacks a field of its role fails the contract instead of reaching a screen. One value of the column means one shape in every response: a create, a read and an update answer a list the same way, so one contract is enough. One function narrows a row as it leaves the database (`toRelationshipRow` in `repository/relationship-row.ts`); it throws for a row that does not fit its role, because the CHECK constraints already refuse one. A field that any shape may lack, such as `label`, stays optional. Related: [[D278]], [[D284]].
 
 ## Reading jsonb
 

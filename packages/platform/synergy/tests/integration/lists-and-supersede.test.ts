@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
@@ -15,8 +15,8 @@ import { createReadRelationshipHandler } from '../../src/api/read-relationship';
 import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
 import { entityReadSchema } from '../../src/contracts/entity';
 import {
+   relationshipSchema,
    relationshipsPageSchema,
-   relationshipWithMembersSchema,
 } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
@@ -103,7 +103,7 @@ async function createList(fromId: string, toIds: string[]) {
       members: toIds.map((toId) => ({ id: randomUUID(), toId })),
    });
    expect(response.status).toBe(201);
-   return relationshipWithMembersSchema.parse(await response.json());
+   return relationshipSchema.parse(await response.json());
 }
 
 async function addMember(parentId: string, toId: string, after?: string) {
@@ -137,8 +137,9 @@ async function readMemberIds(listId: string) {
       { params: Promise.resolve({ id: listId }) },
    );
    expect(response.status).toBe(200);
-   const list = relationshipWithMembersSchema.parse(await response.json());
-   return (list.members ?? []).map((member) => member.id);
+   const list = relationshipSchema.parse(await response.json());
+   assert(list.role === 'list');
+   return list.members.map((member) => member.id);
 }
 
 function supersede(fromId: string, toId: string, confirm?: true) {
@@ -259,15 +260,13 @@ describe('a task is replaced by two others', () => {
 
       const first = await supersede(oldTask, newTaskA, true);
       expect(first.status).toBe(201);
-      const firstLink = relationshipWithMembersSchema.parse(await first.json());
+      const firstLink = relationshipSchema.parse(await first.json());
       expect(await readStatus(oldTask)).toBe('superseded');
 
       // A second successor needs no confirmation
       const second = await supersede(oldTask, newTaskB);
       expect(second.status).toBe(201);
-      const secondLink = relationshipWithMembersSchema.parse(
-         await second.json(),
-      );
+      const secondLink = relationshipSchema.parse(await second.json());
 
       const { rollUp, links } = await viewNote(note);
       expect(links).toMatchObject([{ id: cite, attention: 'urgent' }]);

@@ -96,7 +96,11 @@ describe('matchesListCreate', () => {
       ],
    };
    const stored: StoredList = {
-      list: { ...solo, role: 'list', toId: null },
+      deletedAt: null,
+      attached: true,
+      fromId: 'a',
+      type: 'cites',
+      label: 'why',
       members: [
          { id: 'm1', toId: 'x' },
          { id: 'm2', toId: 'y' },
@@ -130,15 +134,8 @@ describe('matchesListCreate', () => {
             ],
          },
       ],
-      ['another type', { ...stored, list: { ...stored.list, type: 'next' } }],
-      [
-         'a tombstone',
-         { ...stored, list: { ...stored.list, deletedAt: new Date() } },
-      ],
-      [
-         'a solo',
-         { ...stored, list: { ...stored.list, role: 'solo' as const } },
-      ],
+      ['another type', { ...stored, type: 'next' }],
+      ['a tombstone', { ...stored, deletedAt: new Date() }],
    ])('does not match %s', (_name, existing) => {
       expect(matchesListCreate(existing, request)).toBe(false);
    });

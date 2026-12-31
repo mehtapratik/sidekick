@@ -1,6 +1,6 @@
 import { SYNERGY_ERROR_CODE, type SynergyErrorCode } from '../contracts/errors';
+import type { RelationshipRow } from './relationship-row';
 import { isRelationshipUnheld } from './relationship-update-plan';
-import type { RelationshipRow } from './relationships';
 
 /** What decideEntityMentionRefusal reads of a relationship a mark names */
 export type EntityMentionedRelationship = Pick<

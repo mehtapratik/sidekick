@@ -173,51 +173,76 @@ export interface MoveRelationshipSnapshotRequest extends z.infer<
    typeof moveRelationshipSnapshotRequestSchema
 > {}
 
-/**
- * A relationship as Synergy's API returns it: its fields, never its owner or
- * provenance. Timestamps are ISO 8601 strings.
- */
-export const relationshipSchema = z.object({
+// What every relationship has, whatever its role
+const relationshipBaseSchema = z.object({
    id: z.uuid(),
-   role: z.enum(RELATIONSHIP_ROLES),
    fromId: z.uuid(),
-   // Left out for a list: it has no target
-   toId: z.uuid().optional(),
-   // The list a member belongs to, and its place in that list
-   parentId: z.uuid().optional(),
-   position: z.string().optional(),
    // A relationship type's source key: 'untyped', 'violates'
    type: z.string(),
    label: z.string().optional(),
-   // The target's version and revision when the relationship was made or last
-   // confirmed. Left out for a list.
-   toVersion: z.int().optional(),
-   toRevision: z.int().optional(),
-   // The words of the target it points at. Left out: it points at the whole
-   // target.
-   anchoredText: z.string().optional(),
    attached: z.boolean(),
    mentioned: z.boolean(),
    createdAt: z.iso.datetime(),
    updatedAt: z.iso.datetime(),
 });
 
-/** A relationship as Synergy's API returns it */
-export interface Relationship extends z.infer<typeof relationshipSchema> {}
-
-/**
- * The body of `GET /api/synergy/relationships/:id`: the relationship and, for
- * a list, its live members in position order. `members` is left out for a solo
- * or a member.
- */
-export const relationshipWithMembersSchema = relationshipSchema.extend({
-   members: z.array(relationshipSchema).optional(),
+// What a solo and a member add: the target they point at
+const targetedRelationshipSchema = relationshipBaseSchema.extend({
+   toId: z.uuid(),
+   // The target's version and revision when the relationship was made or last
+   // confirmed
+   toVersion: z.int(),
+   toRevision: z.int(),
+   // The words of the target it points at. Left out: it points at the whole
+   // target, or the caller may not read the target (D324).
+   anchoredText: z.string().optional(),
 });
 
-/** A relationship, and for a list its members in order */
-export interface RelationshipWithMembers extends z.infer<
-   typeof relationshipWithMembersSchema
+const soloRelationshipSchema = targetedRelationshipSchema.extend({
+   role: z.literal('solo'),
+});
+
+const memberRelationshipSchema = targetedRelationshipSchema.extend({
+   role: z.literal('member'),
+   // The list it belongs to, and its place in that list
+   parentId: z.uuid(),
+   position: z.string(),
+});
+
+const listRelationshipSchema = relationshipBaseSchema.extend({
+   role: z.literal('list'),
+   // Its live members, in position order
+   members: z.array(memberRelationshipSchema),
+});
+
+/** One link from a source to a target, as Synergy's API returns it */
+export interface SoloRelationship extends z.infer<
+   typeof soloRelationshipSchema
 > {}
+
+/** One link of a list, as Synergy's API returns it */
+export interface MemberRelationship extends z.infer<
+   typeof memberRelationshipSchema
+> {}
+
+/** A list with its members, as Synergy's API returns it. It has no target of its own. */
+export interface ListRelationship extends z.infer<
+   typeof listRelationshipSchema
+> {}
+
+/**
+ * A relationship as Synergy's API returns it, the same for a create, a read and
+ * an update: its fields, never its owner or provenance. `role` says which
+ * fields it has (D331). Timestamps are ISO 8601 strings.
+ */
+export const relationshipSchema = z.discriminatedUnion('role', [
+   soloRelationshipSchema,
+   listRelationshipSchema,
+   memberRelationshipSchema,
+]);
+
+/** A relationship as Synergy's API returns it */
+export type Relationship = z.infer<typeof relationshipSchema>;
 
 /**
  * The related entity of a listed relationship: the one that is not the entity
@@ -235,24 +260,32 @@ export const relatedEntitySchema = z.object({
 /** The related entity of a listed relationship */
 export interface RelatedEntity extends z.infer<typeof relatedEntitySchema> {}
 
-/**
- * A relationship in a list: the relationship, the state of its related entity
- * for this caller, who that entity is, and, for a reference, whether its
- * target moved since the snapshot. The related entity is the target for
- * `direction=out` and the source for `direction=in`; the marks always describe
- * the target. `mark` and `attention` are left out when there is nothing to show.
- */
-export const entityRelationshipSchema = relationshipSchema.extend({
+// What a relationship adds when it is listed for one entity
+const entityRelationshipFields = {
    state: z.enum(RELATIONSHIP_STATES),
    mark: z.enum(RELATIONSHIP_MARKS).optional(),
    attention: z.enum(RELATIONSHIP_ATTENTION_LEVELS).optional(),
+   // The entity at the other end: the target for `direction=out`, the source for
+   // `direction=in`
    relatedEntity: relatedEntitySchema,
-});
+};
 
-/** One relationship in a list */
-export interface EntityRelationship extends z.infer<
-   typeof entityRelationshipSchema
-> {}
+/**
+ * A relationship in a page of an entity's relationships: the relationship, the
+ * state of its related entity for this caller, who that entity is, and, for a
+ * reference, whether its target moved since the snapshot. It is a solo or a
+ * member, never a list, so it always has a target. The related entity is the
+ * target for `direction=out` and the source for `direction=in`; the marks
+ * always describe the target. `mark` and `attention` are left out when there is
+ * nothing to show.
+ */
+export const entityRelationshipSchema = z.discriminatedUnion('role', [
+   soloRelationshipSchema.extend(entityRelationshipFields),
+   memberRelationshipSchema.extend(entityRelationshipFields),
+]);
+
+/** One relationship in a page of an entity's relationships */
+export type EntityRelationship = z.infer<typeof entityRelationshipSchema>;
 
 /**
  * One page of `GET /api/synergy/entities/:id/relationships`, newest first.

@@ -4,7 +4,7 @@ import {
    createAnchoredRelationshipSchema,
    createMentionedRelationshipSchema,
    createRelationshipRequestSchema,
-   relationshipWithMembersSchema,
+   relationshipSchema,
    updateRelationshipRequestSchema,
 } from './relationship';
 
@@ -156,7 +156,7 @@ describe('updateRelationshipRequestSchema', () => {
    });
 });
 
-describe('relationshipWithMembersSchema', () => {
+describe('a relationship that the API returns', () => {
    const now = '2026-12-15T00:00:00.000Z';
    const base = {
       fromId,
@@ -167,23 +167,27 @@ describe('relationshipWithMembersSchema', () => {
       updatedAt: now,
    };
    const list = { ...base, id, role: 'list' };
-   const member = {
+   const solo = {
       ...base,
       id: memberId,
-      role: 'member',
-      parentId: id,
+      role: 'solo',
       toId,
-      position: 'a0',
       toVersion: 1,
       toRevision: 0,
    };
+   const member = { ...solo, role: 'member', parentId: id, position: 'a0' };
 
-   it('reads a list with its members', () => {
-      const body = { ...list, members: [member] };
-      expect(relationshipWithMembersSchema.parse(body)).toEqual(body);
+   it.each([
+      ['a solo without its target version', { ...solo, toVersion: undefined }],
+      ['a member without its list', { ...member, parentId: undefined }],
+      ['a member without its place', { ...member, position: undefined }],
+   ])('refuses %s', (_name, body) => {
+      expect(relationshipSchema.safeParse(body).success).toBe(false);
    });
 
-   it('reads a relationship without members', () => {
-      expect(relationshipWithMembersSchema.parse(list)).toEqual(list);
+   it('reads a list with its members, and refuses one without them', () => {
+      const body = { ...list, members: [member] };
+      expect(relationshipSchema.parse(body)).toEqual(body);
+      expect(relationshipSchema.safeParse(list).success).toBe(false);
    });
 });

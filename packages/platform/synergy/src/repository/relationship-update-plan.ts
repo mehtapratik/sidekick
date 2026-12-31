@@ -7,7 +7,7 @@ import {
    type RelationshipEnds,
    type RelationshipUpdatedField,
 } from './outbox';
-import type { RelationshipRow } from './relationships';
+import type { RelationshipRow } from './relationship-row';
 
 /** What a PATCH will do to one relationship, decided from the row and the request alone */
 export interface RelationshipUpdatePlan {

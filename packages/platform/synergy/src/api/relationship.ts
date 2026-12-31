@@ -2,15 +2,25 @@ import type { RlsTx } from '@sidekick/core/db';
 
 import type {
    EntityRelationship,
+   ListRelationship,
+   MemberRelationship,
    Relationship,
+   SoloRelationship,
 } from '../contracts/relationship';
 import type { RelationshipState } from '../contracts/relationship-state';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { listEntitiesByIds, type EntityIndexRow } from '../repository/entities';
 import type {
-   EntityRelationshipRow,
-   OutgoingReferenceRow,
+   MemberRelationshipRow,
    RelationshipRow,
+   SoloRelationshipRow,
+   TargetedRelationshipRow,
+} from '../repository/relationship-row';
+import type {
+   EntityRelationshipRow,
+   ListRelationshipDetailRows,
+   OutgoingReferenceRow,
+   RelationshipDetailRows,
 } from '../repository/relationships';
 import {
    decideRelationshipStaleness,
@@ -18,33 +28,16 @@ import {
 } from './relationship-staleness';
 import { decideRelationshipState } from './relationship-state';
 
-/**
- * Maps a relationships row to the Relationship the API returns. `anchoredText`
- * is content of the target, so a `locked` or `unknown` target leaves it out:
- * those show name, type and status only (D113, D324).
- * @param targetState Left out for a list, which has no target
- */
-function toRelationship(
-   row: RelationshipRow,
-   targetState?: RelationshipState,
-): Relationship {
-   const showsTargetContent =
-      targetState === 'live' || targetState === 'deleted';
+/** Decides the state of a row's target for one caller */
+type TargetStateDecider = (row: TargetedRelationshipRow) => RelationshipState;
 
+/** The fields that every role has */
+function toBaseFields(row: RelationshipRow) {
    return {
       id: row.id,
-      role: row.role,
       fromId: row.fromId,
-      toId: row.toId ?? undefined,
-      parentId: row.parentId ?? undefined,
-      position: row.position ?? undefined,
       type: row.type,
       label: row.label ?? undefined,
-      toVersion: row.toVersion ?? undefined,
-      toRevision: row.toRevision ?? undefined,
-      anchoredText: showsTargetContent
-         ? (row.anchoredText ?? undefined)
-         : undefined,
       attached: row.attached,
       mentioned: row.mentioned,
       createdAt: row.createdAt.toISOString(),
@@ -53,50 +46,117 @@ function toRelationship(
 }
 
 /**
- * Reads the targets of these rows in one query, and answers a function that
- * maps each row to the Relationship this caller may see. For one row, use
- * readRelationshipBody.
+ * The fields of a relationship that has a target. `anchoredText` is content of
+ * the target, so a `locked` or `unknown` target leaves it out: those show name,
+ * type and status only (D113, D324).
  */
-export async function createRelationshipMapper(
+function toTargetFields(
+   row: TargetedRelationshipRow,
+   targetState: RelationshipState,
+) {
+   const showsTargetContent =
+      targetState === 'live' || targetState === 'deleted';
+
+   return {
+      toId: row.toId,
+      toVersion: row.toVersion,
+      toRevision: row.toRevision,
+      anchoredText: showsTargetContent
+         ? (row.anchoredText ?? undefined)
+         : undefined,
+   };
+}
+
+function toSoloRelationship(
+   row: SoloRelationshipRow,
+   targetState: RelationshipState,
+): SoloRelationship {
+   return {
+      role: row.role,
+      ...toBaseFields(row),
+      ...toTargetFields(row, targetState),
+   };
+}
+
+function toMemberRelationship(
+   row: MemberRelationshipRow,
+   targetState: RelationshipState,
+): MemberRelationship {
+   return {
+      role: row.role,
+      ...toBaseFields(row),
+      ...toTargetFields(row, targetState),
+      parentId: row.parentId,
+      position: row.position,
+   };
+}
+
+function toListRelationship(
+   row: ListRelationshipDetailRows,
+   decideTargetState: TargetStateDecider,
+): ListRelationship {
+   return {
+      role: row.role,
+      ...toBaseFields(row),
+      members: row.members.map((member) =>
+         toMemberRelationship(member, decideTargetState(member)),
+      ),
+   };
+}
+
+function toTargetedRelationship(
+   row: TargetedRelationshipRow,
+   targetState: RelationshipState,
+): SoloRelationship | MemberRelationship {
+   return row.role === 'member'
+      ? toMemberRelationship(row, targetState)
+      : toSoloRelationship(row, targetState);
+}
+
+/**
+ * Reads the targets of these rows in one query, and answers a function that
+ * decides the state of a row's target for this caller.
+ */
+async function createTargetStateDecider(
    tx: RlsTx,
-   rows: ReadonlyArray<RelationshipRow>,
+   rows: ReadonlyArray<TargetedRelationshipRow>,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): Promise<(row: RelationshipRow) => Relationship> {
+): Promise<TargetStateDecider> {
    const targets = await listEntitiesByIds(
       tx,
-      rows.flatMap(({ toId }) => toId ?? []),
+      rows.map(({ toId }) => toId),
    );
    const targetsById = new Map(targets.map((target) => [target.id, target]));
 
-   return (row) =>
-      toRelationship(
-         row,
-         row.toId === null
-            ? undefined
-            : decideRelationshipState(
-                 targetsById.get(row.toId),
-                 linkableTypes,
-                 enabledFeatures,
-              ),
+   return ({ toId }) =>
+      decideRelationshipState(
+         targetsById.get(toId),
+         linkableTypes,
+         enabledFeatures,
       );
 }
 
-/** Reads one row's target and maps the row to the Relationship this caller may see */
+/**
+ * Maps a relationship to the Relationship this caller may see. One query reads
+ * its target, or the targets of all members of a list.
+ */
 export async function readRelationshipBody(
    tx: RlsTx,
-   row: RelationshipRow,
+   detail: RelationshipDetailRows,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
 ): Promise<Relationship> {
-   const mapRelationship = await createRelationshipMapper(
+   const decideTargetState = await createTargetStateDecider(
       tx,
-      [row],
+      detail.role === 'list' ? detail.members : [detail],
       linkableTypes,
       enabledFeatures,
    );
 
-   return mapRelationship(row);
+   return detail.role === 'list'
+      ? toListRelationship(detail, decideTargetState)
+      : toTargetedRelationship(detail, decideTargetState(detail));
 }
 
 /**
@@ -129,7 +189,7 @@ export function toEntityRelationship(
       target,
    });
    return {
-      ...toRelationship(relationship, targetState),
+      ...toTargetedRelationship(relationship, targetState),
       state: decideRelationshipState(
          relatedEntity,
          linkableTypes,
