@@ -186,13 +186,13 @@ describe('GET /api/synergy/entities/:id/relationships', () => {
          fromId: noteId,
          toId: taskId,
          label: 'First',
-         state: 'live',
          relatedEntity: {
             id: taskId,
             provider: TASKS,
             type: 'task',
             displayName: 'The task',
             status: 'active',
+            availability: 'live',
          },
       });
    });
@@ -211,8 +211,11 @@ describe('GET /api/synergy/entities/:id/relationships', () => {
       expect(incoming.relationships[0]).toMatchObject({
          fromId: note,
          toId: task,
-         state: 'live',
-         relatedEntity: { id: note, displayName: 'The source' },
+         relatedEntity: {
+            id: note,
+            displayName: 'The source',
+            availability: 'live',
+         },
       });
    });
 
@@ -278,18 +281,18 @@ describe('GET /api/synergy/entities/:id/relationships', () => {
       expect(relationships).toHaveLength(1);
       expect(relationships[0]).toMatchObject({
          label: 'Why',
-         state: 'locked',
          relatedEntity: {
             id: task,
             provider: TASKS,
             type: 'task',
             displayName: 'Secret task',
             status: 'active',
+            availability: 'locked',
          },
       });
       // Nothing but the index's own fields: no content, version or revision
       expect(Object.keys(relationships[0]?.relatedEntity ?? {}).sort()).toEqual(
-         ['displayName', 'id', 'provider', 'status', 'type'],
+         ['availability', 'displayName', 'id', 'provider', 'status', 'type'],
       );
    });
 
@@ -309,8 +312,11 @@ describe('GET /api/synergy/entities/:id/relationships', () => {
 
       expect(relationships).toHaveLength(1);
       expect(relationships[0]).toMatchObject({
-         state: 'deleted',
-         relatedEntity: { id: task, displayName: 'Gone' },
+         relatedEntity: {
+            id: task,
+            displayName: 'Gone',
+            availability: 'deleted',
+         },
       });
    });
 

@@ -34,6 +34,10 @@ export {
    type EntityRead,
 } from './entity';
 export {
+   ENTITY_AVAILABILITIES,
+   type EntityAvailability,
+} from './entity-availability';
+export {
    versionSchema,
    type Version,
    versionsPageSchema,
@@ -47,10 +51,6 @@ export {
    relationshipTypeSchema,
    type RelationshipType,
 } from './relationship-type';
-export {
-   RELATIONSHIP_STATES,
-   type RelationshipState,
-} from './relationship-state';
 export {
    RELATIONSHIP_LABEL_MAX_LENGTH,
    createSoloRelationshipRequestSchema,

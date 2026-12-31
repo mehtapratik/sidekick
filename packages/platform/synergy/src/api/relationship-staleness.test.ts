@@ -9,7 +9,7 @@ import {
 // A reference whose snapshot matches its live, active target
 const fresh: RelationshipStalenessInput = {
    kind: 'reference',
-   state: 'live',
+   targetAvailability: 'live',
    snapshot: { version: 2, revision: 3 },
    isAnchorRemoved: false,
    target: { version: 2, revision: 3, status: 'active' },
@@ -86,7 +86,9 @@ describe('decideRelationshipStaleness', () => {
    );
 
    it('is urgent for a deleted target, keeping the mark of the counters', () => {
-      expect(decide({ state: 'deleted' })).toEqual({ attention: 'urgent' });
+      expect(decide({ targetAvailability: 'deleted' })).toEqual({
+         attention: 'urgent',
+      });
    });
 
    it('keeps the mark and goes urgent for an edited, deprecated target', () => {
@@ -106,10 +108,10 @@ describe('decideRelationshipStaleness', () => {
 
    it.each(['locked', 'unknown'] as const)(
       'gives a %s target no mark and no attention, whatever moved',
-      (state) => {
+      (targetAvailability) => {
          expect(
             decide({
-               state,
+               targetAvailability,
                target: { version: 9, revision: 9, status: 'deprecated' },
             }),
          ).toEqual({});

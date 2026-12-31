@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.04-synergy.mentions-and-link-lifetime
 title: Mentions and Link Lifetime
 created: 2026-10-30
-updated: 2026-12-25
+updated: 2026-12-30
 kind: spec
-version: 1.11.2
+version: 1.11.3
 tags:
    - system-design
    - synergy
@@ -59,7 +59,7 @@ status: accepted
 
 **D317** `rule` #synergy #supersede #restore: Deferred 2026-12-24 by [[D323]] to backlog B36, before it was built. A restore keeps the entity's status, so a deprecated entity comes back deprecated (Pratik, 2026-12-23, planning of Synergy lesson 11; revised 2026-12-24 after the plan review). One existing rule still applies: a superseded entity left with no live `superseded-by` becomes `active`, as when its last one is removed ([[D289]]). A restored `superseded-by` may not supersede an entity that is `active` or `deprecated` now without the question of [[D288]], because the user confirmed an older count. Undoing that link answers 409 `confirmation_required` with the current `referencedBy` until the request sends `confirm: true`; restoring the entity leaves such a link out, with the reason `confirmation_required`. derived-from [[D289]] derived-from [[D306]] derived-from [[D288]]
 
-**D325** `decision` #synergy #links #staleness: `untyped` is an association (Pratik, 2026-12-24, scope review). A plain "@Fix sink" says "this note mentions the task", not "this note depends on it". So it never blocks a delete, never closes a cycle, never protects an anchor and never shows a dot; the target's status and the state `deleted` still show. A user who wants to hear about changes gives the link a type of kind reference, such as `cites`, and that change takes a fresh snapshot. `untyped` was a reference until Synergy lesson 11, which needed a special rule for deletes. supersedes [[D319]] derived-from [[D86]]
+**D325** `decision` #synergy #links #staleness: `untyped` is an association (Pratik, 2026-12-24, scope review). A plain "@Fix sink" says "this note mentions the task", not "this note depends on it". So it never blocks a delete, never closes a cycle, never protects an anchor and never shows a dot; the target's status and the availability `deleted` still show. A user who wants to hear about changes gives the link a type of kind reference, such as `cites`, and that change takes a fresh snapshot. `untyped` was a reference until Synergy lesson 11, which needed a special rule for deletes. supersedes [[D319]] derived-from [[D86]]
 
 ## Why
 

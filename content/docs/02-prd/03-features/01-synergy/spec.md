@@ -4,8 +4,8 @@ title: "Synergy - Feature Specifications"
 created: 2026-10-28
 kind: prd
 audience: everyone
-updated: 2026-12-25
-version: 1.11.0
+updated: 2026-12-30
+version: 1.11.1
 status: accepted
 tags:
    - prd
@@ -203,7 +203,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 
 - Linkable types, resolvers and renderers are registered by packages and never listed in Synergy, so a new type (a Twitter thread, a news article) is a new package.
 - Each type registers a server half (`resolve`, batched and async, returning serialisable render data) and a React half (`render`, a pure function from render data to React that runs on the server or in the browser). One `resolve` call per provider per page; `resolve` always runs on the server, and browser code reaches it through `POST /api/synergy/relationships/resolve`. Third parties render from the same JSON. Inline and minimal need no resolver or renderer call.
-- The resolved link sent to every consumer carries the relationship (id, label, type, kind, snapshot), the target's index fields, its state, its marks, and render data when card or preview asked for it. The display type is a field consumers may ignore. It is frozen as a zod schema in `@sidekick/synergy/contracts`; the prototype below predates it (its `dirty` field becomes the marks).
+- The resolved link sent to every consumer carries the relationship (id, label, type, kind, snapshot), the target's index fields, its availability to the caller, its marks, and render data when card or preview asked for it. The display type is a field consumers may ignore. It is frozen as a zod schema in `@sidekick/synergy/contracts`; the prototype below predates it (its `dirty` field becomes the marks).
 - Clients ask for card and preview data with `POST /api/synergy/relationships/resolve`, a list of `{ relationshipId, display }`. The full endpoint table and the HTTP status of every error code are in the [[03-system-design/functional-design/04-synergy/00-overview|system design]].
 
 The prototype's resolved-link shape, trimmed (from the throwaway prototype in ticket 08):

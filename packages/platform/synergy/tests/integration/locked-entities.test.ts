@@ -266,8 +266,7 @@ describe('a link into a module that is off', () => {
 
       expect(locked).toMatchObject({
          id: linkId,
-         state: 'locked',
-         relatedEntity: { displayName: 'Secret task' },
+         relatedEntity: { displayName: 'Secret task', availability: 'locked' },
       });
       expect(locked).not.toHaveProperty('anchoredText');
       expect(await readLink(linkId)).not.toHaveProperty('anchoredText');
@@ -355,7 +354,10 @@ describe('an entity whose type nobody registers any more', () => {
       const [item] = relationshipsPageSchema.parse(
          await listed.json(),
       ).relationships;
-      expect(item).toMatchObject({ id: linkId, state: 'unknown' });
+      expect(item).toMatchObject({
+         id: linkId,
+         relatedEntity: { availability: 'unknown' },
+      });
       expect(item).not.toHaveProperty('anchoredText');
       expect(item).not.toHaveProperty('mark');
       expect(item).not.toHaveProperty('attention');

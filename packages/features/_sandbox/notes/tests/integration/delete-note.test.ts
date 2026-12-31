@@ -297,9 +297,9 @@ describe('DELETE /api/sandbox/notes/:id', () => {
          expect(relationships).toEqual([
             expect.objectContaining({
                id: linkId,
-               state: 'deleted',
                relatedEntity: expect.objectContaining({
                   displayName: 'Fix sink',
+                  availability: 'deleted',
                }),
             }),
          ]);

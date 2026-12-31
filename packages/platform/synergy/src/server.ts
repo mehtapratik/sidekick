@@ -29,9 +29,9 @@ export {
    type LinkableTypes,
 } from './registration/linkable-type';
 export {
-   decideRelationshipState,
+   decideEntityAvailability,
    type LinkableEntity,
-} from './api/relationship-state';
+} from './api/entity-availability';
 export { createCreateRelationshipHandler } from './api/create-relationship';
 export { createUpdateRelationshipHandler } from './api/update-relationship';
 export { deleteRelationshipHandler } from './api/delete-relationship';
