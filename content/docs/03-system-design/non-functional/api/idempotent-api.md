@@ -5,7 +5,7 @@ title: Idempotent API
 created: 2026-09-19
 updated: 2026-12-31
 kind: spec
-version: 1.4.1
+version: 1.5.0
 tags:
    - system-design
    - api
@@ -27,4 +27,4 @@ Sidekick’s API endpoints will be idempotent. This makes system safe to retry i
 - **An effect outside the database** (an email, a webhook, an index update) happens only through the outbox, and every outbox reader tolerates a repeat.
 - **A test** for every mutation runs it twice and checks the second answer and what was written.
 
-In code: `createOrReplay({ find, matches, create })` in `@sidekick/core/api` makes the repeat-safe decision for a provider's create endpoint: it returns the new or the stored row, or throws an `ApiError` that answers 409 `id_in_use` ([[D334]]). The endpoint's `handle` calls it, because only the operation knows how to find and compare its row ([[D333]]); the repository only refuses a taken id (`INSERT … ON CONFLICT DO NOTHING`, then `id_in_use`), so a provider that forgets the helper gets a safe 409, never a duplicate. The `Idempotency-Key` path (`idempotency_keys` table, request hash) is for creates with no client id. Pruning old keys waits for the first pruning job. A rate limit on failed creates, the real defence against probing ids, belongs to the hardening phase.
+In code: `createOrReplay({ find, matches, create })` in `@sidekick/core/api` makes the repeat-safe decision for a create endpoint: it returns the new or the stored row, or throws an `ApiError` that answers 409 `id_in_use` ([[D334]]). A feature's create of an entity calls it through `createEntity` from `@sidekick/synergy/server` ([[D337]]), which takes the same `find` and `matches`, an `insert` for the feature's row in place of `create`, and the content's `refs`, which it saves also for a replay; an endpoint without an entity calls `createOrReplay` in its `handle`. Only the operation knows how to find and compare its row ([[D333]]); the repository only refuses a taken id (`INSERT … ON CONFLICT DO NOTHING`, then `id_in_use`), so a provider that forgets the helper gets a safe 409, never a duplicate. The `Idempotency-Key` path (`idempotency_keys` table, request hash) is for creates with no client id. Pruning old keys waits for the first pruning job. A rate limit on failed creates, the real defence against probing ids, belongs to the hardening phase.

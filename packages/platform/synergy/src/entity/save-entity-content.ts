@@ -30,12 +30,8 @@ export interface SaveEntityContentPayload {
 
 /**
  * Saves an edit to an entity: bumps its revision or version, and logs a version
- * bump. A feature calls it from its save endpoint, with the endpoint's context,
- * in the same transaction that updates its own row:
- *
- * ```ts
- * await saveEntityContent(context, { id, baselineContentSeq, bump: 'revision', displayName });
- * ```
+ * bump. A feature never calls it itself: saveEntity calls it, then saves the
+ * entity's refs (D337).
  *
  * The context gives the transaction and the actor that the rows name as the
  * writer (D335). Throws SynergyError `stale_content` if someone saved since the

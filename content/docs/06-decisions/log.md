@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2026-12-31
 kind: log
-version: 1.26.0
+version: 1.27.0
 tags:
    - decision
 ---
@@ -16,6 +16,8 @@ The ID column links to each decision's line in its page. A rule that a session w
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | [[D337]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A feature creates an entity with `createEntity` and saves it with `saveEntity`; each requires `refs` (the content's refs and the relationships the save creates, or `'none'`), so a feature cannot store a text and forget its links (D337). |
+| 2026-12-31 | [[D332]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | revised | An operation that combines two nouns is a top-level file of `src/` (D332, with D337). |
 | 2026-12-31 |  | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | The guard's own errors answer `{ code }` with a snake_case code (`unauthenticated`, `scope_missing`, `feature_disabled`, `internal`), like every other error; the English `error` field is gone (backlog B15 done). |
 | 2026-12-31 | [[D336]] | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | Each `GET` and `HEAD` runs in a `REPEATABLE READ`, `READ ONLY` transaction, so a read sees one moment of the database and cannot write (D336). |
 | 2026-12-30 | [[D335]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | A function that writes, or whose answer depends on the caller, takes the context first; a function that only reads rows takes `tx`; a pure decision takes `EntityAccess` (D335). |

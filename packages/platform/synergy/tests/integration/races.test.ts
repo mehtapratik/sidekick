@@ -111,17 +111,17 @@ describe('a save on an old copy (D301)', () => {
                anchors: [
                   { relationshipId: link.id, anchoredText: 'a passage' },
                ],
+               newMentionedRelationships: [],
+               newAnchoredRelationships: [
+                  {
+                     role: 'solo',
+                     id: link.id,
+                     fromId: link.fromId,
+                     type: 'cites',
+                  },
+               ],
             },
             isNewVersion: false,
-            newMentionedRelationships: [],
-            newAnchoredRelationships: [
-               {
-                  role: 'solo',
-                  id: link.id,
-                  fromId: link.fromId,
-                  type: 'cites',
-               },
-            ],
          });
       });
    }

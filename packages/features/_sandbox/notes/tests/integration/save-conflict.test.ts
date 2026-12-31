@@ -11,7 +11,6 @@ import {
 import {
    createRelationshipEndpoint,
    createSynergyContextWrapper,
-   registerEntity,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
@@ -24,7 +23,7 @@ import {
    LINKABLE_TYPES,
    saveNoteEndpoint,
 } from '../../src/server';
-import { signInAs, withTestContext } from '../helpers';
+import { createForeignEntity, signInAs } from '../helpers';
 
 // A save names the links it can't create, because the entity at their other end
 // is deleted or locked (D320). Every call goes through the real guard, handlers
@@ -256,14 +255,12 @@ describe('a save that declares links it cannot create', () => {
       const source = await createNote();
       await deleteNote(source);
       const task = randomUUID();
-      await withTestContext(owner, (context) =>
-         registerEntity(context, {
-            id: task,
-            provider: TASKS_FEATURE_KEY,
-            type: 'task',
-            displayName: 'A task',
-         }),
-      );
+      await createForeignEntity(owner, {
+         id: task,
+         provider: TASKS_FEATURE_KEY,
+         type: 'task',
+         displayName: 'A task',
+      });
       const [toTask, fromSource] = [randomUUID(), randomUUID()];
 
       const response = await save(
