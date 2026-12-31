@@ -8,5 +8,5 @@ export * from '../../outbox/db/outbox';
 export * from '../../relationships/db/relationship-types';
 export * from '../../relationships/db/relationships';
 export * from '../../idempotency/db/idempotency-keys';
-export * from '../../tags/db/tags';
-export * from '../../tags/db/tag-applications';
+export * from '../../tag/db-schema/tags';
+export * from '../../tag/db-schema/tag-applications';

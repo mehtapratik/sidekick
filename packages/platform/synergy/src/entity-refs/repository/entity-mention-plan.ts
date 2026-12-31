@@ -6,7 +6,7 @@ import {
 } from '../../shared/contracts/errors';
 
 /** What decideEntityMentionRefusal reads of a relationship a mark names */
-export type EntityMentionedRelationship = Pick<
+type EntityMentionedRelationship = Pick<
    RelationshipRow,
    'id' | 'fromId' | 'toId' | 'role'
 >;
@@ -48,13 +48,13 @@ export function decideEntityMentionRefusal(
 }
 
 /** What decideEntityMentionChanges reads of a live relationship from the saved entity */
-export type EntityOwnRelationship = Pick<
+type EntityOwnRelationship = Pick<
    RelationshipRow,
    'id' | 'attached' | 'mentioned'
 >;
 
 /** What one save does to the `mentioned` flag of its entity's own relationships */
-export interface EntityMentionPlan {
+interface EntityMentionPlan {
    /** Their `mentioned` flips, and something still holds them */
    flipIds: string[];
    /** Their `mentioned` becomes false, and nothing holds them: tombstones */

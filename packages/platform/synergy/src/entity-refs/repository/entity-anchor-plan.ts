@@ -8,7 +8,7 @@ import {
 import type { EntityAnchor } from '../contracts/entity-refs';
 
 /** What decideEntityAnchorRefusal reads of a relationship an anchor names */
-export type EntityAnchoredRelationship = Pick<
+type EntityAnchoredRelationship = Pick<
    RelationshipRow,
    'id' | 'toId' | 'anchoredText'
 >;
@@ -49,7 +49,7 @@ export interface LiveAnchoredRelationship {
 }
 
 /** What one save does to the live relationships that point at its entity's words */
-export interface EntityAnchorPlan {
+interface EntityAnchorPlan {
    /** References whose anchor is gone, in a save that may not remove it: the save is refused */
    refusedAnchors: AnchorReferencedBody['anchors'];
    /** References whose anchor this new version removes */

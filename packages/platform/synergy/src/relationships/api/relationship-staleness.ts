@@ -8,7 +8,7 @@ import type {
 import type { RelationshipKind } from '../contracts/relationship-type';
 
 /** An entity's two content counters */
-export interface Counter {
+interface Counter {
    version: number;
    revision: number;
 }
@@ -27,7 +27,7 @@ export interface RelationshipStalenessInput {
 }
 
 /** A relationship's marks: what moved, and how loudly to show it */
-export interface RelationshipStaleness {
+interface RelationshipStaleness {
    mark?: RelationshipMark;
    attention?: RelationshipAttentionLevel;
 }

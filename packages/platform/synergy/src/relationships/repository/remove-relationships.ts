@@ -146,7 +146,7 @@ export const completeRelationshipRemoval = withUserLock(
 );
 
 /** What removeUnheldRelationships needs */
-export interface RemoveUnheldRelationshipsPayload {
+interface RemoveUnheldRelationshipsPayload {
    /** The live relationships a save left with neither `attached` nor `mentioned` */
    relationshipIds: ReadonlyArray<string>;
    /** The save's one deletion batch */
@@ -202,7 +202,7 @@ export const removeUnheldRelationships = withUserLock(
 );
 
 /** What removeAnchoredAssociations needs */
-export interface RemoveAnchoredAssociationsPayload {
+interface RemoveAnchoredAssociationsPayload {
    /** The live associations whose anchor the target's save dropped */
    relationshipIds: ReadonlyArray<string>;
    /** The save's one deletion batch */
@@ -270,7 +270,7 @@ export const removeAnchoredAssociations = withUserLock(
 );
 
 /** What removeOutgoingRelationships needs */
-export interface RemoveOutgoingRelationshipsPayload {
+interface RemoveOutgoingRelationshipsPayload {
    /** The deleted entity */
    entityId: string;
    /** Who deleted the entity */
@@ -320,7 +320,7 @@ export const removeOutgoingRelationships = withUserLock(
 );
 
 /** What deleteRelationship needs to delete a relationship */
-export interface DeleteRelationshipPayload {
+interface DeleteRelationshipPayload {
    /** The id of the relationship */
    relationshipId: string;
    /** Who is deleting the relationship */

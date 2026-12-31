@@ -5,12 +5,13 @@ import type { ACTOR_KINDS } from '../db/columns';
 type ActorKind = (typeof ACTOR_KINDS)[number];
 
 /** The system writing on its own: it has no id */
-export interface SystemAsActor {
+interface SystemAsActor {
    kind: 'system';
    id?: never;
 }
+
 /** A human, agent or API key writing: each has an id */
-export interface NonSystemAsActor {
+interface NonSystemAsActor {
    kind: Exclude<ActorKind, 'system'>;
    /** The id of the user, agent or API key */
    id: string;

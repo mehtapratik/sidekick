@@ -1,14 +1,14 @@
 /** A reference's snapshot: the target's counters it was last confirmed against */
-export interface SnapshotCounters {
+interface SnapshotCounters {
    toVersion: number;
    toRevision: number;
 }
 
 /** What `PATCH .../snapshot` does with one request */
-export type SnapshotMove = 'move' | 'unchanged' | 'outdated';
+type SnapshotMove = 'move' | 'unchanged' | 'outdated';
 
 /** What decideSnapshotMove reads */
-export interface SnapshotMoveInput {
+interface SnapshotMoveInput {
    /** The counters the author confirmed, from the request */
    requested: SnapshotCounters;
    /** The relationship's snapshot now */

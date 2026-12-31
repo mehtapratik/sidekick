@@ -186,7 +186,7 @@ function createUpdateColumns(
 }
 
 /** What updateRelationship needs to change a relationship */
-export interface UpdateRelationshipPayload {
+interface UpdateRelationshipPayload {
    /** The id of the relationship */
    relationshipId: string;
    /** The end state of the fields to change; a field left out stays as it is */

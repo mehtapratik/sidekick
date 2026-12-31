@@ -11,21 +11,20 @@ const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 /** Longest key we store: a UUID is 36 characters, so this is generous */
 const IDEMPOTENCY_KEY_MAX_LENGTH = 255;
 
-export interface IdempotencyKeyResultOK {
+interface IdempotencyKeyResultOK {
    ok: true;
    /** The client's key, or undefined when the request has none */
    key: string | undefined;
 }
 
-export interface IdempotencyKeyResultNotOK {
+interface IdempotencyKeyResultNotOK {
    ok: false;
    /** The 400 to send back */
    response: Response;
 }
 
 /** The outcome of reading a request's Idempotency-Key header */
-export type IdempotencyKeyResult =
-   IdempotencyKeyResultOK | IdempotencyKeyResultNotOK;
+type IdempotencyKeyResult = IdempotencyKeyResultOK | IdempotencyKeyResultNotOK;
 
 /**
  * Reads the optional Idempotency-Key header. A request with no header has no

@@ -55,7 +55,7 @@ export const outboxReader = pgRole('outbox_reader').existing();
  * Postgres's 64-bit transaction id. Drizzle has no built-in for it; it reads
  * as a string, because it can exceed JavaScript's safe integer range.
  */
-const xid8 = customType<{ data: string; driverData: string }>({
+export const xid8 = customType<{ data: string; driverData: string }>({
    dataType: () => 'xid8',
 });
 

@@ -7,6 +7,7 @@ import {
 } from './entity-anchor-plan';
 
 const note = 'note';
+
 const other = 'other';
 
 describe('decideEntityAnchorRefusal', () => {

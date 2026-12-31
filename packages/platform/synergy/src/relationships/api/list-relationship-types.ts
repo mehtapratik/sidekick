@@ -7,7 +7,7 @@ import {
 } from '../repository/relationship-types';
 
 /** Maps a relationship_types row to the RelationshipType the API returns */
-export function toRelationshipType(row: RelationshipTypeRow): RelationshipType {
+function toRelationshipType(row: RelationshipTypeRow): RelationshipType {
    return row;
 }
 

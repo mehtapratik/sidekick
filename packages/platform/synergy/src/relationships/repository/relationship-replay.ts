@@ -31,7 +31,7 @@ export interface StoredList extends Pick<
 }
 
 /** What a repeated solo create asks for, with the type resolved */
-export interface SoloCreate {
+interface SoloCreate {
    fromId: string;
    toId: string;
    type: string;
@@ -39,7 +39,7 @@ export interface SoloCreate {
 }
 
 /** What a repeated member create asks for */
-export interface MemberCreate {
+interface MemberCreate {
    parentId: string;
    toId: string;
 }

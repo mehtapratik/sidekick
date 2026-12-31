@@ -22,16 +22,16 @@ import {
    buildLinkableTypeKey,
    type LinkableTypes,
 } from '../../src/shared/linkable-type';
-import { createApplyTagHandler } from '../../src/tags/api/apply-tag';
-import { listTagsHandler } from '../../src/tags/api/list-tags';
-import { createRemoveTagHandler } from '../../src/tags/api/remove-tag';
-import { renameTagHandler } from '../../src/tags/api/rename-tag';
+import { createApplyTagHandler } from '../../src/tag/apply-tag';
 import {
    tagSchema,
    tagsPageSchema,
    type Tag,
    type TagsPage,
-} from '../../src/tags/contracts/tag';
+} from '../../src/tag/commons/contracts/tag';
+import { listTagsHandler } from '../../src/tag/list-tags';
+import { createRemoveTagHandler } from '../../src/tag/remove-tag';
+import { renameTagHandler } from '../../src/tag/rename-tag';
 import { signInAs } from '../helpers';
 
 // The real guard, handlers and database; only the Supabase session is faked

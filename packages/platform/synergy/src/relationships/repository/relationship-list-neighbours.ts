@@ -1,13 +1,13 @@
 import { createRelationshipPositionBetween } from './relationship-positions';
 
 /** A live member of a list: its id and its place in the list */
-export interface RelationshipMemberPosition {
+interface RelationshipMemberPosition {
    id: string;
    position: string;
 }
 
 /** The two keys a new key goes between; an end of the list has no neighbour */
-export interface RelationshipNeighbourPositions {
+interface RelationshipNeighbourPositions {
    before: string | undefined;
    after: string | undefined;
 }

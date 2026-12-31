@@ -6,7 +6,10 @@ import { profiles } from '@sidekick/core/db/schema';
 
 import { createProvenanceChecks, provenance } from '../../shared/db/columns';
 import { createOwnRowsPolicy } from '../../shared/db/policies';
-import { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from '../contracts/tag';
+import {
+   TAG_NAME_MAX_LENGTH,
+   TAG_NAME_PATTERN,
+} from '../commons/contracts/tag';
 
 /**
  * One row per tag a user has made. The entities it is on are in

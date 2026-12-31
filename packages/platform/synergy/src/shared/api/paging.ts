@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 /** One page of a list. `nextCursor` is null on the last page. */
-export interface Page<Row> {
+interface Page<Row> {
    items: Row[];
    nextCursor: string | null;
 }

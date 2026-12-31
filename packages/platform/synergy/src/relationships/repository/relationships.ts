@@ -161,13 +161,13 @@ export async function requireLiveRelationship(
 const createdAtMillisecs = sql`date_trunc('milliseconds', ${relationships.createdAt})`;
 
 /** Where a page starts: just after the relationship the previous page ended on */
-export interface RelationshipCursor {
+interface RelationshipCursor {
    createdAt: Date;
    id: string;
 }
 
 /** Which page of an entity's relationships to read */
-export interface GetEntityRelationshipsOptions {
+interface GetEntityRelationshipsOptions {
    /** The entity whose relationships to list */
    entityId: string;
    /** `out`: the entity is the source. `in`: the entity is the target. */

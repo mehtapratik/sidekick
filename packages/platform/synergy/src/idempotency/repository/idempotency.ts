@@ -5,7 +5,7 @@ import { withUserLock, type RlsTx } from '@sidekick/core/db';
 import { currentUserId } from '../../shared/repository/actor';
 import { idempotencyKeys } from '../db/idempotency-keys';
 
-export interface StoredResponse {
+interface StoredResponse {
    /** Hash of the request body that came with the key */
    requestHash: string;
    status: number;

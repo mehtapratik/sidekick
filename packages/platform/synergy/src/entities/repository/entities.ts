@@ -256,7 +256,7 @@ const writeEntityStatus = withUserLock(async function writeEntityStatus(
 });
 
 /** What setEntityStatus needs to change an entity's status */
-export interface SetEntityStatusPayload {
+interface SetEntityStatusPayload {
    /** The id of the entity */
    id: string;
    /** The status it moves to */
@@ -292,7 +292,7 @@ export const setEntityStatus = withUserLock(
 );
 
 /** What markEntitySuperseded and markEntityActive need */
-export interface MarkEntityStatusPayload {
+interface MarkEntityStatusPayload {
    /** The id of the entity */
    id: string;
    /** Who made the change that moves the status */
@@ -339,28 +339,6 @@ export function markEntityActive(
 ): Promise<EntityIndexRow> {
    return markEntityStatus(tx, payload, 'active');
 }
-
-/** What markEntityUpdated needs */
-export interface MarkEntityUpdatedPayload {
-   /** The id of the entity */
-   id: string;
-   /** Who made the change */
-   actor: Actor;
-}
-
-/**
- * Moves an entity's `updated_at` for a change beside its content, such as a
- * tag. `edited_at` and the counters stay: they are for the author's content.
- */
-export const markEntityUpdated = withUserLock(async function markEntityUpdated(
-   tx: RlsTx,
-   { id, actor }: MarkEntityUpdatedPayload,
-): Promise<void> {
-   await tx
-      .update(entityIndex)
-      .set({ updatedAt: sql`now()`, ...toActorColumns(actor), reason: null })
-      .where(eq(entityIndex.id, id));
-});
 
 /** How getEntity looks up an entity */
 export interface GetEntityOptions {

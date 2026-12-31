@@ -55,7 +55,7 @@ export const createSoloRelationshipRequestSchema = z.object({
  * The body of `POST /api/synergy/relationships` for a list: the list and its
  * first members in order. Every member gets the list's `fromId` and `type`.
  */
-export const createListRelationshipRequestSchema = z.object({
+const createListRelationshipRequestSchema = z.object({
    role: z.literal('list'),
    id: z.uuid(),
    fromId: z.uuid(),
@@ -69,7 +69,7 @@ export const createListRelationshipRequestSchema = z.object({
  * The body of `POST /api/synergy/relationships` for one more member of a list.
  * Its `fromId` and `type` come from the list, never from the client.
  */
-export const createMemberRelationshipRequestSchema = z.object({
+const createMemberRelationshipRequestSchema = z.object({
    role: z.literal('member'),
    id: z.uuid(),
    parentId: z.uuid(),

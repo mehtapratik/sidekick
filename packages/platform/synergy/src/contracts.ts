@@ -97,4 +97,4 @@ export {
    type Tag,
    tagsPageSchema,
    type TagsPage,
-} from './tags/contracts/tag';
+} from './tag/commons/contracts/tag';

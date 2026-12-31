@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { relationshipRollUpSchema } from '../../relationships/contracts/relationship-marks';
-import { tagSchema } from '../../tags/contracts/tag';
+import { tagSchema } from '../../tag/commons/contracts/tag';
 
 /**
  * The statuses a user can set by hand. Superseded is set only when another

@@ -6,6 +6,7 @@ import {
 } from './entity-mention-plan';
 
 const note = 'note';
+
 const other = 'other';
 
 describe('decideEntityMentionRefusal', () => {

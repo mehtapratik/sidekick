@@ -95,7 +95,7 @@ export function createRelationshipUpdatePlan(
 }
 
 /** Who and what the events of one update are about */
-export interface RelationshipEventSubject {
+interface RelationshipEventSubject {
    /** The relationship's id */
    subjectId: string;
    /** Who made the change */

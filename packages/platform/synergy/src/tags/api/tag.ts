@@ -1,4 +1,4 @@
-import type { Tag } from '../contracts/tag';
+import type { Tag } from '../../tag/commons/contracts/tag';
 import type { TagRow } from '../repository/tags';
 
 /** Maps a tags row to the Tag the API returns */

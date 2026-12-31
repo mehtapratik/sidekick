@@ -9,6 +9,7 @@ import {
 } from './entity-refs';
 
 const first = '0198a1f0-0000-7000-8000-000000000001';
+
 const second = '0198a1f0-0000-7000-8000-000000000002';
 
 // A text node carrying a relationship mark, as the editor writes it

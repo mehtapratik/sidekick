@@ -8,7 +8,7 @@ import { versionLog } from '../db/version-log';
 export interface VersionLogRow extends InferSelectModel<typeof versionLog> {}
 
 /** Which page of an entity's version log to read */
-export interface ListVersionsOptions {
+interface ListVersionsOptions {
    /** The entity whose versions to list */
    entityId: string;
    /** Only versions below this one; leave it out for the first page */

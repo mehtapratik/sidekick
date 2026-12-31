@@ -20,7 +20,7 @@ import { getRelationshipType } from './relationship-types';
 import { requireLiveRelationship } from './relationships';
 
 /** What moveRelationshipSnapshot needs to move a reference's snapshot */
-export interface MoveRelationshipSnapshotPayload {
+interface MoveRelationshipSnapshotPayload {
    /** The id of the reference */
    relationshipId: string;
    /** The target's version and revision the author has seen and confirms */

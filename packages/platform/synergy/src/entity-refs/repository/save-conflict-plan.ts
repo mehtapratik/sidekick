@@ -2,7 +2,7 @@ import type { EntityAvailability } from '../../entities/contracts/entity-availab
 import type { SaveConflict } from '../../shared/contracts/errors';
 
 /** A link a save declares, seen from the saved entity */
-export interface DeclaredRelationship {
+interface DeclaredRelationship {
    /** The link's id */
    relationshipId: string;
    /** Which end the other entity is: the save itself is the other one */
