@@ -7,12 +7,12 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { listRelationshipTypesHandler } from '../../src/api/list-relationship-types';
+import { listRelationshipTypesHandler } from '../../src/relationships/api/list-relationship-types';
 import {
    relationshipTypeSchema,
    type RelationshipType,
-} from '../../src/contracts/relationship-type';
-import { relationshipTypes } from '../../src/db/schema/relationship-types';
+} from '../../src/relationships/contracts/relationship-type';
+import { relationshipTypes } from '../../src/relationships/db/relationship-types';
 import { signInAs } from '../helpers';
 
 // Proves GET /api/synergy/relationship-types end to end: the real guard, handler

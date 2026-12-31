@@ -6,18 +6,18 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { entityReadSchema } from '../../src/contracts/entity';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/registration/linkable-type';
+import { createChangeEntityStatusHandler } from '../../src/entities/api/change-entity-status';
+import { createReadEntityHandler } from '../../src/entities/api/read-entity';
+import { entityReadSchema } from '../../src/entities/contracts/entity';
 import {
    markEntityActive,
    markEntitySuperseded,
    registerEntity,
-} from '../../src/repository/entities';
+} from '../../src/entities/repository/entities';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // Proves PATCH /api/synergy/entities/:id/status end to end: the real guard,

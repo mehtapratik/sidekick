@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-7
 title: "Synergy Lesson 7 Walkthrough: Staleness Dots and the Roll-Up"
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-30
 kind: guidance
-version: 1.0.0
+version: 1.0.1
 tags:
    - build
    - walkthrough
@@ -27,6 +27,8 @@ It implements the overview's Read path and API ([[03-system-design/functional-de
 It shipped as [sidekick#84](https://github.com/mehtapratik/sidekick/pull/84), one squash-merged PR from the branch `feat/synergy/staleness`, built in five segments. What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-7-staleness/02-notes|the notes]].
 
 Run every command from the Sidekick repo root unless a step says otherwise.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 ## How to read this page
 

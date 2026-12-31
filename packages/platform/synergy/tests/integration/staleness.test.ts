@@ -7,22 +7,22 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { createMoveRelationshipSnapshotHandler } from '../../src/api/move-relationship-snapshot';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
-import { entityReadSchema } from '../../src/contracts/entity';
-import { relationshipsPageSchema } from '../../src/contracts/relationship';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/registration/linkable-type';
+import { createChangeEntityStatusHandler } from '../../src/entities/api/change-entity-status';
+import { createReadEntityHandler } from '../../src/entities/api/read-entity';
+import { entityReadSchema } from '../../src/entities/contracts/entity';
 import {
    registerEntity,
    saveEntityContent,
-} from '../../src/repository/entities';
+} from '../../src/entities/repository/entities';
+import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
+import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
+import { createMoveRelationshipSnapshotHandler } from '../../src/relationships/api/move-relationship-snapshot';
+import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
+import { relationshipsPageSchema } from '../../src/relationships/contracts/relationship';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // The lesson's rules from a reader's view: a note cites a task, the task

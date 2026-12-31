@@ -7,13 +7,13 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { relationshipSchema } from '../../src/contracts/relationship';
+import { registerEntity } from '../../src/entities/repository/entities';
+import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
+import { relationshipSchema } from '../../src/relationships/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // Proves POST /api/synergy/relationships end to end: the real guard, handler and

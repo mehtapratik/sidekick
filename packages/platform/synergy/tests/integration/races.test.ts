@@ -6,19 +6,19 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import type { Actor } from '../../src/repository/actor';
-import {
    getEntity,
    registerEntity,
    saveEntityContent,
-} from '../../src/repository/entities';
-import { deleteEntity } from '../../src/repository/entity-deletion';
-import { saveEntityRefs } from '../../src/repository/entity-refs';
-import { SynergyError } from '../../src/repository/errors';
-import { createRelationship } from '../../src/repository/relationships';
+} from '../../src/entities/repository/entities';
+import { deleteEntity } from '../../src/entities/repository/entity-deletion';
+import { saveEntityRefs } from '../../src/entity-refs/repository/entity-refs';
+import { createRelationship } from '../../src/relationships/repository/create-relationship';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/shared/linkable-type';
+import type { Actor } from '../../src/shared/repository/actor';
+import { SynergyError } from '../../src/shared/repository/errors';
 import { holdTransaction, runRace, type RaceOutcome } from '../race';
 
 // Races need two transactions open at the same time, so these tests call the

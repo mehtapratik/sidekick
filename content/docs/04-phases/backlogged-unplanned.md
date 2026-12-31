@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-30
 kind: plan
-version: 1.19.0
+version: 1.20.0
 status: deferred
 tags:
    - plan
@@ -229,9 +229,9 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With the first reader (notifications, search indexing or push).
 
-### B25 — `repository/errors.ts` holds one class
+### B25 — `shared/repository/errors.ts` holds one class
 
-**What:** Under the file-naming rule ([[08-ai-coding-harness/architecture-invariants|Architecture invariants]]), Synergy's `repository/errors.ts` holds one concept, `SynergyError`, and would be `synergy-error.ts`.
+**What:** Under the file-naming rule ([[08-ai-coding-harness/architecture-invariants|Architecture invariants]]), Synergy's `shared/repository/errors.ts` holds one concept, `SynergyError`, and would be `synergy-error.ts`.
 
 **Why deferred:** A rename touches imports for no change in behaviour (Synergy lesson 5, 2026-11-24).
 
@@ -364,11 +364,3 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** Today a name is made lowercase on input, so the three spellings are already one tag. What is missing is only the display. One tag is shared by every entity, so the spelling shown is the first one the user typed: a later `ml` on another note shows `ML`. That is a decision for a user who has the problem (Pratik, 2026-12-26, [[D321]]).
 
 **When to implement:** When Pratik wants capitals in a tag, for example an acronym.
-
-### B41 — A lint rule for a package's own entry point
-
-**What:** `sidekick/no-barrel-imports` ([[D275]]) checks only imports of files named `index`. An import of a package's own entry point from inside the package, such as `import { LinkableTypes } from '../server'` in `api/remove-tag.ts`, passes lint, and it makes a circular import because `server.ts` imports that file. Lesson 12 made it by hand and the coach found it in review. The rule should also refuse a relative import of the package's `server` file from inside the package.
-
-**Why deferred:** Three cases in seven lessons (6, 11 and 12), each caught in review. The rule lives in `packages/eslint-plugin-sidekick`.
-
-**When to implement:** With the next change to that plugin, or when a fourth case appears.

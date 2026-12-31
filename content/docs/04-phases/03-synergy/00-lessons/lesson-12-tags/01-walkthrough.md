@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-12
 title: "Synergy Lesson 12 Walkthrough: Tags"
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-30
 kind: guidance
-version: 1.0.0
+version: 1.0.1
 tags:
    - build
    - walkthrough
@@ -29,6 +29,8 @@ It implements the overview's Tables and API ([[03-system-design/functional-desig
 It shipped as [sidekick#110](https://github.com/mehtapratik/sidekick/pull/110), one squash-merged PR from the branch `feat/synergy/tags`, built in one session of four commits, one for each of steps 1 to 4 (2026-12-25 and 2026-12-26). What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-12-tags/02-notes|the notes]].
 
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 ## How to read this page
 

@@ -6,23 +6,23 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
-import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { createListEntityVersionsHandler } from '../../src/api/list-versions';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { createReadRelationshipHandler } from '../../src/api/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
+import { createChangeEntityStatusHandler } from '../../src/entities/api/change-entity-status';
+import { createListEntityVersionsHandler } from '../../src/entities/api/list-versions';
+import { createReadEntityHandler } from '../../src/entities/api/read-entity';
+import { registerEntity } from '../../src/entities/repository/entities';
+import { deleteEntity } from '../../src/entities/repository/entity-deletion';
+import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
+import { createReadRelationshipHandler } from '../../src/relationships/api/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
 import {
    relationshipSchema,
    relationshipsPageSchema,
-} from '../../src/contracts/relationship';
+} from '../../src/relationships/contracts/relationship';
+import { createRelationship } from '../../src/relationships/repository/create-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
-import { deleteEntity } from '../../src/repository/entity-deletion';
-import { createRelationship } from '../../src/repository/relationships';
+} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // A module that is off gives no answer about its own entities (D324). The real

@@ -14,24 +14,24 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createApplyTagHandler } from '../../src/api/apply-tag';
-import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
-import { listTagsHandler } from '../../src/api/list-tags';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { createRemoveTagHandler } from '../../src/api/remove-tag';
-import { renameTagHandler } from '../../src/api/rename-tag';
-import { entityReadSchema } from '../../src/contracts/entity';
+import { createChangeEntityStatusHandler } from '../../src/entities/api/change-entity-status';
+import { createReadEntityHandler } from '../../src/entities/api/read-entity';
+import { entityReadSchema } from '../../src/entities/contracts/entity';
+import { registerEntity } from '../../src/entities/repository/entities';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/shared/linkable-type';
+import { createApplyTagHandler } from '../../src/tags/api/apply-tag';
+import { listTagsHandler } from '../../src/tags/api/list-tags';
+import { createRemoveTagHandler } from '../../src/tags/api/remove-tag';
+import { renameTagHandler } from '../../src/tags/api/rename-tag';
 import {
    tagSchema,
    tagsPageSchema,
    type Tag,
    type TagsPage,
-} from '../../src/contracts/tag';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+} from '../../src/tags/contracts/tag';
 import { signInAs } from '../helpers';
 
 // The real guard, handlers and database; only the Supabase session is faked

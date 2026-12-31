@@ -7,15 +7,18 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { deleteRelationshipHandler } from '../../src/api/delete-relationship';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
-import { supersedeConfirmationBodySchema } from '../../src/contracts/errors';
+import {
+   getEntity,
+   registerEntity,
+} from '../../src/entities/repository/entities';
+import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
+import { deleteRelationshipHandler } from '../../src/relationships/api/delete-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
+import { supersedeConfirmationBodySchema } from '../../src/shared/contracts/errors';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { getEntity, registerEntity } from '../../src/repository/entities';
+} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // Proves supersede end to end: the real guard, handler and database, with

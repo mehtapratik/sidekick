@@ -6,14 +6,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { entityIndex } from '../../src/db/schema/entity-index';
-import { versionLog } from '../../src/db/schema/version-log';
-import type { Actor } from '../../src/repository/actor';
+import { entityIndex } from '../../src/entities/db/entity-index';
+import { versionLog } from '../../src/entities/db/version-log';
 import {
    getEntity,
    registerEntity,
    saveEntityContent,
-} from '../../src/repository/entities';
+} from '../../src/entities/repository/entities';
+import type { Actor } from '../../src/shared/repository/actor';
 
 // Proves Synergy's repository, RLS and triggers on entity_index and version_log,
 // as app_runtime through withRLS: the path a provider takes. Runs inside

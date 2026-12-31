@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-3
 title: "Synergy Lesson 3 Walkthrough: Entity Index and Version Log"
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-12-30
 kind: guidance
-version: 1.1.0
+version: 1.1.1
 tags:
    - build
    - walkthrough
@@ -20,6 +20,8 @@ applies_to:
 ---
 
 > **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `sqlList`, `ownRow`, `ownRowsPolicy` and `provenanceChecks` are now `toUtcTimestamp`, `toSqlList`, `createOwnRowCondition`, `createOwnRowsPolicy` and `createProvenanceChecks`; Synergy also gained `createInListCheck(column, values)` for the repeated `IN (...)` checks. The code below shows the names as they were when this lesson was written.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 # Synergy Lesson 3 Walkthrough — Entity Index and Version Log
 

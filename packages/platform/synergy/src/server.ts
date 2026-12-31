@@ -13,40 +13,40 @@ export {
    type GetEntityOptions,
    type RegisterEntityPayload,
    type SaveEntityContentPayload,
-} from './repository/entities';
-export { createSynergyErrorResponse } from './api/error-response';
-export { SynergyError } from './repository/errors';
-export { identifyActor } from './api/actor';
-export { toEntity, type EntityRouteParams } from './api/entity';
-export { createReadEntityHandler } from './api/read-entity';
-export { type Actor } from './repository/actor';
-export { createChangeEntityStatusHandler } from './api/change-entity-status';
-export { createListEntityVersionsHandler } from './api/list-versions';
-export { listRelationshipTypesHandler } from './api/list-relationship-types';
+} from './entities/repository/entities';
+export { createSynergyErrorResponse } from './shared/api/error-response';
+export { SynergyError } from './shared/repository/errors';
+export { identifyActor } from './shared/api/actor';
+export { toEntity, type EntityRouteParams } from './entities/api/entity';
+export { createReadEntityHandler } from './entities/api/read-entity';
+export { type Actor } from './shared/repository/actor';
+export { createChangeEntityStatusHandler } from './entities/api/change-entity-status';
+export { createListEntityVersionsHandler } from './entities/api/list-versions';
+export { listRelationshipTypesHandler } from './relationships/api/list-relationship-types';
 export {
    buildLinkableTypeKey,
    type LinkableTypeServer,
    type LinkableTypes,
-} from './registration/linkable-type';
+} from './shared/linkable-type';
 export {
    decideEntityAvailability,
    type LinkableEntity,
-} from './api/entity-availability';
-export { createCreateRelationshipHandler } from './api/create-relationship';
-export { createUpdateRelationshipHandler } from './api/update-relationship';
-export { deleteRelationshipHandler } from './api/delete-relationship';
-export { createListRelationshipsHandler } from './api/list-relationships';
-export { createMoveRelationshipSnapshotHandler } from './api/move-relationship-snapshot';
-export { createReadRelationshipHandler } from './api/read-relationship';
+} from './entities/repository/entity-availability';
+export { createCreateRelationshipHandler } from './relationships/api/create-relationship';
+export { createUpdateRelationshipHandler } from './relationships/api/update-relationship';
+export { deleteRelationshipHandler } from './relationships/api/delete-relationship';
+export { createListRelationshipsHandler } from './relationships/api/list-relationships';
+export { createMoveRelationshipSnapshotHandler } from './relationships/api/move-relationship-snapshot';
+export { createReadRelationshipHandler } from './relationships/api/read-relationship';
 export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
-} from './repository/entity-refs';
+} from './entity-refs/repository/entity-refs';
 export {
    deleteEntity,
    type DeleteEntityPayload,
-} from './repository/entity-deletion';
-export { createApplyTagHandler } from './api/apply-tag';
-export { createRemoveTagHandler } from './api/remove-tag';
-export { listTagsHandler } from './api/list-tags';
-export { renameTagHandler } from './api/rename-tag';
+} from './entities/repository/entity-deletion';
+export { createApplyTagHandler } from './tags/api/apply-tag';
+export { createRemoveTagHandler } from './tags/api/remove-tag';
+export { listTagsHandler } from './tags/api/list-tags';
+export { renameTagHandler } from './tags/api/rename-tag';

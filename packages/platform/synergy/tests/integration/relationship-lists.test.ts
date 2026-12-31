@@ -5,24 +5,26 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { SYNERGY_ERROR_CODE } from '../../src/contracts/errors';
-import type { UpdateRelationshipRequest } from '../../src/contracts/relationship';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+import { registerEntity } from '../../src/entities/repository/entities';
+import type { UpdateRelationshipRequest } from '../../src/relationships/contracts/relationship';
+import { createRelationship } from '../../src/relationships/repository/create-relationship';
 import {
    addListMember,
-   createRelationship,
    createRelationshipList,
-   deleteRelationship,
+} from '../../src/relationships/repository/create-relationship-list';
+import {
    getLiveRelationshipDetail,
    getRelationship,
    listMembers,
    listOutgoingReferences,
-   updateRelationship,
-} from '../../src/repository/relationships';
+} from '../../src/relationships/repository/relationships';
+import { deleteRelationship } from '../../src/relationships/repository/remove-relationships';
+import { updateRelationship } from '../../src/relationships/repository/update-relationship';
+import { SYNERGY_ERROR_CODE } from '../../src/shared/contracts/errors';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/shared/linkable-type';
 
 // Proves the repository's list functions as a provider's route calls them:
 // through withRLS as app_runtime, with no HTTP layer in between. A thrown

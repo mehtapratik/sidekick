@@ -5,7 +5,7 @@ title: "Synergy Lesson 6 Walkthrough: Relationships, Relationship Types and Cycl
 created: 2026-12-09
 updated: 2026-12-30
 kind: guidance
-version: 1.0.1
+version: 1.0.2
 tags:
    - build
    - walkthrough
@@ -23,6 +23,8 @@ applies_to:
 > **Post note (2026-12-25):** [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] made `untyped` an association ([[D325]]; migration `0023`), where this lesson seeds it as a reference. It also moved `requireLiveEnd` to `repository/entities.ts` as `requireLiveEntity`, and renamed `listRelationships` to `getEntityRelationships`. The code below shows the lesson as it was merged.
 
 > **Post note (2026-12-30):** [sidekick#116](https://github.com/mehtapratik/sidekick/pull/116) renamed `RelationshipState` to `EntityAvailability`, `RELATIONSHIP_STATES` to `ENTITY_AVAILABILITIES` and `decideRelationshipState` to `decideEntityAvailability`, because the value describes the entity at the other end and not the link. In the JSON of `GET /api/synergy/entities/:id/relationships`, the field `state` is now `relatedEntity.availability`. The later lessons use the old names too.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 # Synergy Lesson 6 Walkthrough — Relationships, Relationship Types and Cycles
 

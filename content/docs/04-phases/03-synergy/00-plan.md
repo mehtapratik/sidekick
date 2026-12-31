@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3-graph-store-metadata-service
 title: Synergy
 created: 2026-09-19
-updated: 2026-12-26
+updated: 2026-12-30
 kind: plan
-version: 2.17.0
+version: 2.18.0
 tags:
    - plan
    - living-plan
@@ -74,6 +74,28 @@ Phase 3 follows Phase 2's [[04-phases/02-gatekeeper/01-contracts#How we build|ho
 - **The design can change.** When Pratik's design wins in a lesson, the coach updates the Synergy overview (or the decision it touches) and bumps its version in the lesson's docs PR, so later lessons build on what was built.
 - **Lesson 13 was agent-driven** (Pratik, 2026-12-26): the coach wrote the race tests and the timing run, Pratik did not type them, so the lesson has no walkthrough or notes. Its brief carries an "As built" section instead, and the numbers are in [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]]. Pratik pauses here for a review of everything built so far, before M1, I1 and I2, the site lessons and 3b.
 - **Every other lesson ends with one docs PR:** a reproducible walkthrough at `04-phases/03-synergy/00-lessons/lesson-N-<slug>/01-walkthrough.md` (every step's file path, its final code as merged, the commands and how to verify them, so a reader repeats the lesson from the page alone; [[08-ai-coding-harness/agent-guide#At the end of a phase|agent guide]]), a learnings note at `04-phases/03-synergy/00-lessons/lesson-N-<slug>/02-notes.md` (`publish: false`) holding everything explained in the lesson, the lesson marked ✅ in the table above, and a "Handover from lesson N" section in the next brief. A fix that changes an earlier lesson's or phase's result adds a post note to that walkthrough. Verify with `pnpm turbo run build --filter=@sidekick/www` (Astro and both gates).
+
+## Where the lesson files are now
+
+The lesson pages show each file at the path it had when the lesson merged. On 2026-12-30 Synergy got one folder for each noun ([[D332]]), so a path from a lesson needs one step. Find the file's noun in this table. The layer stays: `repository/tags.ts` is now `tags/repository/tags.ts`, and `db/schema/tags.ts` is now `tags/db/tags.ts`.
+
+| Noun folder      | Files from the lessons                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities/`      | `entity-index.ts`, `version-log.ts`, `entities.ts`, `versions.ts`, `entity-deletion.ts`, `entity.ts`, `version.ts`, `read-entity.ts`, `change-entity-status.ts`, `list-versions.ts` |
+| `relationships/` | every file with `relationship` in its name, and `cycle-check.ts`                                                                                                                  |
+| `entity-refs/`   | `entity-refs.ts`, `entity-mention-plan.ts`, `entity-anchor-plan.ts`, `save-conflict-plan.ts`                                                                                      |
+| `tags/`          | every file with `tag` in its name                                                                                                                                                 |
+| `outbox/`        | `outbox.ts`                                                                                                                                                                       |
+| `idempotency/`   | `idempotency-keys.ts`, `idempotency.ts`                                                                                                                                           |
+| `shared/`        | `actor.ts`, `errors.ts`, `error-response.ts`, `paging.ts`, `columns.ts`, `policies.ts`, `utils.ts`                                                                                |
+
+Five paths do not follow this rule:
+
+- `api/relationship-state.ts` is now `entities/repository/entity-availability.ts`.
+- `api/relationship-replay.ts` is now `relationships/repository/relationship-replay.ts`.
+- `registration/linkable-type.ts` is now `shared/linkable-type.ts`.
+- `contracts/index.ts` is now `contracts.ts`.
+- `repository/relationships.ts` keeps the reads. The writes are in `create-relationship.ts`, `create-relationship-list.ts`, `update-relationship.ts`, `move-relationship-snapshot.ts` and `remove-relationships.ts` beside it, with the shared checks in `relationship-checks.ts`.
 
 ## Exit criteria
 

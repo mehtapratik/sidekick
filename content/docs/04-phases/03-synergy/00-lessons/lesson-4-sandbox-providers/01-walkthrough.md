@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-4
 title: "Synergy Lesson 4 Walkthrough: Sandbox Providers and the First Routes"
 created: 2026-11-22
-updated: 2026-11-24
+updated: 2026-12-30
 kind: guidance
-version: 2.0.0
+version: 2.0.1
 tags:
    - build
    - walkthrough
@@ -23,6 +23,8 @@ applies_to:
 > **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `errorResponse` and `synergyErrorResponse` are now `toUtcTimestamp`, `createErrorResponse` and `createSynergyErrorResponse`. The code below shows the names as they were when this lesson was written.
 
 > **Post note (2026-12-25):** the policies `sandbox_notes_own_live_rows` and `sandbox_tasks_own_live_rows` below refuse the soft delete itself. [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] replaced them with `…_own_rows`, which have no `deleted_at` term, and the queries ask for live rows. `createTask` and `saveTask` are now `createTaskHandler` and `saveTaskHandler`.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 # Synergy Lesson 4 Walkthrough — Sandbox Providers and the First Routes
 

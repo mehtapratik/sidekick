@@ -7,20 +7,20 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { deleteRelationshipHandler } from '../../src/api/delete-relationship';
-import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { createReadRelationshipHandler } from '../../src/api/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
+import { registerEntity } from '../../src/entities/repository/entities';
+import { createCreateRelationshipHandler } from '../../src/relationships/api/create-relationship';
+import { deleteRelationshipHandler } from '../../src/relationships/api/delete-relationship';
+import { createListRelationshipsHandler } from '../../src/relationships/api/list-relationships';
+import { createReadRelationshipHandler } from '../../src/relationships/api/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationships/api/update-relationship';
 import {
    relationshipSchema,
    relationshipsPageSchema,
-} from '../../src/contracts/relationship';
+} from '../../src/relationships/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // Proves the list routes end to end: the real guard, handler and database,

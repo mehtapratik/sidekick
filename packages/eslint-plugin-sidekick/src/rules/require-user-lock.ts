@@ -23,7 +23,7 @@ import type * as ESTree from 'estree';
  * A write is any call to a method named insert, update or delete. The rule
  * can't see types, so it can't tell tx.delete from map.delete, and it doesn't
  * see raw SQL writes through tx.execute. Wired up only for Synergy's
- * src/repository/ via eslint.config.js.
+ * repository/ folders via eslint.config.js.
  */
 const WRITE_METHODS = new Set(['insert', 'update', 'delete']);
 const LOCK_NAME = 'withUserLock';
