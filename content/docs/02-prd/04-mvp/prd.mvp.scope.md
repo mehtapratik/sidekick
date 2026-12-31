@@ -2,7 +2,7 @@
 id: prd.mvp.scope
 title: MVP Scope
 created: 2026-10-17
-updated: 2026-12-30
+updated: 2026-12-31
 version: 1.0.1
 kind: prd
 audience: everyone

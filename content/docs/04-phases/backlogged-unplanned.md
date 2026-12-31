@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2026-12-31
 kind: plan
-version: 1.21.0
+version: 1.22.0
 status: deferred
 tags:
    - plan
@@ -363,6 +363,6 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **What:** A script in `packages/ops` that saves the whole database to a file outside Supabase, and a drill that restores the file into an empty database and compares the number of rows of each table. A copy that nobody has restored is not a backup. [Supabase](https://supabase.com/docs/guides/platform/backups) makes no backups on the Free plan, and recommends `supabase db dump` there. The Pro plan has daily backups for 7 days, so on that plan only the drill and a copy outside Supabase are missing.
 
-**Why deferred:** The database holds only test data (review before 3b, 2026-12-30).
+**Why deferred:** The database holds only test data (Pratik, 2026-12-31, review before 3b).
 
 **When to implement:** Before the first real note, so before task 4.13 of [[04-phases/04-taxila/00-plan|Taxila]] turns the feature on for Pratik's own account.

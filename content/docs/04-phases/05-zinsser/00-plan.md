@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-5-zinsser-v1-writing-editor-first
 title: Zinsser
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-31
 kind: plan
-version: 1.0.2
+version: 1.0.3
 tags:
    - plan
    - living-plan
