@@ -18,9 +18,9 @@ import type {
 } from '../repository/relationship-row';
 import type {
    EntityRelationshipRow,
+   ListRelationshipDetailRows,
    OutgoingReferenceRow,
    RelationshipDetailRows,
-   RelationshipListRows,
 } from '../repository/relationships';
 import { decideEntityAvailability } from './entity-availability';
 import {
@@ -94,7 +94,7 @@ function toMemberRelationship(
 }
 
 function toListRelationship(
-   row: RelationshipListRows,
+   row: ListRelationshipDetailRows,
    decideTargetAvailability: TargetAvailabilityDecider,
 ): ListRelationship {
    return {

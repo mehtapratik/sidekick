@@ -44,7 +44,7 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Type names by layer
 
-**D284** `rule` #naming #typescript #database: A type tied to the database ends in `Row`, or `Rows` for a composite of rows (`EntityIndexRow`, `MemberRelationshipRow`, `RelationshipDetailRows`, `RelationshipListRows`); a contract type that crosses a package or API boundary has no suffix (`Relationship`, `RelationshipsPage`) (Pratik, 2026-12-17, Synergy lesson 8). The suffix tells a reader which side of the mapper a value is on. Extends the coding standard "Name a type by its layer".
+**D284** `rule` #naming #typescript #database: A type tied to the database ends in `Row`, or `Rows` for a composite of rows (`EntityIndexRow`, `MemberRelationshipRow`, `RelationshipDetailRows`, `ListRelationshipDetailRows`); a contract type that crosses a package or API boundary has no suffix (`Relationship`, `RelationshipsPage`) (Pratik, 2026-12-17, Synergy lesson 8). The suffix tells a reader which side of the mapper a value is on. Extends the coding standard "Name a type by its layer".
 
 ## Rows with different shapes
 
