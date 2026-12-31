@@ -4,8 +4,8 @@ import { withRLS } from '@sidekick/core/db';
 import { createServerClient } from '@sidekick/core/supabase/server';
 import {
    buildLinkableTypes,
+   createEntity,
    createSynergyContextWrapper,
-   type SynergyContext,
 } from '@sidekick/synergy/server';
 
 import { FEATURE_KEY } from '../src';
@@ -17,19 +17,32 @@ import { LINKABLE_TYPES } from '../src/server';
  */
 export const withSynergyContext = createSynergyContextWrapper(LINKABLE_TYPES);
 
-/** Runs work in a transaction of this user, with the context a notes endpoint gets */
-export function withTestContext<T>(
+/**
+ * Creates an entity of another feature, such as a task, as `userId`: only its
+ * entry in Synergy, with no row of that feature. Through createEntity, the
+ * call that every feature makes (D337).
+ */
+export async function createForeignEntity(
    userId: string,
-   work: (context: SynergyContext) => Promise<T>,
-): Promise<T> {
-   return withRLS(userId, (tx) =>
-      work({
-         tx,
-         userId,
-         actor: { kind: 'human', id: userId },
-         linkableTypes: buildLinkableTypes(LINKABLE_TYPES),
-         enabledFeatures: [FEATURE_KEY],
-      }),
+   entity: { id: string; provider: string; type: string; displayName: string },
+): Promise<void> {
+   await withRLS(userId, (tx) =>
+      createEntity(
+         {
+            tx,
+            userId,
+            actor: { kind: 'human', id: userId },
+            linkableTypes: buildLinkableTypes(LINKABLE_TYPES),
+            enabledFeatures: [FEATURE_KEY],
+         },
+         {
+            ...entity,
+            refs: 'none',
+            find: async () => undefined,
+            matches: () => false,
+            insert: async () => undefined,
+         },
+      ),
    );
 }
 

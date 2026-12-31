@@ -26,14 +26,9 @@ export {
    type LinkableTypes,
 } from './commons/linkable-type';
 export { toEntity } from './entity/commons/entity-response';
-export {
-   registerEntity,
-   type RegisterEntityPayload,
-} from './entity/register-entity';
-export {
-   saveEntityContent,
-   type SaveEntityContentPayload,
-} from './entity/save-entity-content';
+export { createEntity, type CreateEntityPayload } from './create-entity';
+export { saveEntity, type SaveEntityPayload } from './save-entity';
+export type { EntityRefsToSave } from './relationship/save-entity-refs/save-entity-refs';
 export { readEntityEndpoint } from './entity/read-entity';
 export { changeEntityStatusEndpoint } from './entity/change-entity-status';
 export { deleteEntity, type DeleteEntityPayload } from './entity/delete-entity';
@@ -45,10 +40,6 @@ export { updateRelationshipEndpoint } from './relationship/update-relationship';
 export { deleteRelationshipEndpoint } from './relationship/delete-relationship';
 export { listRelationshipsEndpoint } from './relationship/list-relationships';
 export { moveRelationshipSnapshotEndpoint } from './relationship/move-relationship-snapshot';
-export {
-   saveEntityRefs,
-   type SaveEntityRefsPayload,
-} from './relationship/save-entity-refs/save-entity-refs';
 export { applyTagEndpoint } from './tag/apply-tag';
 export { removeTagEndpoint } from './tag/remove-tag';
 export { renameTagEndpoint } from './tag/rename-tag';

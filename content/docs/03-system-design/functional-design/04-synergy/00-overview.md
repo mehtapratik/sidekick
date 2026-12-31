@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-31
 kind: spec
-version: 1.30.0
+version: 1.31.0
 tags:
    - system-design
    - synergy
@@ -217,7 +217,7 @@ export const deleteNoteEndpoint = defineEntityEndpoint({
    6. updates `mentioned`, and tombstones links with neither `attached` nor `mentioned`;
    7. bumps `content_seq`, the revision or version, and `edited_at`, and writes the outbox events.
 
-   **Built so far (lessons 9 to 11):** the provider makes the save in two calls in one transaction, `saveEntityContent` (steps 1 and 7) then `saveEntityRefs` (steps 2 to 6). `saveEntityRefs` takes `refs` from `extractRefs` (`mentions` and `anchors`, each anchor with its `anchoredText`), `isNewVersion`, and the declared links (`newMentionedRelationships`, `newAnchoredRelationships`). In this order it: refuses the save with `save_conflict` when a declared link's other end is locked or deleted (`requireCreatableRelationships`, [[D320]]; a link that exists already is a replay and is not checked); brings the live links into the entity's words in line with its anchors, or refuses the save with `anchor_referenced` (`updateAnchoredRelationships`, [[D302]], [[D304]]); creates the declared links (`createMentionedRelationships`, `createAnchoredRelationships`), so their marks name rows that exist; refuses what it must (`anchor_not_allowed`, `mention_not_allowed`, `member_not_mentionable`, [[D296]]); sets `mentioned` on the entity's own live links, and tombstones those left unheld. Everything one save tombstones, anchored associations included, shares one deletion batch ([[D297]]). Known gap: a save that adds a member to a list that was itself unlinked answers `not_found`, not `save_conflict`; no screen makes lists in the MVP ([[D326]]).
+   **Built so far (lessons 9 to 11; one call since [[D337]]):** the provider makes the save in one call, `saveEntity`, in the endpoint's transaction. It runs `saveEntityContent` (steps 1 and 7) then `saveEntityRefs` (steps 2 to 6), with `isNewVersion` from `bump`. Its `refs` are `EntityRefsToSave`: `mentions` and `anchors` from `extractRefs` (each anchor with its `anchoredText`), and the declared links (`newMentionedRelationships`, `newAnchoredRelationships`), as four fields side by side. `refs` never holds a link the user made in the links panel: the panel sends its own `POST /relationships`. In this order `saveEntityRefs`: refuses the save with `save_conflict` when a declared link's other end is locked or deleted (`requireCreatableRelationships`, [[D320]]; a link that exists already is a replay and is not checked); brings the live links into the entity's words in line with its anchors, or refuses the save with `anchor_referenced` (`updateAnchoredRelationships`, [[D302]], [[D304]]); creates the declared links (`createMentionedRelationships`, `createAnchoredRelationships`), so their marks name rows that exist; refuses what it must (`anchor_not_allowed`, `mention_not_allowed`, `member_not_mentionable`, [[D296]]); sets `mentioned` on the entity's own live links, and tombstones those left unheld. Everything one save tombstones, anchored associations included, shares one deletion batch ([[D297]]). Known gap: a save that adds a member to a list that was itself unlinked answers `not_found`, not `save_conflict`; no screen makes lists in the MVP ([[D326]]).
 
    Sending the current set instead of the changes makes the call self-healing (a missed or buggy save is corrected by the next one) and safe to retry, and the comparison is written once, in Synergy ([[03-system-design/functional-design/04-synergy/anchors-in-content|Anchors in content]]).
 
@@ -288,6 +288,34 @@ A restore does not check whether the relationship's type was deprecated since: a
 **D208** `decision` #synergy #cache: The render cache holds render data only; status, availability and marks are read fresh on every request, including for links inside a live preview. derived-from [[D177]] derived-from [[D175]]
 
 ## API
+
+**D337** `rule` #synergy #api: A feature creates an entity with `createEntity` and saves it with `saveEntity`, and each call requires `refs`: what the content refers to, with the relationships that this save creates, or `'none'` for an entity without rich text (Pratik, 2026-12-31). So a feature cannot store a text and forget its links. `createEntity` also decides between a create and a replay ([[D272]]).
+
+A feature learns four calls, all in `@sidekick/synergy/server`, each with its endpoint's context first ([[D335]]):
+
+- `createEntity`: registers the entity, lets the feature insert its own row, and saves the refs of its content; a repeated id is a replay or `id_in_use` ([[D272]]).
+- `saveEntity`: checks `contentSeq`, bumps the revision or version, and saves the refs of the new content.
+- `deleteEntity`: refuses `delete_blocked` or tombstones the entity and its outgoing links ([[D308]]).
+- `getEntity`: reads the entity's index row; it takes `tx`, because it only reads.
+
+The create of a note, in `createNoteEndpoint` (`packages/features/_sandbox/notes/src/server.ts`); `toRefsToSave` there joins `extractRefs(body)` with the request's new relationships, and a task passes `refs: 'none'`:
+
+```ts
+const { id, title, body } = request;
+
+return createEntity(context, {
+   id,
+   provider: FEATURE_KEY,
+   type: ENTITY_TYPE.NOTE,
+   displayName: title,
+   title,
+   refs: toRefsToSave(request),
+   find: () => findNote(context.tx, id),
+   matches: (stored) =>
+      stored.title === title && isDeepStrictEqual(stored.body, body),
+   insert: ({ contentSeq }) => insertNote(context, request, contentSeq),
+});
+```
 
 Entity content (create, save, delete) goes through each provider's own routes, which call Synergy in the same transaction. A provider's save answers 409 `save_conflict` with `conflicts: [{ relationshipId, reason }]` ([[D320]]), and its `DELETE` answers 200 with an empty body, or 409 `delete_blocked` with `referencedBy` ([[D308]]). Synergy's routes, all through `withApiGuard`, under `/api/synergy`:
 

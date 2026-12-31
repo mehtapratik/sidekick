@@ -12,7 +12,6 @@ import {
    deleteRelationshipEndpoint,
    listRelationshipsEndpoint,
    readEntityEndpoint,
-   registerEntity,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
@@ -23,7 +22,7 @@ import {
    deleteNoteEndpoint,
    saveNoteEndpoint,
 } from '../../src/server';
-import { signInAs, withSynergyContext, withTestContext } from '../helpers';
+import { createForeignEntity, signInAs, withSynergyContext } from '../helpers';
 
 // A delete is refused while a live reference points at the note, and takes the
 // note's own links with it (lesson 11). Every call goes through the real guard,
@@ -357,14 +356,12 @@ describe('DELETE /api/sandbox/notes/:id', () => {
       const foreign = await createNote();
       signInAs(owner);
       const task = randomUUID();
-      await withTestContext(owner, (context) =>
-         registerEntity(context, {
-            id: task,
-            provider: 'sandbox-tasks',
-            type: 'task',
-            displayName: 'A task',
-         }),
-      );
+      await createForeignEntity(owner, {
+         id: task,
+         provider: 'sandbox-tasks',
+         type: 'task',
+         displayName: 'A task',
+      });
 
       for (const id of [task, foreign, randomUUID(), 'not-a-uuid']) {
          const response = await remove(id);
