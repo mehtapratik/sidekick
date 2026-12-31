@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import {
    afterAll,
    beforeAll,
@@ -17,7 +17,9 @@ import {
    NO_ROUTE_CONTEXT,
 } from '@sidekick/test-utils/http';
 
+import { ApiError } from '../../src/api/api-error';
 import { resolveApiCaller } from '../../src/api/auth';
+import { defineEndpoint } from '../../src/api/endpoint';
 import { withApiGuard } from '../../src/api/guard';
 import { requireRow } from '../../src/db/rows';
 import { profiles } from '../../src/db/schema/profiles';
@@ -72,9 +74,10 @@ beforeEach(() => {
 describe('withApiGuard on a real database', () => {
    it('lets an entitled user reach a feature route', async () => {
       mockSignedInAs(entitledUserId);
-      const guarded = withApiGuard(async () => Response.json({ ok: true }), {
-         feature: 'core-drive',
-      });
+      const guarded = withApiGuard(
+         defineEndpoint({ handle: async () => ({ ok: true }) }),
+         { feature: 'core-drive' },
+      );
 
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(200);
@@ -82,8 +85,10 @@ describe('withApiGuard on a real database', () => {
 
    it('responds 403 to a user who is not entitled to the feature', async () => {
       mockSignedInAs(otherUserId);
-      const mockHandler = vi.fn(async () => Response.json({ ok: true }));
-      const guarded = withApiGuard(mockHandler, { feature: 'core-drive' });
+      const mockHandler = vi.fn(async () => ({ ok: true }));
+      const guarded = withApiGuard(defineEndpoint({ handle: mockHandler }), {
+         feature: 'core-drive',
+      });
 
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(403);
@@ -94,26 +99,33 @@ describe('withApiGuard on a real database', () => {
       expect(mockHandler).not.toHaveBeenCalled();
    });
 
-   it('gives the handler a transaction that sees only the caller’s profile', async () => {
+   it('gives the endpoint a transaction that sees only the caller’s profile', async () => {
       mockSignedInAs(entitledUserId);
-      const guarded = withApiGuard(async ({ tx }) =>
-         Response.json(await tx.select({ id: profiles.id }).from(profiles)),
+      const guarded = withApiGuard(
+         defineEndpoint({
+            handle: async ({ context: { tx } }) =>
+               tx.select({ id: profiles.id }).from(profiles),
+         }),
       );
 
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(await response.json()).toEqual([{ id: entitledUserId }]);
    });
 
-   it('rolls back the handler’s write when it throws', async () => {
+   it('rolls back the endpoint’s write when it throws', async () => {
       mockSignedInAs(entitledUserId);
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const guarded = withApiGuard(async ({ tx, caller }) => {
-         await tx
-            .update(profiles)
-            .set({ email: 'changed@example.com' })
-            .where(eq(profiles.id, caller.userId));
-         throw new Error('failed after the write');
-      });
+      const guarded = withApiGuard(
+         defineEndpoint({
+            handle: async ({ context: { tx, caller } }) => {
+               await tx
+                  .update(profiles)
+                  .set({ email: 'changed@example.com' })
+                  .where(eq(profiles.id, caller.userId));
+               throw new Error('failed after the write');
+            },
+         }),
+      );
 
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(500);
@@ -122,21 +134,59 @@ describe('withApiGuard on a real database', () => {
       );
    });
 
-   it('rolls back the handler’s write when it returns an error response (D268)', async () => {
+   it('rolls back the endpoint’s write when it throws an ApiError (D268)', async () => {
       mockSignedInAs(otherUserId);
-      const guarded = withApiGuard(async ({ tx, caller }) => {
-         await tx
-            .update(profiles)
-            .set({ email: 'changed@example.com' })
-            .where(eq(profiles.id, caller.userId));
-         return Response.json({ code: 'stale_content' }, { status: 409 });
-      });
+      const guarded = withApiGuard(
+         defineEndpoint({
+            handle: async ({ context: { tx, caller } }) => {
+               await tx
+                  .update(profiles)
+                  .set({ email: 'changed@example.com' })
+                  .where(eq(profiles.id, caller.userId));
+               throw new ApiError('stale_content', 409);
+            },
+         }),
+      );
 
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
-      // The handler's response reaches the client unchanged...
+      // The error's status and body reach the client...
       expect(response.status).toBe(409);
       expect(await response.json()).toEqual({ code: 'stale_content' });
       // ...and its write is gone
       expect(await getProfileEmail(otherUserId)).toBe('other@example.com');
    });
+
+   it.each([
+      ['GET', 0],
+      ['HEAD', 0],
+      ['POST', 1],
+      ['PUT', 1],
+      ['PATCH', 1],
+      ['DELETE', 1],
+   ])(
+      'for a %s, holds %i user lock when the endpoint runs',
+      async (method, expected) => {
+         mockSignedInAs(entitledUserId);
+         let held: number | undefined;
+         const guarded = withApiGuard(
+            defineEndpoint({
+               handle: async ({ context: { tx } }) => {
+                  const row = requireRow(
+                     await tx.execute<{ held: number }>(
+                        sql`select count(*)::int as held from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()`,
+                     ),
+                  );
+                  held = row.held;
+               },
+            }),
+         );
+
+         const response = await guarded(
+            new Request('http://localhost/api/test', { method }),
+            NO_ROUTE_CONTEXT,
+         );
+         expect(response.status).toBe(200);
+         expect(held).toBe(expected);
+      },
+   );
 });

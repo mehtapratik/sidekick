@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.row-level-security
 title: Row-Level Security
 created: 2026-09-19
-updated: 2026-12-30
+updated: 2026-12-31
 kind: spec
-version: 2.5.1
+version: 2.5.2
 tags:
    - system-design
    - security
@@ -97,7 +97,7 @@ export async function withRLS<T>(
 }
 ```
 
-`withUserOnlyData` (private) opens the transaction and sets the user; `withUserLock` (exported, also used by Synergy's repository) takes the user's advisory lock before its work runs. `withApiGuard` passes `lockUser` through from the route's options (Synergy lesson 4).
+`withUserOnlyData` (private) opens the transaction and sets the user; `withUserLock` (exported, also used by Synergy's repository) takes the user's advisory lock before its work runs. `withApiGuard` sets `lockUser` for every method except `GET` and `HEAD` ([[D333]]); until 2026-12-30 each write route set it in its options (Synergy lesson 4).
 
 1. Always use `withRLS` (`@sidekick/core/db`) to set the RLS context. Never set it inline or any other way.
 2. **Caution:** `set_config` must run inside the transaction with `is_local = true`, so the user id ends with the transaction. Without it, the user id would leak to every later request on the pooled connection.

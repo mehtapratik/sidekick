@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import {
    createMockHttpRequest,
@@ -13,8 +14,10 @@ import {
 import { withRLS } from '../db/rls';
 import { getEnabledFeatures } from '../features/entitlements';
 import { logEvent, type LogEvent } from '../observability/log';
+import { ApiError } from './api-error';
 import { resolveApiCaller } from './auth';
-import { withApiGuard, type ApiHandler } from './guard';
+import { defineEndpoint, type EndpointInput } from './endpoint';
+import { withApiGuard, type ApiContext } from './guard';
 
 vi.mock('./auth', () => ({ resolveApiCaller: vi.fn() }));
 vi.mock('../db/rls', () => ({ withRLS: vi.fn() }));
@@ -22,7 +25,22 @@ vi.mock('../features/entitlements', () => ({ getEnabledFeatures: vi.fn() }));
 // Spies that keep the real code: toLoggedError runs for real, logEvent is silenced below
 vi.mock('../observability/log', { spy: true });
 
-const mockHandler = vi.fn<ApiHandler<unknown>>();
+type MockInput = EndpointInput<ApiContext, unknown, unknown, unknown>;
+
+/** The work of the endpoint under test: answers `{ ok: true }` unless a test says otherwise */
+const mockHandler = vi.fn<(input: MockInput) => Promise<unknown>>();
+
+/** An endpoint whose work is mockHandler, with whatever schemas a test names */
+function createMockEndpoint(
+   schemas: { params?: z.ZodType; body?: z.ZodType } = {},
+) {
+   return defineEndpoint<ApiContext, unknown, unknown, unknown>({
+      ...schemas,
+      handle: mockHandler,
+   });
+}
+
+const mockEndpoint = createMockEndpoint();
 
 /** Every event the guard logged, in order */
 function loggedEvents(): LogEvent[] {
@@ -42,12 +60,12 @@ describe('withApiGuard', () => {
       );
       vi.mocked(getEnabledFeatures).mockResolvedValue(['core-drive']);
       vi.mocked(logEvent).mockImplementation(() => {});
-      mockHandler.mockResolvedValue(Response.json({ ok: true }));
+      mockHandler.mockResolvedValue({ ok: true });
    });
 
    it('responds 401 without opening a transaction when there is no caller', async () => {
       vi.mocked(resolveApiCaller).mockResolvedValue(undefined);
-      const response = await withApiGuard(mockHandler)(
+      const response = await withApiGuard(mockEndpoint)(
          createMockHttpRequest(),
          NO_ROUTE_CONTEXT,
       );
@@ -63,7 +81,7 @@ describe('withApiGuard', () => {
 
    it('responds 403 without opening a transaction when a key caller lacks the scope', async () => {
       vi.mocked(resolveApiCaller).mockResolvedValue(MOCK_KEY_CALLER);
-      const guarded = withApiGuard(mockHandler, {
+      const guarded = withApiGuard(mockEndpoint, {
          requireScope: 'notes:write',
       });
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
@@ -79,7 +97,9 @@ describe('withApiGuard', () => {
 
    it('lets a key caller with the scope through', async () => {
       vi.mocked(resolveApiCaller).mockResolvedValue(MOCK_KEY_CALLER);
-      const guarded = withApiGuard(mockHandler, { requireScope: 'notes:read' });
+      const guarded = withApiGuard(mockEndpoint, {
+         requireScope: 'notes:read',
+      });
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
 
       expect(response.status).toBe(200);
@@ -87,7 +107,7 @@ describe('withApiGuard', () => {
    });
 
    it('skips the scope check for session callers', async () => {
-      const guarded = withApiGuard(mockHandler, {
+      const guarded = withApiGuard(mockEndpoint, {
          requireScope: 'notes:write',
       });
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
@@ -97,7 +117,7 @@ describe('withApiGuard', () => {
    });
 
    it('responds 403 when the caller is not entitled to the feature', async () => {
-      const guarded = withApiGuard(mockHandler, { feature: 'taxila' });
+      const guarded = withApiGuard(mockEndpoint, { feature: 'taxila' });
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
 
       expect(response.status).toBe(403);
@@ -110,7 +130,7 @@ describe('withApiGuard', () => {
    });
 
    it('does not read entitlements when no feature is required', async () => {
-      const response = await withApiGuard(mockHandler)(
+      const response = await withApiGuard(mockEndpoint)(
          createMockHttpRequest(),
          NO_ROUTE_CONTEXT,
       );
@@ -119,32 +139,38 @@ describe('withApiGuard', () => {
       expect(getEnabledFeatures).not.toHaveBeenCalled();
    });
 
-   it('runs the handler in the caller’s transaction with the awaited params', async () => {
-      const mockRequest = createMockHttpRequest();
+   it('runs the endpoint in the caller’s transaction with the awaited params', async () => {
       const mockCtx = { params: Promise.resolve({ id: 'note-1' }) };
-      const guarded = withApiGuard(mockHandler, { feature: 'core-drive' });
-      const response = await guarded(mockRequest, mockCtx);
+      const guarded = withApiGuard(
+         createMockEndpoint({ params: z.object({ id: z.string() }) }),
+         { feature: 'core-drive' },
+      );
+      const response = await guarded(createMockHttpRequest(), mockCtx);
 
       expect(withRLS).toHaveBeenCalledWith(
          MOCK_SESSION_CALLER.userId,
          expect.any(Function),
-         { lockUser: undefined },
+         { lockUser: false },
       );
-      expect(mockHandler).toHaveBeenCalledWith({
-         tx: MOCK_RLS_TX,
-         caller: MOCK_SESSION_CALLER,
-         req: mockRequest,
-         params: { id: 'note-1' },
-         readEnabledFeatures: expect.any(Function),
-      });
+      expect(mockHandler).toHaveBeenCalledWith(
+         expect.objectContaining({
+            context: {
+               tx: MOCK_RLS_TX,
+               caller: MOCK_SESSION_CALLER,
+               readEnabledFeatures: expect.any(Function),
+            },
+            params: { id: 'note-1' },
+         }),
+      );
       expect(await response.json()).toEqual({ ok: true });
    });
 
-   it('gives the handler empty params when the route has no dynamic segments', async () => {
-      await withApiGuard(mockHandler)(
-         createMockHttpRequest(),
-         NO_ROUTE_CONTEXT,
-      );
+   it('gives the endpoint empty params when the route has no dynamic segments', async () => {
+      await withApiGuard(
+         createMockEndpoint({
+            params: z.object({ id: z.string().optional() }),
+         }),
+      )(createMockHttpRequest(), NO_ROUTE_CONTEXT);
 
       expect(mockHandler).toHaveBeenCalledWith(
          expect.objectContaining({ params: {} }),
@@ -152,11 +178,13 @@ describe('withApiGuard', () => {
    });
 
    it('reads entitlements once when the guard and the handler both need them', async () => {
-      mockHandler.mockImplementation(async ({ readEnabledFeatures }) => {
-         await readEnabledFeatures();
-         return Response.json(await readEnabledFeatures());
-      });
-      const guarded = withApiGuard(mockHandler, { feature: 'core-drive' });
+      mockHandler.mockImplementation(
+         async ({ context: { readEnabledFeatures } }) => {
+            await readEnabledFeatures();
+            return readEnabledFeatures();
+         },
+      );
+      const guarded = withApiGuard(mockEndpoint, { feature: 'core-drive' });
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
 
       expect(await response.json()).toEqual(['core-drive']);
@@ -164,32 +192,114 @@ describe('withApiGuard', () => {
    });
 
    it('reads entitlements again on the next request', async () => {
-      mockHandler.mockImplementation(async ({ readEnabledFeatures }) =>
-         Response.json(await readEnabledFeatures()),
+      mockHandler.mockImplementation(
+         async ({ context: { readEnabledFeatures } }) => readEnabledFeatures(),
       );
-      const guarded = withApiGuard(mockHandler);
+      const guarded = withApiGuard(mockEndpoint);
       await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
 
       expect(getEnabledFeatures).toHaveBeenCalledTimes(2);
    });
 
-   it('asks withRLS for the user lock when the route sets lockUser', async () => {
-      await withApiGuard(mockHandler, { lockUser: true })(
+   it.each([
+      ['GET', false],
+      ['HEAD', false],
+      ['POST', true],
+      ['PUT', true],
+      ['PATCH', true],
+      ['DELETE', true],
+   ])(
+      'for a %s, asks withRLS for the user lock: %s',
+      async (method, lockUser) => {
+         await withApiGuard(mockEndpoint)(
+            new Request('http://localhost/api/test', { method }),
+            NO_ROUTE_CONTEXT,
+         );
+
+         expect(withRLS).toHaveBeenCalledWith(
+            MOCK_SESSION_CALLER.userId,
+            expect.any(Function),
+            { lockUser },
+         );
+      },
+   );
+
+   it('reads the body before it opens the transaction', async () => {
+      const mockRequest = new Request('http://localhost/api/test', {
+         method: 'POST',
+         body: '{"title":"Hello"}',
+      });
+      let bodyReadFirst: boolean | undefined;
+      vi.mocked(withRLS).mockImplementation(async (_userId, fn) => {
+         bodyReadFirst = mockRequest.bodyUsed;
+         return fn(MOCK_RLS_TX);
+      });
+
+      await withApiGuard(
+         createMockEndpoint({ body: z.object({ title: z.string() }) }),
+      )(mockRequest, NO_ROUTE_CONTEXT);
+
+      expect(bodyReadFirst).toBe(true);
+      expect(mockHandler).toHaveBeenCalledWith(
+         expect.objectContaining({ body: { title: 'Hello' } }),
+      );
+   });
+
+   it('reads no body for a GET', async () => {
+      const mockRequest = createMockHttpRequest();
+      await withApiGuard(mockEndpoint)(mockRequest, NO_ROUTE_CONTEXT);
+
+      expect(mockRequest.bodyUsed).toBe(false);
+   });
+
+   it('answers 403 for a missing feature before it checks the body (D324)', async () => {
+      const response = await withApiGuard(
+         createMockEndpoint({ body: z.object({ title: z.string() }) }),
+         { feature: 'taxila' },
+      )(
+         new Request('http://localhost/api/test', {
+            method: 'POST',
+            body: 'not json',
+         }),
+         NO_ROUTE_CONTEXT,
+      );
+
+      expect(response.status).toBe(403);
+   });
+
+   it('answers with the status and body of an ApiError the endpoint throws, and logs no error', async () => {
+      mockHandler.mockRejectedValue(
+         new ApiError('stale_content', 409, { contentSeq: 4 }),
+      );
+      const response = await withApiGuard(mockEndpoint)(
          createMockHttpRequest(),
          NO_ROUTE_CONTEXT,
       );
 
-      expect(withRLS).toHaveBeenCalledWith(
-         MOCK_SESSION_CALLER.userId,
-         expect.any(Function),
-         { lockUser: true },
-      );
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+         code: 'stale_content',
+         contentSeq: 4,
+      });
+      expect(loggedEvents()).toEqual([
+         expect.objectContaining({ event: 'api.request', status: 409 }),
+      ]);
+   });
+
+   it('answers the ApiError of a bad route segment with 404', async () => {
+      const response = await withApiGuard(
+         createMockEndpoint({ params: z.object({ id: z.uuid() }) }),
+      )(createMockHttpRequest(), { params: Promise.resolve({ id: 'nope' }) });
+
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ code: 'not_found' });
+      expect(mockHandler).not.toHaveBeenCalled();
    });
 
    it.each([
       [
-         'the handler',
+         'the endpoint',
          () =>
             mockHandler.mockRejectedValue(
                new Error('relation "notes" does not exist'),
@@ -206,7 +316,7 @@ describe('withApiGuard', () => {
       'turns a throw in %s into a generic 500',
       async (_where, makeItThrow, loggedUserId) => {
          makeItThrow();
-         const response = await withApiGuard(mockHandler)(
+         const response = await withApiGuard(mockEndpoint)(
             createMockHttpRequest(),
             NO_ROUTE_CONTEXT,
          );
@@ -233,7 +343,7 @@ describe('withApiGuard', () => {
 
    describe('logging', () => {
       it('logs one api.request with status and latency for an allowed request', async () => {
-         await withApiGuard(mockHandler)(
+         await withApiGuard(mockEndpoint)(
             createMockHttpRequest(),
             NO_ROUTE_CONTEXT,
          );
@@ -251,7 +361,7 @@ describe('withApiGuard', () => {
 
       it('logs api.denied with a null userId before the api.request for a 401', async () => {
          vi.mocked(resolveApiCaller).mockResolvedValue(undefined);
-         await withApiGuard(mockHandler)(
+         await withApiGuard(mockEndpoint)(
             createMockHttpRequest(),
             NO_ROUTE_CONTEXT,
          );
@@ -273,7 +383,7 @@ describe('withApiGuard', () => {
 
       it('logs the missing scope for a scope denial', async () => {
          vi.mocked(resolveApiCaller).mockResolvedValue(MOCK_KEY_CALLER);
-         await withApiGuard(mockHandler, { requireScope: 'notes:write' })(
+         await withApiGuard(mockEndpoint, { requireScope: 'notes:write' })(
             createMockHttpRequest(),
             NO_ROUTE_CONTEXT,
          );
@@ -288,7 +398,7 @@ describe('withApiGuard', () => {
       });
 
       it('logs the missing feature for a feature denial', async () => {
-         await withApiGuard(mockHandler, { feature: 'taxila' })(
+         await withApiGuard(mockEndpoint, { feature: 'taxila' })(
             createMockHttpRequest(),
             NO_ROUTE_CONTEXT,
          );
@@ -312,7 +422,7 @@ describe('withApiGuard', () => {
                },
             },
          );
-         await withApiGuard(mockHandler)(mockRequest, NO_ROUTE_CONTEXT);
+         await withApiGuard(mockEndpoint)(mockRequest, NO_ROUTE_CONTEXT);
 
          expect(loggedEvents()[0]).toMatchObject({ path: '/api/test' });
          expect(JSON.stringify(loggedEvents())).not.toMatch(

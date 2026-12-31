@@ -18,8 +18,14 @@ describe('cursor', () => {
       ['a position below 1', encodeCursor({ before: 0 })],
       ['a fractional position', encodeCursor({ before: 2.5 })],
       ['an empty string', ''],
-   ])('refuses %s', (_, cursor) => {
-      expect(decodeCursor(cursor, positionSchema)).toBeUndefined();
+   ])('refuses %s with invalid_cursor', (_, cursor) => {
+      expect(() => decodeCursor(cursor, positionSchema)).toThrow(
+         expect.objectContaining({ code: 'invalid_cursor', status: 400 }),
+      );
+   });
+
+   it('answers no position for no cursor: the first page', () => {
+      expect(decodeCursor(undefined, positionSchema)).toBeUndefined();
    });
 });
 

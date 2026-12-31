@@ -1,8 +1,8 @@
 import { asc } from 'drizzle-orm';
 
-import type { ApiHandler } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import type { RelationshipType } from './commons/contracts/relationship-type';
 import type { RelationshipTypeRow } from './commons/relationship-types';
 import { relationshipTypes } from './db-schema/relationship-types';
@@ -12,12 +12,13 @@ import { relationshipTypes } from './db-schema/relationship-types';
  * included. The table is small and the same for every user, so there is
  * no paging.
  */
-export const listRelationshipTypesHandler: ApiHandler =
-   async function listRelationshipTypesHandler({ tx }) {
-      const rows = await listRelationshipTypes(tx);
-      const body: RelationshipType[] = rows.map(toRelationshipType);
-      return Response.json(body);
-   };
+export const listRelationshipTypesEndpoint = defineEntityEndpoint({
+   async handle({ context }): Promise<RelationshipType[]> {
+      const rows = await listRelationshipTypes(context.tx);
+
+      return rows.map(toRelationshipType);
+   },
+});
 
 /** Every relationship type, in a fixed order so the API answer is stable. */
 async function listRelationshipTypes(

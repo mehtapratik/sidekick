@@ -1,20 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
 import { eq, sql } from 'drizzle-orm';
-import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   parseRequestBody,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns, type Actor } from '../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { requireLiveEntity, type EntityIndexRow } from '../commons/entities';
-import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
 import type { LinkableTypes } from '../commons/linkable-type';
 import {
    recordEvents,
@@ -31,6 +26,7 @@ import {
 import { createTombstone } from '../commons/relationships';
 import {
    updateRelationshipRequestSchema,
+   type Relationship,
    type UpdateRelationshipRequest,
 } from './commons/contracts/relationship';
 import { SUPERSEDED_BY_RELATIONSHIP_TYPE } from './commons/contracts/relationship-type';
@@ -48,10 +44,7 @@ import {
    completeRelationshipRemoval,
    isRelationshipUnheld,
 } from './commons/relationship-removal';
-import {
-   readRelationshipBody,
-   type RelationshipRouteParams,
-} from './commons/relationship-response';
+import { readRelationshipBody } from './commons/relationship-response';
 import {
    getRelationshipType,
    type RelationshipTypeRow,
@@ -69,53 +62,28 @@ import { relationships } from './db-schema/relationships';
  * `attached` (D272): answers 200 with the relationship after the change, a list
  * with its live members. A repeat that changes nothing answers the same
  * relationship and writes nothing. Another user's id, a deleted relationship and
- * an id that never existed all answer 404. The route gives it the registry's map
- * of linkable types.
+ * an id that never existed all answer 404.
  */
-export function createUpdateRelationshipHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<RelationshipRouteParams> {
-   return async function handleUpdateRelationship({
-      tx,
-      req,
-      params,
-      caller,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const updateRelationshipEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: updateRelationshipRequestSchema,
+   async handle({
+      context,
+      params: { id },
+      body: changes,
+   }): Promise<Relationship> {
+      const { tx, linkableTypes, enabledFeatures, actor } = context;
+      const row = await updateRelationship(tx, {
+         relationshipId: id,
+         changes,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+      });
 
-      const parsed = await parseRequestBody(
-         req,
-         updateRelationshipRequestSchema,
-      );
-      if (!parsed.ok) {
-         return parsed.response;
-      }
-
-      try {
-         const enabledFeatures = await readEnabledFeatures();
-         const row = await updateRelationship(tx, {
-            relationshipId: id,
-            changes: parsed.data,
-            actor: identifyActor(caller),
-            linkableTypes,
-            enabledFeatures,
-         });
-
-         return Response.json(
-            await readRelationshipBody(tx, row, linkableTypes, enabledFeatures),
-         );
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return readRelationshipBody(tx, row, linkableTypes, enabledFeatures);
+   },
+});
 
 /** What updateRelationship needs to change a relationship */
 interface UpdateRelationshipPayload {

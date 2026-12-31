@@ -1,18 +1,13 @@
 import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   createOrReplay,
-   parseRequestBody,
-   type ApiHandler,
-   type CreateOrReplayResult,
-} from '@sidekick/core/api';
+import { createOrReplay } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, type Actor } from '../../commons/actor';
+import type { Actor } from '../../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
-import { createSynergyErrorResponse, SynergyError } from '../../commons/errors';
+import { defineEntityEndpoint } from '../../commons/entity-endpoint';
+import { SynergyError } from '../../commons/errors';
 import type { LinkableTypes } from '../../commons/linkable-type';
 import type { MemberRelationshipRow } from '../../commons/relationship-row';
 import { addListMember } from '../commons/add-list-member';
@@ -90,127 +85,74 @@ const DEFAULT_RELATIONSHIP_TYPE = 'untyped';
  * `POST /api/synergy/relationships`: creates a relationship held outside the text and answers
  * 201 with it. `role` picks what is created: a solo relationship (the default), a
  * list with its first members (answered with its members), or one more member of
- * a list. The route gives it the registry's map of linkable types.
+ * a list.
  *
  * With an `Idempotency-Key` header, a retry of the same request replays the
  * stored 201, and the same key with another body answers 422. Only a 201 is
- * stored: an error response rolls the transaction back (D268), key included.
+ * stored: an error rolls the transaction back (D268), key included.
  *
  * Repeat-safe by id too (D272): a repeated id whose relationship is still what
  * this request would create answers 201 with it and writes nothing; any other
  * repeated id answers 409 `id_in_use`. For a list, "still what the request would
  * create" includes its members, in the request's order.
  */
-export function createCreateRelationshipHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler {
-   return async function handleCreateRelationship({
-      tx,
-      req,
-      caller,
-      readEnabledFeatures,
-   }) {
-      // create typed request object
-      const parsedReq = await parseRequestBody(
-         req,
-         createRelationshipRequestSchema,
-      );
-      if (!parsedReq.ok) {
-         return parsedReq.response;
-      }
+export const createRelationshipEndpoint = defineEntityEndpoint({
+   body: createRelationshipRequestSchema,
+   status: HTTP_STATUS.CREATED,
+   // `unknown`: a replay answers the stored JSON exactly as it was sent
+   async handle({ context, body: request, headers }): Promise<unknown> {
+      const { tx, linkableTypes, enabledFeatures } = context;
+      const idempotencyKey = readIdempotencyKey(headers);
+      const requestHash = hashRequest(request);
 
-      // identify idempotency key, if one is provided
-      const idempotencyResult = readIdempotencyKey(req);
-      if (!idempotencyResult.ok) {
-         return idempotencyResult.response;
-      }
-
-      const { key: idempotencyKey } = idempotencyResult;
-
-      // hash current request
-      const requestHash = hashRequest(parsedReq.data);
-
-      // `Idempotency-Key` header was found in request
       if (idempotencyKey) {
          const storedResponse = await findStoredResponse(tx, idempotencyKey);
 
-         // found cached response for given idempotence key
          if (storedResponse) {
-            // Request hash of cached response is different than current request's hash
+            // The same key with another body is a client bug, never a replay
             if (storedResponse.requestHash !== requestHash) {
-               return createErrorResponse(
+               throw new SynergyError(
                   SYNERGY_ERROR_CODE.IDEMPOTENCY_KEY_REUSED,
-                  HTTP_STATUS.UNPROCESSABLE_CONTENT,
                );
             }
 
-            // cached and current request hash match, i.e. cached request was identical
-            // to current request and therefore, sending cached response is reasonable decision
-            return Response.json(storedResponse.body, {
-               status: storedResponse.status,
-            });
+            return storedResponse.body;
          }
       }
 
-      // At this point, either `Idempotency-Key` header did not exist
-      // OR
-      // there was no cached response for given idempotence key.
-      // Either way, process the request and save response for future roundtrips
-      try {
-         const result = await createOrReplayByRole(
-            {
-               tx,
-               actor: identifyActor(caller),
-               linkableTypes,
-               readEnabledFeatures,
-            },
-            parsedReq.data,
-         );
+      const row = await createOrReplayByRole(context, request);
+      const body = await readRelationshipBody(
+         tx,
+         row,
+         linkableTypes,
+         enabledFeatures,
+      );
 
-         if (!result.ok) {
-            return createSynergyErrorResponse(
-               new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
-            );
-         }
-
-         const body = await readRelationshipBody(
-            tx,
-            result.row,
-            linkableTypes,
-            await readEnabledFeatures(),
-         );
-
-         if (idempotencyKey) {
-            await saveStoredResponse(tx, idempotencyKey, {
-               requestHash,
-               status: HTTP_STATUS.CREATED,
-               body,
-            });
-         }
-
-         return Response.json(body, { status: HTTP_STATUS.CREATED });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
+      if (idempotencyKey) {
+         await saveStoredResponse(tx, idempotencyKey, {
+            requestHash,
+            status: HTTP_STATUS.CREATED,
+            body,
+         });
       }
-   };
-}
+
+      return body;
+   },
+});
 
 /** What the creates of every role need */
 interface CreateContext {
    tx: RlsTx;
    actor: Actor;
    linkableTypes: LinkableTypes;
-   readEnabledFeatures: () => Promise<string[]>;
+   enabledFeatures: ReadonlyArray<string>;
 }
-
-/** What a create answers: the relationship (a list with its members), or a conflict */
-type CreateResult = CreateOrReplayResult<RelationshipDetailRows>;
 
 /** Creates what the request's `role` names, or replays it when it was already created */
 function createOrReplayByRole(
    context: CreateContext,
    request: CreateRelationshipRequest,
-): Promise<CreateResult> {
+): Promise<RelationshipDetailRows> {
    switch (request.role) {
       case 'solo':
          return createSoloOrReplay(context, request);
@@ -222,9 +164,9 @@ function createOrReplayByRole(
 }
 
 function createSoloOrReplay(
-   { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
+   { tx, actor, linkableTypes, enabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'solo' }>,
-): Promise<CreateResult> {
+): Promise<RelationshipDetailRows> {
    const { id, fromId, toId, label, confirm } = request;
    const type = request.type ?? DEFAULT_RELATIONSHIP_TYPE;
 
@@ -232,7 +174,7 @@ function createSoloOrReplay(
       find: () => getRelationshipDetail(tx, id),
       matches: (existing) =>
          matchesSoloCreate(existing, { fromId, toId, type, label }),
-      create: async () =>
+      create: () =>
          createRelationship(tx, {
             id,
             fromId,
@@ -243,7 +185,7 @@ function createSoloOrReplay(
             holder: 'attached',
             actor,
             linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
+            enabledFeatures,
          }),
    });
 }
@@ -261,14 +203,14 @@ export function matchesSoloCreate(
 }
 
 function createListOrReplay(
-   { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
+   { tx, actor, linkableTypes, enabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'list' }>,
-): Promise<CreateResult> {
+): Promise<RelationshipDetailRows> {
    return createOrReplay<RelationshipDetailRows>({
       find: () => getRelationshipDetail(tx, request.id),
       matches: (existing) =>
          existing.role === 'list' && matchesListCreate(existing, request),
-      create: async () =>
+      create: () =>
          createRelationshipList(tx, {
             id: request.id,
             fromId: request.fromId,
@@ -277,7 +219,7 @@ function createListOrReplay(
             members: request.members,
             actor,
             linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
+            enabledFeatures,
          }),
    });
 }
@@ -318,13 +260,13 @@ export function matchesListCreate(
 }
 
 function createMemberOrReplay(
-   { tx, actor, linkableTypes, readEnabledFeatures }: CreateContext,
+   { tx, actor, linkableTypes, enabledFeatures }: CreateContext,
    request: Extract<CreateRelationshipRequest, { role: 'member' }>,
-): Promise<CreateResult> {
+): Promise<RelationshipDetailRows> {
    return createOrReplay<RelationshipDetailRows>({
       find: () => getRelationshipDetail(tx, request.id),
       matches: (existing) => matchesMemberCreate(existing, request),
-      create: async () =>
+      create: () =>
          addListMember(tx, {
             id: request.id,
             parentId: request.parentId,
@@ -332,7 +274,7 @@ function createMemberOrReplay(
             after: request.after,
             actor,
             linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
+            enabledFeatures,
          }),
    });
 }

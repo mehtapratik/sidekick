@@ -64,7 +64,7 @@ interface CreateRelationshipListPayload {
  * and records one `relationship.created` per row, the list first.
  * Throws SynergyError `self_relationship`, `not_found`, `locked`,
  * `deprecated_vocabulary`, `cycle` or `id_in_use` (any id of the request is
- * taken): the handler decides beforehand whether a repeated create is a replay.
+ * taken): the endpoint decides beforehand whether a repeated create is a replay.
  */
 export const createRelationshipList = withUserLock(
    async function createRelationshipList(

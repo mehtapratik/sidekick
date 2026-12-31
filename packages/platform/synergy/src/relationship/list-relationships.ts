@@ -1,22 +1,15 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   parseQueryParams,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import {
    decideEntityAvailability,
    requireLiveEntity,
    type EntityIndexRow,
-   type EntityRouteParams,
 } from '../commons/entities';
-import { createSynergyErrorResponse } from '../commons/errors';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import type { LinkableTypes } from '../commons/linkable-type';
 import {
    createPage,
@@ -74,82 +67,53 @@ const relationshipCursorSchema = z.object({
  * caller lacks answers 403 `locked` (D324); a cursor this API didn't make
  * answers 400.
  */
-export function createListRelationshipsHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<EntityRouteParams> {
-   return async function handleListEntityRelationships({
-      tx,
-      req,
-      params,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const listRelationshipsEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   query: listQuerySchema,
+   async handle({
+      context,
+      params: { id },
+      query: { direction, type, cursor },
+   }): Promise<RelationshipsPage> {
+      const { tx, linkableTypes, enabledFeatures } = context;
+      const after = decodeCursor(cursor, relationshipCursorSchema);
 
-      const query = parseQueryParams(req, listQuerySchema);
-      if (!query.ok) {
-         return query.response;
-      }
-      const { direction, type, cursor } = query.data;
+      const entity = await requireLiveEntity(
+         tx,
+         id,
+         linkableTypes,
+         enabledFeatures,
+      );
 
-      const after =
-         cursor === undefined
-            ? undefined
-            : decodeCursor(cursor, relationshipCursorSchema);
-      if (cursor !== undefined && after === undefined) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.INVALID_CURSOR,
-            HTTP_STATUS.BAD_REQUEST,
-         );
-      }
+      const rows = await getEntityRelationships(tx, {
+         entityId: id,
+         direction,
+         type,
+         after,
+         limit: toFetchLimit(PAGE_SIZE),
+      });
+      const page = createPage(rows, PAGE_SIZE, ({ relationship }) =>
+         encodeCursor({
+            createdAt: relationship.createdAt.toISOString(),
+            id: relationship.id,
+         }),
+      );
 
-      try {
-         const enabledFeatures = await readEnabledFeatures();
-         const entity = await requireLiveEntity(
-            tx,
-            id,
-            linkableTypes,
-            enabledFeatures,
-         );
-
-         const rows = await getEntityRelationships(tx, {
-            entityId: id,
-            direction,
-            type,
-            after,
-            limit: toFetchLimit(PAGE_SIZE),
-         });
-         const page = createPage(rows, PAGE_SIZE, ({ relationship }) =>
-            encodeCursor({
-               createdAt: relationship.createdAt.toISOString(),
-               id: relationship.id,
-            }),
-         );
-
-         const body: RelationshipsPage = {
-            relationships: page.items.map((row) => {
-               // The marks describe the target: the listed entity for backlinks
-               const target = direction === 'out' ? row.relatedEntity : entity;
-               return toEntityRelationship(
-                  row,
-                  target,
-                  linkableTypes,
-                  enabledFeatures,
-               );
-            }),
-            nextCursor: page.nextCursor,
-         };
-         return Response.json(body);
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return {
+         relationships: page.items.map((row) => {
+            // The marks describe the target: the listed entity for backlinks
+            const target = direction === 'out' ? row.relatedEntity : entity;
+            return toEntityRelationship(
+               row,
+               target,
+               linkableTypes,
+               enabledFeatures,
+            );
+         }),
+         nextCursor: page.nextCursor,
+      };
+   },
+});
 
 /** Where a page starts: just after the relationship the previous page ended on */
 interface RelationshipCursor {
@@ -183,7 +147,7 @@ interface EntityRelationshipRow {
 /**
  * One page of an entity's live relationships, newest first, each with the
  * index row of the related entity and the kind of its type. A deleted related entity
- * still comes back: its row is a tombstone, and the handler shows the relationship
+ * still comes back: its row is a tombstone, and the endpoint shows the relationship
  * as `deleted`. RLS limits both tables to the user's own rows.
  */
 async function getEntityRelationships(

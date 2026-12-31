@@ -1,23 +1,20 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { LINKABLE_TYPES } from '@sidekick/features-registry/server';
+import { withSynergyContext } from '@sidekick/features-registry/server';
 import {
-   createReadRelationshipHandler,
-   createUpdateRelationshipHandler,
-   deleteRelationshipHandler,
+   deleteRelationshipEndpoint,
+   readRelationshipEndpoint,
+   updateRelationshipEndpoint,
 } from '@sidekick/synergy/server';
 
-/** Reads one relationship; a list comes with its members in order (see createReadRelationshipHandler) */
-export const GET = withApiGuard(createReadRelationshipHandler(LINKABLE_TYPES));
+/** Reads one relationship; a list comes with its members in order (see readRelationshipEndpoint) */
+export const GET = withApiGuard(withSynergyContext(readRelationshipEndpoint));
 
-/** Changes a relationship's label, type or `attached` flag (see createUpdateRelationshipHandler) */
+/** Changes a relationship's label, type or `attached` flag (see updateRelationshipEndpoint) */
 export const PATCH = withApiGuard(
-   createUpdateRelationshipHandler(LINKABLE_TYPES),
-   {
-      lockUser: true,
-   },
+   withSynergyContext(updateRelationshipEndpoint),
 );
 
-/** Deletes a relationship; a repeat answers 200 again (see deleteRelationshipHandler) */
-export const DELETE = withApiGuard(deleteRelationshipHandler, {
-   lockUser: true,
-});
+/** Deletes a relationship; a repeat answers 200 again (see deleteRelationshipEndpoint) */
+export const DELETE = withApiGuard(
+   withSynergyContext(deleteRelationshipEndpoint),
+);

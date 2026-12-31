@@ -7,21 +7,17 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
-import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { changeEntityStatusEndpoint } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
-import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { readEntityEndpoint } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { relationshipsPageSchema } from '../../src/relationship/commons/contracts/relationship';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
-import { createMoveRelationshipSnapshotHandler } from '../../src/relationship/move-relationship-snapshot';
-import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import { signInAs } from '../helpers';
+import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
+import { listRelationshipsEndpoint } from '../../src/relationship/list-relationships';
+import { moveRelationshipSnapshotEndpoint } from '../../src/relationship/move-relationship-snapshot';
+import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
+import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
 
 // The lesson's rules from a reader's view: a note cites a task, the task
 // moves on, and the note's author sees the dots and clears them. Every call
@@ -34,40 +30,21 @@ vi.mock('@sidekick/core/supabase/server', () => ({
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
-
 // What the features registry builds for the app; Synergy's tests can't
 // import the registry (the registry sits above Synergy).
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, type: 'task', entitlement: TASKS },
-   ],
-]);
 
 const owner = randomUUID();
 
 // The same guard options as apps/app's route files
-const CREATE = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
-const UPDATE = withApiGuard(createUpdateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
-const READ = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
-const LIST = withApiGuard(createListRelationshipsHandler(LINKABLE_TYPES));
+const CREATE = withApiGuard(withSynergyContext(createRelationshipEndpoint));
+const UPDATE = withApiGuard(withSynergyContext(updateRelationshipEndpoint));
+const READ = withApiGuard(withSynergyContext(readEntityEndpoint));
+const LIST = withApiGuard(withSynergyContext(listRelationshipsEndpoint));
 const CHANGE_STATUS = withApiGuard(
-   createChangeEntityStatusHandler(LINKABLE_TYPES),
-   { lockUser: true },
+   withSynergyContext(changeEntityStatusEndpoint),
 );
 const MOVE_SNAPSHOT = withApiGuard(
-   createMoveRelationshipSnapshotHandler(LINKABLE_TYPES),
-   { lockUser: true },
+   withSynergyContext(moveRelationshipSnapshotEndpoint),
 );
 
 async function registerNewEntity(provider: typeof NOTES | typeof TASKS) {

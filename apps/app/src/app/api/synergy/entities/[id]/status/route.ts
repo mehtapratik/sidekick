@@ -1,10 +1,8 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { LINKABLE_TYPES } from '@sidekick/features-registry/server';
-import { createChangeEntityStatusHandler } from '@sidekick/synergy/server';
+import { withSynergyContext } from '@sidekick/features-registry/server';
+import { changeEntityStatusEndpoint } from '@sidekick/synergy/server';
 
-/** Deprecates an entity or makes it active again
- * (see createChangeEntityStatusHandler) */
+/** Deprecates an entity or makes it active again (see changeEntityStatusEndpoint) */
 export const PATCH = withApiGuard(
-   createChangeEntityStatusHandler(LINKABLE_TYPES),
-   { lockUser: true },
+   withSynergyContext(changeEntityStatusEndpoint),
 );

@@ -1,33 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { parseQueryParams, parseRequestBody } from './validation';
+import type { ApiError } from './api-error';
+import {
+   idParamsSchema,
+   parseQueryParams,
+   parseRequestBody,
+   parseRouteParams,
+} from './validation';
 
 const schema = z.object({ title: z.string().min(1) });
 
-function jsonRequest(body: string): Request {
-   return new Request('http://localhost/api/test', { method: 'POST', body });
+/** The ApiError that `parse` throws */
+function catchApiError(parse: () => unknown): ApiError {
+   try {
+      parse();
+   } catch (error) {
+      return error as ApiError;
+   }
+   throw new Error('expected a throw');
 }
 
 describe('parseRequestBody', () => {
-   it('returns the parsed data for a valid body', async () => {
-      const parsed = await parseRequestBody(
-         jsonRequest('{"title":"Hello"}'),
-         schema,
-      );
-
-      expect(parsed).toEqual({ ok: true, data: { title: 'Hello' } });
+   it('returns the parsed data for a valid body', () => {
+      expect(parseRequestBody('{"title":"Hello"}', schema)).toEqual({
+         title: 'Hello',
+      });
    });
 
-   it('answers 400 with one keyed issue per problem', async () => {
-      const parsed = await parseRequestBody(
-         jsonRequest('{"title":""}'),
-         schema,
+   it('throws 400 with one keyed issue per problem', () => {
+      const error = catchApiError(() =>
+         parseRequestBody('{"title":""}', schema),
       );
-      if (parsed.ok) throw new Error('expected a validation failure');
 
-      expect(parsed.response.status).toBe(400);
-      const body = await parsed.response.json();
+      expect(error.status).toBe(400);
+      const body = error.toBody() as unknown as {
+         issues: { message: { values: object } }[];
+      };
       expect(body).toEqual({
          code: 'validation_failed',
          issues: [
@@ -41,14 +50,18 @@ describe('parseRequestBody', () => {
          ],
       });
       // Never echoes what the user sent
-      expect(body.issues[0].message.values).not.toHaveProperty('input');
+      expect(body.issues[0]?.message.values).not.toHaveProperty('input');
    });
 
-   it('answers 400, instead of throwing, when the body is not JSON', async () => {
-      const parsed = await parseRequestBody(jsonRequest('not json'), schema);
-      if (parsed.ok) throw new Error('expected a validation failure');
+   it.each([
+      ['is not JSON', 'not json'],
+      ['is empty', ''],
+      ['is missing', undefined],
+   ])('throws 400 validation_failed when the body %s', (_, rawBody) => {
+      const error = catchApiError(() => parseRequestBody(rawBody, schema));
 
-      expect(parsed.response.status).toBe(400);
+      expect(error.status).toBe(400);
+      expect(error.code).toBe('validation_failed');
    });
 });
 
@@ -58,35 +71,49 @@ describe('parseQueryParams', () => {
       type: z.string().min(1).optional(),
    });
 
-   function getRequest(query: string): Request {
-      return new Request(`http://localhost/api/test${query}`);
+   function urlOf(query: string): URL {
+      return new URL(`http://localhost/api/test${query}`);
    }
 
    it('returns the parsed data, with defaults for what is left out', () => {
-      expect(parseQueryParams(getRequest(''), querySchema)).toEqual({
-         ok: true,
-         data: { direction: 'out' },
+      expect(parseQueryParams(urlOf(''), querySchema)).toEqual({
+         direction: 'out',
       });
 
       expect(
-         parseQueryParams(
-            getRequest('?direction=in&type=violates'),
-            querySchema,
-         ),
-      ).toEqual({ ok: true, data: { direction: 'in', type: 'violates' } });
+         parseQueryParams(urlOf('?direction=in&type=violates'), querySchema),
+      ).toEqual({ direction: 'in', type: 'violates' });
    });
 
-   it('answers 400 with a keyed issue for a value the schema refuses', async () => {
-      const parsed = parseQueryParams(
-         getRequest('?direction=sideways'),
-         querySchema,
+   it('throws 400 with a keyed issue for a value the schema refuses', () => {
+      const error = catchApiError(() =>
+         parseQueryParams(urlOf('?direction=sideways'), querySchema),
       );
-      if (parsed.ok) throw new Error('expected a validation failure');
 
-      expect(parsed.response.status).toBe(400);
-      expect(await parsed.response.json()).toMatchObject({
+      expect(error.status).toBe(400);
+      expect(error.toBody()).toMatchObject({
          code: 'validation_failed',
          issues: [{ path: ['direction'] }],
       });
+   });
+});
+
+describe('parseRouteParams', () => {
+   const id = '0b5c1c0e-6f0e-4c0e-8a3e-4b3c2d1e0f9a';
+
+   it('returns the typed segments', () => {
+      expect(parseRouteParams({ id }, idParamsSchema)).toEqual({ id });
+   });
+
+   it.each([
+      ['an id that is not a UUID', { id: 'not-a-uuid' }],
+      ['a missing id', {}],
+   ])('throws 404 not_found for %s (D282)', (_, params) => {
+      const error = catchApiError(() =>
+         parseRouteParams(params, idParamsSchema),
+      );
+
+      expect(error.status).toBe(404);
+      expect(error.toBody()).toEqual({ code: 'not_found' });
    });
 });

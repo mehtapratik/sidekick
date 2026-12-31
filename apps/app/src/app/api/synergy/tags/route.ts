@@ -1,5 +1,6 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { listTagsHandler } from '@sidekick/synergy/server';
+import { withSynergyContext } from '@sidekick/features-registry/server';
+import { listTagsEndpoint } from '@sidekick/synergy/server';
 
-/** Lists the tags in use, a page at a time (see listTagsHandler) */
-export const GET = withApiGuard(listTagsHandler);
+/** Lists the tags in use, a page at a time (see listTagsEndpoint) */
+export const GET = withApiGuard(withSynergyContext(listTagsEndpoint));

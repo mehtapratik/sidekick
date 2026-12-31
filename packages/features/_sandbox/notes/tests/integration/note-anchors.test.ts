@@ -11,25 +11,19 @@ import {
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
 } from '@sidekick/synergy/contracts';
 import {
-   buildLinkableTypeKey,
-   createCreateRelationshipHandler,
-   createListRelationshipsHandler,
-   createMoveRelationshipSnapshotHandler,
-   createReadEntityHandler,
-   deleteRelationshipHandler,
-   type LinkableTypes,
+   createRelationshipEndpoint,
+   deleteRelationshipEndpoint,
+   listRelationshipsEndpoint,
+   moveRelationshipSnapshotEndpoint,
+   readEntityEndpoint,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
-import {
-   createCreateNoteHandler,
-   createSaveNoteHandler,
-   LINKABLE_TYPES,
-} from '../../src/server';
-import { signInAs } from '../helpers';
+import { createNoteEndpoint, saveNoteEndpoint } from '../../src/server';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // A link can point at words of a note: the note's own save carries the anchor
 // and declares the link (lesson 10). In these tests A is the source and B the
@@ -45,39 +39,26 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-// What the features registry builds for the app, from this package's own
-// types: the notes package may not import the registry
-const LINKABLE: LinkableTypes = new Map(
-   LINKABLE_TYPES.map((linkable) => [
-      buildLinkableTypeKey(linkable.provider, linkable.type),
-      linkable,
-   ]),
-);
-
 // The same guard options as apps/app's route files
-const POST_NOTE = withApiGuard(createCreateNoteHandler(LINKABLE), {
+const POST_NOTE = withApiGuard(withSynergyContext(createNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT_NOTE = withApiGuard(createSaveNoteHandler(LINKABLE), {
+const PUT_NOTE = withApiGuard(withSynergyContext(saveNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 const POST_RELATIONSHIP = withApiGuard(
-   createCreateRelationshipHandler(LINKABLE),
-   { lockUser: true },
+   withSynergyContext(createRelationshipEndpoint),
 );
 const LIST_RELATIONSHIPS = withApiGuard(
-   createListRelationshipsHandler(LINKABLE),
+   withSynergyContext(listRelationshipsEndpoint),
 );
-const READ_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE));
+const READ_ENTITY = withApiGuard(withSynergyContext(readEntityEndpoint));
 const MOVE_SNAPSHOT = withApiGuard(
-   createMoveRelationshipSnapshotHandler(LINKABLE),
-   { lockUser: true },
+   withSynergyContext(moveRelationshipSnapshotEndpoint),
 );
-const DELETE_RELATIONSHIP = withApiGuard(deleteRelationshipHandler, {
-   lockUser: true,
-});
+const DELETE_RELATIONSHIP = withApiGuard(
+   withSynergyContext(deleteRelationshipEndpoint),
+);
 
 /** Text under the anchor of one or more links */
 const anchored = (text: string, ...relationshipIds: string[]) => ({

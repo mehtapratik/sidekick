@@ -3,9 +3,9 @@ publish: true
 id: build.phase-2.lesson-4
 title: "Gatekeeper Lesson 4 Walkthrough: withApiGuard"
 created: 2026-10-23
-updated: 2026-10-24
+updated: 2026-12-31
 kind: guidance
-version: 1.1.1
+version: 1.1.2
 tags:
    - build
    - walkthrough
@@ -19,6 +19,8 @@ status: completed
 applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-4-with-api-guard/00-brief]]"
 ---
+
+> **Post note (2026-12-31):** `withApiGuard` no longer takes a handler. It takes an endpoint made by `defineEndpoint` ([[D333]]), the lock follows the HTTP method, and an endpoint throws an `ApiError` for an expected failure ([[D334]]). The order of checks and the guard's own errors below are unchanged. [[03-system-design/non-functional/security/with-api-guard|With API Guard]] shows the code as it is now. The code below shows it as it was when this lesson was written.
 
 # Phase 2 Lesson 4 Walkthrough — `withApiGuard`
 

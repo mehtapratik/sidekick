@@ -1,4 +1,10 @@
-import type { z } from 'zod';
+import { z } from 'zod';
+
+import { SYNERGY_ERROR_CODE } from './contracts/errors';
+import { SynergyError } from './errors';
+
+/** The query of a list with no filters: where the page starts, or nothing for the first page */
+export const pageQuerySchema = z.object({ cursor: z.string().optional() });
 
 /** One page of a list. `nextCursor` is null on the last page. */
 interface Page<Row> {
@@ -16,21 +22,24 @@ export function encodeCursor(position: object): string {
 }
 
 /**
- * The position a cursor holds, or `undefined` if the cursor is not one this
- * API made, or one of another list: the schema is the list's own.
+ * The position a cursor holds, or `undefined` for no cursor: the first page.
+ * Throws SynergyError `invalid_cursor` (400) for a cursor this API didn't
+ * make, or one of another list: the schema is the list's own.
  */
 export function decodeCursor<Position>(
-   cursor: string,
+   cursor: string | undefined,
    schema: z.ZodType<Position>,
 ): Position | undefined {
-   try {
-      const json: unknown = JSON.parse(
-         Buffer.from(cursor, 'base64url').toString('utf8'),
-      );
-
-      return schema.safeParse(json).data;
-   } catch {
+   if (cursor === undefined) {
       return undefined;
+   }
+
+   try {
+      return schema.parse(
+         JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')),
+      );
+   } catch {
+      throw new SynergyError(SYNERGY_ERROR_CODE.INVALID_CURSOR);
    }
 }
 

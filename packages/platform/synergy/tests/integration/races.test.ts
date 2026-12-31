@@ -8,15 +8,12 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import type { Actor } from '../../src/commons/actor';
 import { getEntity } from '../../src/commons/entities';
 import { SynergyError } from '../../src/commons/errors';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { deleteEntity } from '../../src/entity/delete-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
 import { saveEntityRefs } from '../../src/relationship/save-entity-refs/save-entity-refs';
+import { LINKABLE_TYPES, NOTES, TASKS } from '../helpers';
 import { holdTransaction, runRace, type RaceOutcome } from '../race';
 
 // Races need two transactions open at the same time, so these tests call
@@ -27,20 +24,7 @@ import { holdTransaction, runRace, type RaceOutcome } from '../race';
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
 const ENABLED_FEATURES = [NOTES, TASKS];
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, type: 'task', entitlement: TASKS },
-   ],
-]);
 
 const owner = randomUUID();
 const actor: Actor = { kind: 'human', id: owner };

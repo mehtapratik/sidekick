@@ -1,11 +1,8 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { LINKABLE_TYPES } from '@sidekick/features-registry/server';
-import { createMoveRelationshipSnapshotHandler } from '@sidekick/synergy/server';
+import { withSynergyContext } from '@sidekick/features-registry/server';
+import { moveRelationshipSnapshotEndpoint } from '@sidekick/synergy/server';
 
-/** Moves a reference's snapshot to the counters the author saw (see createMoveRelationshipSnapshotHandler) */
+/** Moves a reference's snapshot to the counters the author saw (see moveRelationshipSnapshotEndpoint) */
 export const PATCH = withApiGuard(
-   createMoveRelationshipSnapshotHandler(LINKABLE_TYPES),
-   {
-      lockUser: true,
-   },
+   withSynergyContext(moveRelationshipSnapshotEndpoint),
 );

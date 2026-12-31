@@ -1,8 +1,6 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { LINKABLE_TYPES } from '@sidekick/features-registry/server';
-import { createApplyTagHandler } from '@sidekick/synergy/server';
+import { withSynergyContext } from '@sidekick/features-registry/server';
+import { applyTagEndpoint } from '@sidekick/synergy/server';
 
-/** Puts a tag on an entity, by its name (see createApplyTagHandler) */
-export const POST = withApiGuard(createApplyTagHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+/** Puts a tag on an entity, by its name (see applyTagEndpoint) */
+export const POST = withApiGuard(withSynergyContext(applyTagEndpoint));

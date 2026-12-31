@@ -5,22 +5,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withApiGuard } from '@sidekick/core/api';
 import { TIPTAP_MARK_TYPE_FOR_RELATIONSHIP } from '@sidekick/synergy/contracts';
 import {
-   buildLinkableTypeKey,
-   createCreateRelationshipHandler,
-   createUpdateRelationshipHandler,
-   type LinkableTypes,
+   createRelationshipEndpoint,
+   updateRelationshipEndpoint,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
-import {
-   createCreateNoteHandler,
-   createSaveNoteHandler,
-   LINKABLE_TYPES,
-} from '../../src/server';
-import { signInAs } from '../helpers';
+import { createNoteEndpoint, saveNoteEndpoint } from '../../src/server';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // A note's save reports its marks, and Synergy keeps `mentioned` equal to the
 // source's marks (lesson 9). Every call goes through the real guard,
@@ -35,31 +29,18 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-// What the features registry builds for the app, from this package's own
-// types: the notes package may not import the registry
-const LINKABLE: LinkableTypes = new Map(
-   LINKABLE_TYPES.map((linkable) => [
-      buildLinkableTypeKey(linkable.provider, linkable.type),
-      linkable,
-   ]),
-);
-
 // The same guard options as apps/app's route files
-const POST_NOTE = withApiGuard(createCreateNoteHandler(LINKABLE), {
+const POST_NOTE = withApiGuard(withSynergyContext(createNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT_NOTE = withApiGuard(createSaveNoteHandler(LINKABLE), {
+const PUT_NOTE = withApiGuard(withSynergyContext(saveNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 const POST_RELATIONSHIP = withApiGuard(
-   createCreateRelationshipHandler(LINKABLE),
-   { lockUser: true },
+   withSynergyContext(createRelationshipEndpoint),
 );
 const PATCH_RELATIONSHIP = withApiGuard(
-   createUpdateRelationshipHandler(LINKABLE),
-   { lockUser: true },
+   withSynergyContext(updateRelationshipEndpoint),
 );
 
 /** A note body with one marked word for each relationship id */

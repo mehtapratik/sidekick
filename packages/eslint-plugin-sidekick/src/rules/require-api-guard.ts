@@ -10,13 +10,13 @@ import type * as ESTree from 'estree';
  * reachable, so this rule fails closed: anything it cannot verify is reported.
  *
  * Allowed:
- *   export const GET = withApiGuard(handler, options);
+ *   export const GET = withApiGuard(endpoint, options);
  *   (withApiGuard must be an imported binding, not a local look-alike)
  *
  * Reported:
  *   export async function GET() {}           function declaration
- *   export const GET = handler;               not wrapped
- *   export let GET = withApiGuard(handler);   reassignable
+ *   export const GET = endpoint;              not wrapped
+ *   export let GET = withApiGuard(endpoint);  reassignable
  *   export { handler as GET };                cannot be verified
  *   export * from './handlers';               cannot be verified
  *
@@ -60,7 +60,7 @@ export const requireApiGuard: Rule.RuleModule = {
          description: `Require route handlers to be exported as \`export const METHOD = ${GUARD_NAME}(...)\`.`,
       },
       messages: {
-         notGuarded: `Route handler {{method}} must be exported as \`export const {{method}} = ${GUARD_NAME}(handler, options)\`, with ${GUARD_NAME} imported. Unguarded API routes are publicly reachable.`,
+         notGuarded: `Route handler {{method}} must be exported as \`export const {{method}} = ${GUARD_NAME}(endpoint, options)\`, with ${GUARD_NAME} imported. Unguarded API routes are publicly reachable.`,
          unverifiable:
             'Route files may only export handlers as `export const METHOD = withApiGuard(...)`. This export form cannot be verified as guarded.',
       },

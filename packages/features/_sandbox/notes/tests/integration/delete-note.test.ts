@@ -9,25 +9,22 @@ import {
    relationshipsPageSchema,
 } from '@sidekick/synergy/contracts';
 import {
-   buildLinkableTypeKey,
-   createCreateRelationshipHandler,
-   createListRelationshipsHandler,
-   createReadEntityHandler,
-   deleteRelationshipHandler,
+   createRelationshipEndpoint,
+   deleteRelationshipEndpoint,
+   listRelationshipsEndpoint,
+   readEntityEndpoint,
    registerEntity,
-   type LinkableTypes,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { FEATURE_KEY } from '../../src';
 import {
-   createCreateNoteHandler,
-   createSaveNoteHandler,
-   deleteNoteHandler,
-   LINKABLE_TYPES,
+   createNoteEndpoint,
+   deleteNoteEndpoint,
+   saveNoteEndpoint,
 } from '../../src/server';
-import { signInAs } from '../helpers';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // A delete is refused while a live reference points at the note, and takes the
 // note's own links with it (lesson 11). Every call goes through the real guard,
@@ -42,39 +39,26 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-// What the features registry builds for the app, from this package's own
-// types: the notes package may not import the registry
-const LINKABLE: LinkableTypes = new Map(
-   LINKABLE_TYPES.map((linkable) => [
-      buildLinkableTypeKey(linkable.provider, linkable.type),
-      linkable,
-   ]),
-);
-
 // The same guard options as apps/app's route files
-const POST_NOTE = withApiGuard(createCreateNoteHandler(LINKABLE), {
+const POST_NOTE = withApiGuard(withSynergyContext(createNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT_NOTE = withApiGuard(createSaveNoteHandler(LINKABLE), {
+const PUT_NOTE = withApiGuard(withSynergyContext(saveNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const DELETE_NOTE = withApiGuard(deleteNoteHandler, {
+const DELETE_NOTE = withApiGuard(withSynergyContext(deleteNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const READ_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE));
+const READ_ENTITY = withApiGuard(withSynergyContext(readEntityEndpoint));
 const LIST_RELATIONSHIPS = withApiGuard(
-   createListRelationshipsHandler(LINKABLE),
+   withSynergyContext(listRelationshipsEndpoint),
 );
 const POST_RELATIONSHIP = withApiGuard(
-   createCreateRelationshipHandler(LINKABLE),
-   { lockUser: true },
+   withSynergyContext(createRelationshipEndpoint),
 );
-const DELETE_RELATIONSHIP = withApiGuard(deleteRelationshipHandler, {
-   lockUser: true,
-});
+const DELETE_RELATIONSHIP = withApiGuard(
+   withSynergyContext(deleteRelationshipEndpoint),
+);
 
 const EMPTY_BODY = { type: 'doc', content: [{ type: 'paragraph' }] };
 

@@ -1,27 +1,15 @@
 import { isNull } from 'drizzle-orm';
-import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   parseRequestBody,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import {
-   currentUserId,
-   identifyActor,
-   toActorColumns,
-   type Actor,
-} from '../commons/actor';
-import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import { requireLiveEntity, type EntityRouteParams } from '../commons/entities';
-import { createSynergyErrorResponse } from '../commons/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
+import { currentUserId, toActorColumns, type Actor } from '../commons/actor';
+import { requireLiveEntity } from '../commons/entities';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { recordEvent } from '../commons/outbox';
 import { toTag, type TagRow } from '../commons/tags';
-import { tagNameRequestSchema } from './commons/contracts/tag';
+import { tagNameRequestSchema, type Tag } from './commons/contracts/tag';
 import { findLiveTagByName, markEntityUpdated } from './commons/tags';
 import { tagApplications } from './db-schema/tag-applications';
 import { tags } from './db-schema/tags';
@@ -33,49 +21,19 @@ import { tags } from './db-schema/tags';
  * Another user's id, a deleted entity and an id that never existed all answer
  * 404; an entity of a module the caller lacks answers 403 `locked` (D324).
  */
-export function createApplyTagHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<EntityRouteParams> {
-   return async function handleApplyTag({
-      tx,
-      req,
-      params,
-      caller,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const applyTagEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: tagNameRequestSchema,
+   status: HTTP_STATUS.CREATED,
+   async handle({ context, params: { id }, body: { name } }): Promise<Tag> {
+      const { tx, linkableTypes, enabledFeatures, actor } = context;
+      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
 
-      const parsed = await parseRequestBody(req, tagNameRequestSchema);
-      if (!parsed.ok) {
-         return parsed.response;
-      }
+      const tag = await applyTag(tx, { entityId: id, name, actor });
 
-      try {
-         await requireLiveEntity(
-            tx,
-            id,
-            linkableTypes,
-            await readEnabledFeatures(),
-         );
-
-         const tag = await applyTag(tx, {
-            entityId: id,
-            name: parsed.data.name,
-            actor: identifyActor(caller),
-         });
-
-         return Response.json(toTag(tag), { status: HTTP_STATUS.CREATED });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return toTag(tag);
+   },
+});
 
 /** What applyTag needs to put a tag on an entity */
 interface ApplyTagPayload {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { HTTP_STATUS, type HttpStatus } from '@sidekick/core/http';
+import { HTTP_STATUS, type HttpErrorStatus } from '@sidekick/core/http';
 
 /**
  * Every error Synergy can answer with, by name. Keys only (D201): the client
@@ -44,7 +44,7 @@ export type SynergyErrorCode =
  * Record, so a new code without a status fails the typecheck.
  */
 export const SYNERGY_ERROR_STATUS: Readonly<
-   Record<SynergyErrorCode, HttpStatus>
+   Record<SynergyErrorCode, HttpErrorStatus>
 > = {
    [SYNERGY_ERROR_CODE.NOT_FOUND]: HTTP_STATUS.NOT_FOUND,
    [SYNERGY_ERROR_CODE.ID_IN_USE]: HTTP_STATUS.CONFLICT,

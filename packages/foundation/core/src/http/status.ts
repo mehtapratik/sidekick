@@ -16,4 +16,27 @@ export const HTTP_STATUS = Object.freeze({
 });
 
 /** One of the statuses in HTTP_STATUS */
-export type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];
+type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];
+
+/** A status an endpoint may answer a success with */
+export type HttpSuccessStatus =
+   typeof HTTP_STATUS.OK | typeof HTTP_STATUS.CREATED;
+
+/** A status an error may answer with: 400 and above */
+export type HttpErrorStatus = Exclude<
+   HttpStatus,
+   HttpSuccessStatus | typeof HTTP_STATUS.NOT_MODIFIED
+>;
+
+/**
+ * The error codes core itself answers with, for any endpoint. Keys only
+ * (D201): the client looks up the words.
+ */
+export const API_ERROR_CODE = Object.freeze({
+   /** The query or the body does not match its schema: 400 */
+   VALIDATION_FAILED: 'validation_failed',
+   /** The route's segments do not name a row, or no row has the id: 404 (D282) */
+   NOT_FOUND: 'not_found',
+   /** A create's id belongs to something else (D272): 409 */
+   ID_IN_USE: 'id_in_use',
+});

@@ -10,23 +10,17 @@ import {
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
 } from '@sidekick/synergy/contracts';
 import {
-   buildLinkableTypeKey,
-   createListRelationshipsHandler,
-   createReadEntityHandler,
-   createUpdateRelationshipHandler,
-   type LinkableTypes,
+   listRelationshipsEndpoint,
+   readEntityEndpoint,
+   updateRelationshipEndpoint,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
-import {
-   createCreateNoteHandler,
-   createSaveNoteHandler,
-   LINKABLE_TYPES,
-} from '../../src/server';
-import { signInAs } from '../helpers';
+import { createNoteEndpoint, saveNoteEndpoint } from '../../src/server';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // A link without a type is an association (D325): "@Fix sink" names the task,
 // it does not depend on it. Every call goes through the real guard, handlers
@@ -40,31 +34,19 @@ const testAdminDb = createTestAdminDb();
 
 const owner = randomUUID();
 
-// What the features registry builds for the app, from this package's own
-// types: the notes package may not import the registry
-const LINKABLE: LinkableTypes = new Map(
-   LINKABLE_TYPES.map((linkable) => [
-      buildLinkableTypeKey(linkable.provider, linkable.type),
-      linkable,
-   ]),
-);
-
 // The same guard options as apps/app's route files
-const POST_NOTE = withApiGuard(createCreateNoteHandler(LINKABLE), {
+const POST_NOTE = withApiGuard(withSynergyContext(createNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT_NOTE = withApiGuard(createSaveNoteHandler(LINKABLE), {
+const PUT_NOTE = withApiGuard(withSynergyContext(saveNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 const LIST_RELATIONSHIPS = withApiGuard(
-   createListRelationshipsHandler(LINKABLE),
+   withSynergyContext(listRelationshipsEndpoint),
 );
-const READ_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE));
+const READ_ENTITY = withApiGuard(withSynergyContext(readEntityEndpoint));
 const PATCH_RELATIONSHIP = withApiGuard(
-   createUpdateRelationshipHandler(LINKABLE),
-   { lockUser: true },
+   withSynergyContext(updateRelationshipEndpoint),
 );
 
 /** Text under the anchor of one or more links */

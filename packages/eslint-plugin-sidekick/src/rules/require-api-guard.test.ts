@@ -17,9 +17,9 @@ ruleTester.run('require-api-guard', requireApiGuard, {
    valid: [
       `${GUARD_IMPORT} export const GET = withApiGuard(async () => Response.json({}));`,
       `${GUARD_IMPORT}
-     const handler = async () => Response.json({});
-     export const GET = withApiGuard(handler, { feature: 'notes' });
-     export const POST = withApiGuard(handler);`,
+     const endpoint = defineEndpoint({ handle: async () => ({}) });
+     export const GET = withApiGuard(endpoint, { feature: 'notes' });
+     export const POST = withApiGuard(endpoint);`,
       // Route segment config is not a handler
       `${GUARD_IMPORT}
      export const dynamic = 'force-dynamic';

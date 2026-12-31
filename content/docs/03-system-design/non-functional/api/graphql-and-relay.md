@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.api.graphql-and-relay
 title: GraphQL and Relay
 created: 2026-09-19
-updated: 2026-11-01
+updated: 2026-12-31
 kind: spec
-version: 1.1.0
+version: 1.1.1
 tags:
    - system-design
    - api
@@ -23,7 +23,7 @@ REST API for MVP. GraphQL evaluation is deferred. All API routes use standard Ne
 
 \> **Relay + App Router friction.** Relay's compiler and Next.js App Router Server Components have a non-trivial integration story as of Phase 1. The ecosystem has not settled on a clear pattern. Using Relay now would mean fighting against both tools simultaneously.
 
-\> **`withApiGuard` maps cleanly to REST.** The current API guard takes a handler function and options — a direct match for REST's one-handler-per-route model. Adapting it to a GraphQL resolver architecture would require a different mental model and a non-trivial adapter layer.
+\> **`withApiGuard` maps cleanly to REST.** The current API guard takes one endpoint definition and options ([[D333]]) — a direct match for REST's one-endpoint-per-route model. Adapting it to a GraphQL resolver architecture would require a different mental model and a non-trivial adapter layer.
 
 \> **REST is sufficient.** MVP has one client, clear endpoints, and modest data requirements. Over-fetching is not a problem at this scale.
 

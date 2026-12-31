@@ -9,11 +9,11 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { taskSchema } from '../../src/contracts';
 import {
-   createTaskHandler,
-   deleteTaskHandler,
-   saveTaskHandler,
+   createTaskEndpoint,
+   deleteTaskEndpoint,
+   saveTaskEndpoint,
 } from '../../src/server';
-import { signInAs } from '../helpers';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // Proves the tasks routes end to end: the real guard, handlers, Synergy and
 // database, with only the Supabase session faked (see signInAs). Runs inside
@@ -30,18 +30,15 @@ const otherEntitled = randomUUID();
 const notEntitled = randomUUID();
 
 // The same guard options as apps/app's route files
-const POST = withApiGuard(createTaskHandler, {
+const POST = withApiGuard(withSynergyContext(createTaskEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT = withApiGuard(saveTaskHandler, {
+const PUT = withApiGuard(withSynergyContext(saveTaskEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 
-const DELETE = withApiGuard(deleteTaskHandler, {
+const DELETE = withApiGuard(withSynergyContext(deleteTaskEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 
 function remove(id: string) {

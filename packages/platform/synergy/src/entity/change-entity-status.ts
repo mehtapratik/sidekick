@@ -1,33 +1,22 @@
-import { z } from 'zod';
-
-import {
-   createErrorResponse,
-   parseRequestBody,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { withUserLock } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, type Actor } from '../commons/actor';
+import type { Actor } from '../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import {
    getEntity,
    requireLiveEntity,
    writeEntityStatus,
    type EntityIndexRow,
-   type EntityRouteParams,
 } from '../commons/entities';
-import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
 import {
    setEntityStatusRequestSchema,
+   type EntityRead,
    type ExplicitEntityStatus,
 } from './commons/contracts/entity';
-import {
-   createEntityETag,
-   createEntityHeaders,
-   readEntityWithDetails,
-} from './commons/entity-response';
+import { readEntityWithDetails } from './commons/entity-response';
 
 /**
  * `PATCH /api/synergy/entities/:id/status` with `{ "status": "deprecated" }`
@@ -37,53 +26,23 @@ import {
  * answer 404 (D209); an entity of a module the caller lacks answers 403
  * `locked` (D324).
  */
-export function createChangeEntityStatusHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<EntityRouteParams> {
-   return async function changeEntityStatus({
-      tx,
-      req,
-      params,
-      caller,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const changeEntityStatusEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: setEntityStatusRequestSchema,
+   etag: true,
+   async handle({
+      context,
+      params: { id },
+      body: { status },
+   }): Promise<EntityRead> {
+      const { tx, linkableTypes, enabledFeatures, actor } = context;
+      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
 
-      const parsed = await parseRequestBody(req, setEntityStatusRequestSchema);
-      if (!parsed.ok) {
-         return parsed.response;
-      }
+      const row = await setEntityStatus(tx, { id, status, actor });
 
-      try {
-         const enabledFeatures = await readEnabledFeatures();
-         await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
-
-         const row = await setEntityStatus(tx, {
-            id,
-            status: parsed.data.status,
-            actor: identifyActor(caller),
-         });
-         const entity = await readEntityWithDetails(
-            tx,
-            row,
-            linkableTypes,
-            enabledFeatures,
-         );
-
-         return Response.json(entity, {
-            headers: createEntityHeaders(createEntityETag(entity)),
-         });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return readEntityWithDetails(tx, row, linkableTypes, enabledFeatures);
+   },
+});
 
 /** What setEntityStatus needs to change an entity's status */
 interface SetEntityStatusPayload {

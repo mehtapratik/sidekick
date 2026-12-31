@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.observability.error-handling
 title: Error Handling
 created: 2026-09-19
-updated: 2026-11-22
+updated: 2026-12-31
 kind: spec
-version: 1.2.0
+version: 1.3.0
 tags:
    - system-design
    - observability
@@ -35,14 +35,14 @@ Some failures should be swallowed:
 
 ## API Error Shape
 
-An error response's body is a stable code the client branches on and looks up words for, never words of its own ([[D201]]). Handlers build it with `createErrorResponse(code, status)` from `@sidekick/core/api` (Synergy lesson 4); a code may carry values the client needs, and invalid input answers 400 with one code and one issue per problem:
+An error response's body is a stable code the client branches on and looks up words for, never words of its own ([[D201]]). An endpoint throws it as an `ApiError` from `@sidekick/core/api`, from any depth, and the guard answers with it ([[D334]]); a code may carry values the client needs, and invalid input answers 400 with one code and one issue per problem:
 
 ```json
 { "code": "stale_content" }
 { "code": "validation_failed", "issues": [{ "path": ["title"], "message": { "key": "common.validation.too_small", "values": { "minimum": 1 } } }] }
 ```
 
-Each package keeps an inventory of its codes and their statuses (Synergy's `SYNERGY_ERROR_CODE` and `SYNERGY_ERROR_STATUS`), and statuses are named with `HTTP_STATUS` (`@sidekick/core/http`). An error response rolls back everything the handler wrote ([[D268]]).
+Each package keeps an inventory of its codes and their statuses (core's `API_ERROR_CODE`, Synergy's `SYNERGY_ERROR_CODE` and `SYNERGY_ERROR_STATUS`), and statuses are named with `HTTP_STATUS` (`@sidekick/core/http`). An error's status is an `HttpErrorStatus`: 400 or above. A thrown error rolls back everything the endpoint wrote ([[D268]]); anything thrown that is not an `ApiError` is a bug, logged and answered 500.
 
 `withApiGuard`'s own errors predate this and still carry an English `error` field next to an UPPER_CASE code, `{ "error": "Feature disabled", "code": "FEATURE_DISABLED" }`, listed in [[04-phases/02-gatekeeper/01-contracts#Error shape|the Phase 2 contracts]]. Bringing them in line is backlog item [[backlogged-unplanned#B15 — One style for every error response|B15]].
 

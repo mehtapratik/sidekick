@@ -19,7 +19,7 @@ describe('createOrReplay', () => {
          create,
       });
 
-      expect(result).toEqual({ ok: true, row: STORED });
+      expect(result).toEqual(STORED);
       expect(create).toHaveBeenCalledOnce();
    });
 
@@ -32,20 +32,22 @@ describe('createOrReplay', () => {
          create,
       });
 
-      expect(result).toEqual({ ok: true, row: STORED });
+      expect(result).toEqual(STORED);
       expect(create).not.toHaveBeenCalled();
    });
 
-   it('reports a conflict, and creates nothing, when the row is something else', async () => {
+   it('throws 409 id_in_use, and creates nothing, when the row is something else', async () => {
       const create = vi.fn(async () => STORED);
 
-      const result = await createOrReplay({
-         find: async () => STORED,
-         matches: (existing) => existing.id === 'b',
-         create,
-      });
-
-      expect(result).toEqual({ ok: false });
+      await expect(
+         createOrReplay({
+            find: async () => STORED,
+            matches: (existing) => existing.id === 'b',
+            create,
+         }),
+      ).rejects.toThrow(
+         expect.objectContaining({ code: 'id_in_use', status: 409 }),
+      );
       expect(create).not.toHaveBeenCalled();
    });
 });

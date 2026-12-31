@@ -3,28 +3,20 @@ import 'server-only';
 import { isDeepStrictEqual } from 'node:util';
 
 import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
-import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   createOrReplay,
-   parseRequestBody,
-   type ApiCaller,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { createOrReplay, idParamsSchema } from '@sidekick/core/api';
 import { requireRow, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 import { extractRefs, SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
-   createSynergyErrorResponse,
+   defineEntityEndpoint,
    deleteEntity,
    getEntity,
-   identifyActor,
    registerEntity,
    saveEntityContent,
    saveEntityRefs,
    SynergyError,
-   type LinkableTypes,
+   type Actor,
    type LinkableTypeServer,
 } from '@sidekick/synergy/server';
 
@@ -72,18 +64,22 @@ async function findNote(tx: RlsTx, id: string): Promise<Note | undefined> {
    return toNote(row, entity.contentSeq);
 }
 
+/** Who creates a note: the user who owns it, and the writer Synergy records */
+interface NoteAuthor {
+   userId: string;
+   actor: Actor;
+}
+
 /** Registers the note's entity with Synergy and inserts the note */
 async function insertNote(
    tx: RlsTx,
-   caller: ApiCaller,
+   { userId, actor }: NoteAuthor,
    request: CreateNoteRequest,
 ): Promise<Note> {
    const { id, title, body } = request;
-   const actor = identifyActor(caller);
 
    // Order of operations, synergy's registerEntity or entity's own mutation,
-   // doesn't matter for correctness: any error response or throw rolls
-   // back both writes (D268).
+   // doesn't matter for correctness: any throw rolls back both writes (D268).
    const registeredEntity = await registerEntity(tx, {
       id,
       provider: FEATURE_KEY,
@@ -98,7 +94,7 @@ async function insertNote(
          .insert(sandboxNotes)
          .values({
             id,
-            userId: caller.userId,
+            userId,
             title,
             body,
          })
@@ -115,7 +111,7 @@ async function insertNote(
  */
 async function updateNote(
    tx: RlsTx,
-   caller: ApiCaller,
+   actor: Actor,
    id: string,
    request: SaveNoteRequest,
 ): Promise<Note> {
@@ -128,7 +124,7 @@ async function updateNote(
       changeNote,
       displayName: title,
       title,
-      actor: identifyActor(caller),
+      actor,
    });
 
    const [updatedNote] = await tx
@@ -141,8 +137,8 @@ async function updateNote(
       .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)))
       .returning();
 
-   // The entity is live but the note isn't: the error response rolls back the
-   // entity's bump (D268)
+   // The entity is live but the note isn't: the error rolls back the entity's
+   // bump (D268)
    if (!updatedNote) {
       throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
    }
@@ -153,72 +149,48 @@ async function updateNote(
 /**
  * `POST /api/sandbox/notes`: creates a note, registers its entity with Synergy
  * and creates the links its body declares, in the guard's transaction. Answers
- * 201 with the note. The route gives it the registry's map of linkable types.
+ * 201 with the note.
  *
  * Repeat-safe (D272): a repeated id answers 201 with the stored note and writes
  * nothing when the title, the body and every new link it sends match what is
  * stored; otherwise it answers 409 `id_in_use`.
  */
-export function createCreateNoteHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler {
-   return async function handleCreateNote({
-      tx,
-      caller,
-      req,
-      readEnabledFeatures,
-   }) {
-      const parsed = await parseRequestBody(req, createNoteRequestSchema);
-      if (!parsed.ok) {
-         return parsed.response;
-      }
+export const createNoteEndpoint = defineEntityEndpoint({
+   body: createNoteRequestSchema,
+   status: HTTP_STATUS.CREATED,
+   async handle({ context, body: request }): Promise<Note> {
+      const { tx, actor, linkableTypes, enabledFeatures } = context;
       const {
          id,
          title,
          body,
          newMentionedRelationships,
          newAnchoredRelationships,
-      } = parsed.data;
+      } = request;
 
-      try {
-         const result = await createOrReplay({
-            find: () => findNote(tx, id),
-            matches: (existing) =>
-               existing.title === title &&
-               isDeepStrictEqual(existing.body, body),
-            create: () => insertNote(tx, caller, parsed.data),
-         });
+      const note = await createOrReplay({
+         find: () => findNote(tx, id),
+         matches: (existing) =>
+            existing.title === title && isDeepStrictEqual(existing.body, body),
+         create: () => insertNote(tx, context, request),
+      });
 
-         if (!result.ok) {
-            return createSynergyErrorResponse(
-               new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
-            );
-         }
+      // Also for a replay: a mark holds only its link's id, so two bodies
+      // can be equal while their new links differ. This compares the links.
+      await saveEntityRefs(tx, {
+         entityId: id,
+         refs: extractRefs(body),
+         newMentionedRelationships,
+         newAnchoredRelationships,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+         isNewVersion: false,
+      });
 
-         // Also for a replay: a mark holds only its link's id, so two bodies
-         // can be equal while their new links differ. This compares the links.
-         await saveEntityRefs(tx, {
-            entityId: id,
-            refs: extractRefs(body),
-            newMentionedRelationships,
-            newAnchoredRelationships,
-            actor: identifyActor(caller),
-            linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
-            isNewVersion: false,
-         });
-
-         return Response.json(result.row, { status: HTTP_STATUS.CREATED });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
-
-/** The dynamic segments of `/api/sandbox/notes/[id]` */
-export interface NoteRouteParams {
-   id: string;
-}
+      return note;
+   },
+});
 
 /**
  * `PUT /api/sandbox/notes/:id`: saves a note's title and body and bumps its
@@ -226,60 +198,35 @@ export interface NoteRouteParams {
  * declares (saveEntityRefs). Answers 200 with the note, 404 when there's no
  * such note for the caller, 409 `stale_content` when someone saved since the
  * editor's baseline, or a Synergy error for a mark or a new link it refuses.
- * The route gives it the registry's map of linkable types.
  */
-export function createSaveNoteHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<NoteRouteParams> {
-   return async function handleSaveNote({
-      tx,
-      params,
-      req,
-      caller,
-      readEnabledFeatures,
-   }) {
-      // An id that isn't a uuid can't name a note: not found, never a 500
-      const { id } = params;
-
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
-
-      const parsed = await parseRequestBody(req, saveNoteRequestSchema);
-      if (!parsed.ok) {
-         return parsed.response;
-      }
-
+export const saveNoteEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: saveNoteRequestSchema,
+   async handle({ context, params: { id }, body: request }): Promise<Note> {
+      const { tx, actor, linkableTypes, enabledFeatures } = context;
       const {
          body,
          newMentionedRelationships,
          newAnchoredRelationships,
          bump,
-      } = parsed.data;
+      } = request;
 
-      try {
-         const note = await updateNote(tx, caller, id, parsed.data);
+      const note = await updateNote(tx, actor, id, request);
 
-         await saveEntityRefs(tx, {
-            entityId: id,
-            refs: extractRefs(body),
-            newMentionedRelationships,
-            newAnchoredRelationships,
-            actor: identifyActor(caller),
-            linkableTypes,
-            enabledFeatures: await readEnabledFeatures(),
-            isNewVersion: bump === 'version',
-         });
+      await saveEntityRefs(tx, {
+         entityId: id,
+         refs: extractRefs(body),
+         newMentionedRelationships,
+         newAnchoredRelationships,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+         isNewVersion: bump === 'version',
+      });
 
-         return Response.json(note, { status: HTTP_STATUS.OK });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return note;
+   },
+});
 
 /**
  * `DELETE /api/sandbox/notes/:id`: deletes a note and its entity in Synergy, with
@@ -287,38 +234,26 @@ export function createSaveNoteHandler(
  * note that is already deleted (D309). Answers 404 when there's no such note for
  * the caller, or 409 `delete_blocked` while a live reference points at it.
  */
-export const deleteNoteHandler: ApiHandler<NoteRouteParams> =
-   async function deleteNote({ tx, params, caller }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const deleteNoteEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   async handle({ context, params: { id } }): Promise<void> {
+      const { tx, actor } = context;
 
-      try {
-         await deleteEntity(tx, {
-            id,
-            provider: FEATURE_KEY,
-            type: ENTITY_TYPE.NOTE,
-            actor: identifyActor(caller),
-         });
+      await deleteEntity(tx, {
+         id,
+         provider: FEATURE_KEY,
+         type: ENTITY_TYPE.NOTE,
+         actor,
+      });
 
-         // Only a live row: the trigger refuses to update a tombstone, so a
-         // repeated delete must match nothing
-         await tx
-            .update(sandboxNotes)
-            .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
-            .where(
-               and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)),
-            );
-
-         return new Response(null, { status: HTTP_STATUS.OK });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
+      // Only a live row: the trigger refuses to update a tombstone, so a
+      // repeated delete must match nothing
+      await tx
+         .update(sandboxNotes)
+         .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+         .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)));
+   },
+});
 
 /**
  * The linkable types this package registers with Synergy (D200). The features

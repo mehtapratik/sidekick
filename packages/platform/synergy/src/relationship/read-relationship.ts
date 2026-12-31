@@ -1,15 +1,11 @@
-import { z } from 'zod';
-
-import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
-import {
-   readRelationshipBody,
-   type RelationshipRouteParams,
-} from './commons/relationship-response';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
+import type { Relationship } from './commons/contracts/relationship';
+import { readRelationshipBody } from './commons/relationship-response';
 import {
    getRelationshipDetail,
    type RelationshipDetailRows,
@@ -22,40 +18,23 @@ import {
  * without `anchoredText` (D324). A malformed id, a missing or deleted
  * relationship and another user's id all answer 404 (D282).
  */
-export function createReadRelationshipHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<RelationshipRouteParams> {
-   return async function handleReadRelationship({
-      tx,
-      params,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
-
+export const readRelationshipEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   async handle({ context, params: { id } }): Promise<Relationship> {
+      const { tx, linkableTypes, enabledFeatures } = context;
       const relationship = await getLiveRelationshipDetail(tx, id);
       if (!relationship) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
+         throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
       }
 
-      return Response.json(
-         await readRelationshipBody(
-            tx,
-            relationship,
-            linkableTypes,
-            await readEnabledFeatures(),
-         ),
+      return readRelationshipBody(
+         tx,
+         relationship,
+         linkableTypes,
+         enabledFeatures,
       );
-   };
-}
+   },
+});
 
 /**
  * Reads one live relationship, and for a list its live members in position
