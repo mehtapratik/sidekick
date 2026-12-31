@@ -262,10 +262,12 @@ export const relatedEntitySchema = z.object({
 /** The related entity of a listed relationship */
 export interface RelatedEntity extends z.infer<typeof relatedEntitySchema> {}
 
-// What a listed relationship adds to the relationship itself
-const listedRelationshipFields = {
+// What a relationship adds when it is listed for one entity
+const entityRelationshipFields = {
    mark: z.enum(RELATIONSHIP_MARKS).optional(),
    attention: z.enum(RELATIONSHIP_ATTENTION_LEVELS).optional(),
+   // The entity at the other end: the target for `direction=out`, the source for
+   // `direction=in`
    relatedEntity: relatedEntitySchema,
 };
 
@@ -278,8 +280,8 @@ const listedRelationshipFields = {
  * are left out when there is nothing to show.
  */
 export const entityRelationshipSchema = z.discriminatedUnion('role', [
-   soloRelationshipSchema.extend(listedRelationshipFields),
-   memberRelationshipSchema.extend(listedRelationshipFields),
+   soloRelationshipSchema.extend(entityRelationshipFields),
+   memberRelationshipSchema.extend(entityRelationshipFields),
 ]);
 
 /** One relationship in a page of an entity's relationships */

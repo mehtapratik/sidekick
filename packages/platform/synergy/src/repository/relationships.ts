@@ -52,6 +52,7 @@ import {
 import {
    requireRelationshipRole,
    toRelationshipRow,
+   type FlatRelationshipRow,
    type ListRelationshipRow,
    type MemberRelationshipRow,
    type RelationshipRow,
@@ -70,9 +71,7 @@ import {
 } from './relationship-update-plan';
 
 /** The entities a row joins, for an outbox payload */
-function toRelationshipEnds(
-   row: Pick<RelationshipRow, 'fromId' | 'toId'>,
-): RelationshipEnds {
+function toRelationshipEnds(row: FlatRelationshipRow): RelationshipEnds {
    return { fromId: row.fromId, toId: row.toId ?? undefined };
 }
 
