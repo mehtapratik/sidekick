@@ -370,7 +370,7 @@ const link = await synergy.resolve(request); // MessageRefs, keys only
 
 **D211** `decision` #synergy #save: Every provider builds the save call's sets with the shared `extractRefs`, and the quote re-matcher asks the user when a match is weak instead of guessing. derived-from [[D203]] derived-from [[D1]]
 
-- **`extractRefs(content)`** walks Tiptap JSON and returns the mentioned relationship ids, each once, in document order (lesson 9), and each `anchor` mark's relationship id with the text it covers (lesson 10). It never throws and does not check the ids; the provider parses the result with `entityRefsSchema`. Every provider uses it to build the sets for the save call.
+- **`extractRefs(content)`** walks Tiptap JSON and returns the mentioned relationship ids, each once, in document order (lesson 9), and each `anchor` mark's relationship id with the text it covers (lesson 10). It never throws and does not check the ids; the provider parses the result with `entityRefsSchema`. A `relationship` or `anchor` mark with no id reads as an empty id, never as no mark, so the save is refused with 400 `validation_failed`. Read as no mark, it would let a broken editor remove every link of a note in one save, and the MVP has no restore. Every provider uses it to build the sets for the save call.
 - **The quote re-matcher** finds a quote in new content: Markdown import and Refresh of captured external content use it to re-attach anchors. When the best match is weak, the user is asked instead of the match being guessed.
 - **Post-MVP candidate:** a block-level patch endpoint for bots and agents, which handle whole Tiptap documents with marks they don't understand poorly.
 
