@@ -1,14 +1,12 @@
 import { z } from 'zod';
 
 import { createOrReplay } from '@sidekick/core/api';
-import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { Actor } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { defineEntityEndpoint } from '../../commons/entity-endpoint';
 import { SynergyError } from '../../commons/errors';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import type { MemberRelationshipRow } from '../../commons/relationship-row';
 import { addListMember } from '../commons/add-list-member';
 import {
@@ -101,12 +99,14 @@ export const createRelationshipEndpoint = defineEntityEndpoint({
    status: HTTP_STATUS.CREATED,
    // `unknown`: a replay answers the stored JSON exactly as it was sent
    async handle({ context, body: request, headers }): Promise<unknown> {
-      const { tx, linkableTypes, enabledFeatures } = context;
       const idempotencyKey = readIdempotencyKey(headers);
       const requestHash = hashRequest(request);
 
       if (idempotencyKey) {
-         const storedResponse = await findStoredResponse(tx, idempotencyKey);
+         const storedResponse = await findStoredResponse(
+            context.tx,
+            idempotencyKey,
+         );
 
          if (storedResponse) {
             // The same key with another body is a client bug, never a replay
@@ -121,15 +121,10 @@ export const createRelationshipEndpoint = defineEntityEndpoint({
       }
 
       const row = await createOrReplayByRole(context, request);
-      const body = await readRelationshipBody(
-         tx,
-         row,
-         linkableTypes,
-         enabledFeatures,
-      );
+      const body = await readRelationshipBody(context, row);
 
       if (idempotencyKey) {
-         await saveStoredResponse(tx, idempotencyKey, {
+         await saveStoredResponse(context, idempotencyKey, {
             requestHash,
             status: HTTP_STATUS.CREATED,
             body,
@@ -140,17 +135,9 @@ export const createRelationshipEndpoint = defineEntityEndpoint({
    },
 });
 
-/** What the creates of every role need */
-interface CreateContext {
-   tx: RlsTx;
-   actor: Actor;
-   linkableTypes: LinkableTypes;
-   enabledFeatures: ReadonlyArray<string>;
-}
-
 /** Creates what the request's `role` names, or replays it when it was already created */
 function createOrReplayByRole(
-   context: CreateContext,
+   context: SynergyContext,
    request: CreateRelationshipRequest,
 ): Promise<RelationshipDetailRows> {
    switch (request.role) {
@@ -164,18 +151,18 @@ function createOrReplayByRole(
 }
 
 function createSoloOrReplay(
-   { tx, actor, linkableTypes, enabledFeatures }: CreateContext,
+   context: SynergyContext,
    request: Extract<CreateRelationshipRequest, { role: 'solo' }>,
 ): Promise<RelationshipDetailRows> {
    const { id, fromId, toId, label, confirm } = request;
    const type = request.type ?? DEFAULT_RELATIONSHIP_TYPE;
 
    return createOrReplay<RelationshipDetailRows>({
-      find: () => getRelationshipDetail(tx, id),
+      find: () => getRelationshipDetail(context.tx, id),
       matches: (existing) =>
          matchesSoloCreate(existing, { fromId, toId, type, label }),
       create: () =>
-         createRelationship(tx, {
+         createRelationship(context, {
             id,
             fromId,
             toId,
@@ -183,9 +170,6 @@ function createSoloOrReplay(
             label,
             confirm,
             holder: 'attached',
-            actor,
-            linkableTypes,
-            enabledFeatures,
          }),
    });
 }
@@ -203,23 +187,20 @@ export function matchesSoloCreate(
 }
 
 function createListOrReplay(
-   { tx, actor, linkableTypes, enabledFeatures }: CreateContext,
+   context: SynergyContext,
    request: Extract<CreateRelationshipRequest, { role: 'list' }>,
 ): Promise<RelationshipDetailRows> {
    return createOrReplay<RelationshipDetailRows>({
-      find: () => getRelationshipDetail(tx, request.id),
+      find: () => getRelationshipDetail(context.tx, request.id),
       matches: (existing) =>
          existing.role === 'list' && matchesListCreate(existing, request),
       create: () =>
-         createRelationshipList(tx, {
+         createRelationshipList(context, {
             id: request.id,
             fromId: request.fromId,
             type: request.type,
             label: request.label,
             members: request.members,
-            actor,
-            linkableTypes,
-            enabledFeatures,
          }),
    });
 }
@@ -260,21 +241,18 @@ export function matchesListCreate(
 }
 
 function createMemberOrReplay(
-   { tx, actor, linkableTypes, enabledFeatures }: CreateContext,
+   context: SynergyContext,
    request: Extract<CreateRelationshipRequest, { role: 'member' }>,
 ): Promise<RelationshipDetailRows> {
    return createOrReplay<RelationshipDetailRows>({
-      find: () => getRelationshipDetail(tx, request.id),
+      find: () => getRelationshipDetail(context.tx, request.id),
       matches: (existing) => matchesMemberCreate(existing, request),
       create: () =>
-         addListMember(tx, {
+         addListMember(context, {
             id: request.id,
             parentId: request.parentId,
             toId: request.toId,
             after: request.after,
-            actor,
-            linkableTypes,
-            enabledFeatures,
          }),
    });
 }

@@ -3,7 +3,8 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withUserLock } from '@sidekick/core/db';
 
-import { currentUserId, toActorColumns, type Actor } from '../commons/actor';
+import { currentUserId, toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import type { EntityIndexRow } from '../commons/entities';
 import { SynergyError } from '../commons/errors';
@@ -25,29 +26,31 @@ export interface SaveEntityContentPayload {
    displayName: string;
    /** The entity's title after the edit; leaving it out clears it */
    title?: string;
-   /** Who is saving */
-   actor: Actor;
 }
 
 /**
- * Saves an edit to an entity: bumps its revision or version, and logs a version bump.
- * Throws SynergyError `stale_content` if someone saved since the editor's baseline,
- * or `not_found` if the entity is deleted or never existed.
+ * Saves an edit to an entity: bumps its revision or version, and logs a version
+ * bump. A feature calls it from its save endpoint, with the endpoint's context,
+ * in the same transaction that updates its own row:
+ *
+ * ```ts
+ * await saveEntityContent(context, { id, baselineContentSeq, bump: 'revision', displayName });
+ * ```
+ *
+ * The context gives the transaction and the actor that the rows name as the
+ * writer (D335). Throws SynergyError `stale_content` if someone saved since the
+ * editor's baseline, or `not_found` if the entity is deleted or never existed.
+ * @param context The endpoint's SynergyContext
+ * @param payload The entity's id, the editor's baseline and the edit
  */
 export const saveEntityContent = withUserLock(
    async function saveEntityContentMutation(
-      tx,
+      context: SynergyContext,
       payload: SaveEntityContentPayload,
    ): Promise<EntityIndexRow> {
-      const {
-         id,
-         baselineContentSeq,
-         bump,
-         changeNote,
-         displayName,
-         title,
-         actor,
-      } = payload;
+      const { tx, actor } = context;
+      const { id, baselineContentSeq, bump, changeNote, displayName, title } =
+         payload;
       const revision =
          bump === 'revision'
             ? increment(entityIndex.revision)
@@ -98,10 +101,9 @@ export const saveEntityContent = withUserLock(
          );
       }
 
-      await recordEvent(tx, {
+      await recordEvent(context, {
          kind: 'entity.content_saved',
          subjectId: id,
-         actor: payload.actor,
          payload: { contentSeq: updatedEntityRow.contentSeq },
       });
 
@@ -113,10 +115,9 @@ export const saveEntityContent = withUserLock(
             changeNote,
             ...toActorColumns(actor),
          });
-         await recordEvent(tx, {
+         await recordEvent(context, {
             kind: 'entity.version_bumped',
             subjectId: id,
-            actor: payload.actor,
             payload: { version: updatedEntityRow.version },
          });
       }

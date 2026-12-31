@@ -1,4 +1,4 @@
-import type { RlsTx } from '@sidekick/core/db';
+import type { TxContext } from '@sidekick/core/db';
 
 import type { Actor } from './actor';
 import type { LinkableTypes } from './linkable-type';
@@ -13,11 +13,12 @@ export interface EntityAccess {
 
 /**
  * Who does the work, in which transaction, and what they may see: what every
- * endpoint made by defineEntityEndpoint gets as its context.
+ * endpoint made by defineEntityEndpoint gets as its context (D335). A function
+ * that writes, or whose answer depends on the caller, takes it as its first
+ * argument. A function that only reads rows takes `tx`, and a pure decision
+ * takes only the part it reads (EntityAccess).
  */
-export interface SynergyContext extends EntityAccess {
-   /** The caller's RLS transaction */
-   tx: RlsTx;
+export interface SynergyContext extends TxContext, EntityAccess {
    /** The user who owns the data */
    userId: string;
    /** Who the rows and events of a write name as the writer */

@@ -5,11 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import type { Actor } from '../../src/commons/actor';
 import { outbox } from '../../src/commons/db-schema/outbox';
 import { setEntityStatus } from '../../src/entity/change-entity-status';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
+import { withTestContext } from '../helpers';
 
 // Proves the outbox: every Synergy write leaves exactly its events, in the
 // order they happened, in the same transaction as the write. Reads the outbox
@@ -19,7 +19,6 @@ const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
 const user = randomUUID();
-const actor: Actor = { kind: 'human', id: user };
 
 beforeAll(async () => {
    await testAuthDb`INSERT INTO auth.users (id, email) VALUES (${user}, 'outbox@example.com')`;
@@ -60,13 +59,12 @@ async function eventsOf(subjectId: string): Promise<StoredEvent[]> {
 
 async function newEntity(): Promise<string> {
    const id = randomUUID();
-   await withRLS(user, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(user, (context) =>
+      registerEntity(context, {
          id,
          provider: 'sandbox-notes',
          type: 'note',
          displayName: 'A note',
-         actor,
       }),
    );
    return id;
@@ -88,13 +86,12 @@ describe('the outbox', () => {
 
    it('records a version save as two events in one transaction, in order', async () => {
       const id = await newEntity();
-      await withRLS(user, (tx) =>
-         saveEntityContent(tx, {
+      await withTestContext(user, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: 0,
             bump: 'version',
             displayName: 'Edited',
-            actor,
          }),
       );
 
@@ -117,13 +114,12 @@ describe('the outbox', () => {
 
    it('records only content_saved for a revision save', async () => {
       const id = await newEntity();
-      await withRLS(user, (tx) =>
-         saveEntityContent(tx, {
+      await withTestContext(user, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: 0,
             bump: 'revision',
             displayName: 'Edited',
-            actor,
          }),
       );
 
@@ -136,8 +132,8 @@ describe('the outbox', () => {
    it('records a status change, and nothing when the status is already set', async () => {
       const id = await newEntity();
       const deprecate = () =>
-         withRLS(user, (tx) =>
-            setEntityStatus(tx, { id, status: 'deprecated', actor }),
+         withTestContext(user, (context) =>
+            setEntityStatus(context, { id, status: 'deprecated' }),
          );
       await deprecate();
       await deprecate();
@@ -158,13 +154,12 @@ describe('the outbox', () => {
       const id = await newEntity();
 
       await expect(
-         withRLS(user, (tx) =>
-            saveEntityContent(tx, {
+         withTestContext(user, (context) =>
+            saveEntityContent(context, {
                id,
                baselineContentSeq: 7,
                bump: 'revision',
                displayName: 'Stale',
-               actor,
             }),
          ),
       ).rejects.toMatchObject({ code: 'stale_content' });
@@ -177,13 +172,12 @@ describe('the outbox', () => {
       const id = randomUUID();
 
       await expect(
-         withRLS(user, async (tx) => {
-            await registerEntity(tx, {
+         withTestContext(user, async (context) => {
+            await registerEntity(context, {
                id,
                provider: 'sandbox-notes',
                type: 'note',
                displayName: 'Never saved',
-               actor,
             });
             throw new Error('the provider failed after Synergy wrote');
          }),

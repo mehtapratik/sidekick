@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import {
    saveConflictBodySchema,
    TIPTAP_MARK_TYPE_FOR_ANCHOR,
@@ -25,7 +24,7 @@ import {
    LINKABLE_TYPES,
    saveNoteEndpoint,
 } from '../../src/server';
-import { signInAs } from '../helpers';
+import { signInAs, withTestContext } from '../helpers';
 
 // A save names the links it can't create, because the entity at their other end
 // is deleted or locked (D320). Every call goes through the real guard, handlers
@@ -257,13 +256,12 @@ describe('a save that declares links it cannot create', () => {
       const source = await createNote();
       await deleteNote(source);
       const task = randomUUID();
-      await withRLS(owner, (tx) =>
-         registerEntity(tx, {
+      await withTestContext(owner, (context) =>
+         registerEntity(context, {
             id: task,
             provider: TASKS_FEATURE_KEY,
             type: 'task',
             displayName: 'A task',
-            actor: { kind: 'human', id: owner },
          }),
       );
       const [toTask, fromSource] = [randomUUID(), randomUUID()];

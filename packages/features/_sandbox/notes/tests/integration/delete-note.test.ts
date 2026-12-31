@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import {
    deleteBlockedBodySchema,
    relationshipsPageSchema,
@@ -24,7 +23,7 @@ import {
    deleteNoteEndpoint,
    saveNoteEndpoint,
 } from '../../src/server';
-import { signInAs, withSynergyContext } from '../helpers';
+import { signInAs, withSynergyContext, withTestContext } from '../helpers';
 
 // A delete is refused while a live reference points at the note, and takes the
 // note's own links with it (lesson 11). Every call goes through the real guard,
@@ -358,13 +357,12 @@ describe('DELETE /api/sandbox/notes/:id', () => {
       const foreign = await createNote();
       signInAs(owner);
       const task = randomUUID();
-      await withRLS(owner, (tx) =>
-         registerEntity(tx, {
+      await withTestContext(owner, (context) =>
+         registerEntity(context, {
             id: task,
             provider: 'sandbox-tasks',
             type: 'task',
             displayName: 'A task',
-            actor: { kind: 'human', id: owner },
          }),
       );
 

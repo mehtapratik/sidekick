@@ -37,11 +37,10 @@ export const listEntityVersionsEndpoint = defineEntityEndpoint({
       params: { id },
       query: { cursor },
    }): Promise<VersionsPage> {
-      const { tx, linkableTypes, enabledFeatures } = context;
       const position = decodeCursor(cursor, versionCursorSchema);
 
-      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
-      const rows = await listVersions(tx, {
+      await requireLiveEntity(context, id);
+      const rows = await listVersions(context.tx, {
          entityId: id,
          before: position?.before,
          limit: toFetchLimit(PAGE_SIZE),

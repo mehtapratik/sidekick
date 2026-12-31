@@ -2,8 +2,8 @@ import { and, asc, eq, getTableColumns, isNull } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
+import type { SynergyContext } from '../../commons/context';
 import type { EntityIndexRow } from '../../commons/entities';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import { toTag, type TagRow } from '../../commons/tags';
 import { tagApplications } from '../../tag/db-schema/tag-applications';
 import { tags } from '../../tag/db-schema/tags';
@@ -47,23 +47,20 @@ export function toEntity(row: EntityIndexRow): Entity {
 /**
  * Reads what the API answers for an entity: its index fields, the roll-up of
  * its outgoing references and its tags. The read and the status change both
- * answer this, so their ETags agree.
+ * answer this, so their ETags agree. The roll-up depends on what the caller
+ * may see.
  */
 export async function readEntityWithDetails(
-   tx: RlsTx,
+   context: SynergyContext,
    row: EntityIndexRow,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<EntityRead> {
-   const references = await listOutgoingReferences(tx, row.id);
-   const tags = await listEntityTags(tx, row.id);
+   const references = await listOutgoingReferences(context.tx, row.id);
+   const tags = await listEntityTags(context.tx, row.id);
 
    return {
       ...toEntity(row),
       rollUp: decideRollUp(
-         references.map((reference) =>
-            toRollUpItem(reference, linkableTypes, enabledFeatures),
-         ),
+         references.map((reference) => toRollUpItem(reference, context)),
       ),
       tags: tags.map(toTag),
    };

@@ -3,14 +3,19 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { registerEntity } from '../../src/entity/register-entity';
 import { relationshipSchema } from '../../src/relationship/commons/contracts/relationship';
 import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
-import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves POST /api/synergy/relationships end to end: the real guard, handler and
 // database, with only the Supabase session faked (see signInAs).
@@ -56,13 +61,12 @@ async function newEntity(
    type = 'note',
 ): Promise<string> {
    const id = randomUUID();
-   await withRLS(user, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(user, (context) =>
+      registerEntity(context, {
          id,
          provider,
          type,
          displayName: 'An entity',
-         actor: { kind: 'human', id: user },
       }),
    );
    return id;

@@ -11,7 +11,6 @@ import {
 } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { changeEntityStatusEndpoint } from '../../src/entity/change-entity-status';
@@ -28,7 +27,13 @@ import {
 import { listTagsEndpoint } from '../../src/tag/list-tags';
 import { removeTagEndpoint } from '../../src/tag/remove-tag';
 import { renameTagEndpoint } from '../../src/tag/rename-tag';
-import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // The real guard, handlers and database; only the Supabase session is faked
 // (see signInAs).
@@ -122,13 +127,12 @@ async function createEntity(
    type: string,
 ): Promise<string> {
    const id = randomUUID();
-   await withRLS(user, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(user, (context) =>
+      registerEntity(context, {
          id,
          provider,
          type,
          displayName: 'Tagged entity',
-         actor: { kind: 'human', id: user },
       }),
    );
 

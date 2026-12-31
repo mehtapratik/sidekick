@@ -21,18 +21,12 @@ import {
 export const readRelationshipEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    async handle({ context, params: { id } }): Promise<Relationship> {
-      const { tx, linkableTypes, enabledFeatures } = context;
-      const relationship = await getLiveRelationshipDetail(tx, id);
+      const relationship = await getLiveRelationshipDetail(context.tx, id);
       if (!relationship) {
          throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
       }
 
-      return readRelationshipBody(
-         tx,
-         relationship,
-         linkableTypes,
-         enabledFeatures,
-      );
+      return readRelationshipBody(context, relationship);
    },
 });
 

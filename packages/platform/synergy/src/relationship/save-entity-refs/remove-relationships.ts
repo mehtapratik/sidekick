@@ -1,8 +1,9 @@
 import { and, inArray, isNull, sql } from 'drizzle-orm';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
 import { toActorColumns, type Actor } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { recordEvents } from '../../commons/outbox';
 import {
    toRelationshipEnds,
@@ -22,8 +23,6 @@ interface RemoveUnheldRelationshipsPayload {
    relationshipIds: ReadonlyArray<string>;
    /** The save's one deletion batch */
    deletionBatchId: string;
-   /** Who saved */
-   actor: Actor;
 }
 
 /**
@@ -35,10 +34,11 @@ interface RemoveUnheldRelationshipsPayload {
  */
 export const removeUnheldRelationships = withUserLock(
    async function removeUnheldRelationships(
-      tx: RlsTx,
+      context: SynergyContext,
       payload: RemoveUnheldRelationshipsPayload,
    ): Promise<void> {
-      const { relationshipIds, deletionBatchId, actor } = payload;
+      const { tx, actor } = context;
+      const { relationshipIds, deletionBatchId } = payload;
 
       const removedRows = await tx
          .update(relationships)
@@ -54,20 +54,16 @@ export const removeUnheldRelationships = withUserLock(
       const removed = removedRows.map(toRelationshipRow);
 
       await recordEvents(
-         tx,
+         context,
          removed.map((relationship) => ({
             subjectId: relationship.id,
-            actor,
             kind: 'relationship.deleted',
             payload: toRelationshipEnds(relationship),
          })),
       );
 
       for (const relationship of removed) {
-         await completeRelationshipRemoval(tx, {
-            removed: relationship,
-            actor,
-         });
+         await completeRelationshipRemoval(context, relationship);
       }
    },
 );
@@ -84,13 +80,16 @@ interface RemoveAnchoredAssociationsPayload {
  * Tombstones the associations whose anchored words a save of their target
  * dropped (D302). `attached` and `mentioned` stay as they were, because the
  * source did not change. Each source's `updated_at` moves, and nothing else of
- * the source, so that its readers see that a link is gone.
+ * the source, so that its readers see that a link is gone. The system is the
+ * writer, not the caller.
  */
 export const removeAnchoredAssociations = withUserLock(
    async function removeAnchoredAssociations(
-      tx: RlsTx,
+      context: SynergyContext,
       payload: RemoveAnchoredAssociationsPayload,
    ): Promise<void> {
+      const { tx } = context;
+      const systemContext = { ...context, actor: ANCHOR_REMOVED_ACTOR };
       const { relationshipIds, deletionBatchId } = payload;
 
       const removedRows = await tx
@@ -119,20 +118,16 @@ export const removeAnchoredAssociations = withUserLock(
          );
 
       await recordEvents(
-         tx,
+         systemContext,
          removed.map((relationship) => ({
             subjectId: relationship.id,
-            actor: ANCHOR_REMOVED_ACTOR,
             kind: 'relationship.deleted',
             payload: toRelationshipEnds(relationship),
          })),
       );
 
       for (const relationship of removed) {
-         await completeRelationshipRemoval(tx, {
-            removed: relationship,
-            actor: ANCHOR_REMOVED_ACTOR,
-         });
+         await completeRelationshipRemoval(systemContext, relationship);
       }
    },
 );

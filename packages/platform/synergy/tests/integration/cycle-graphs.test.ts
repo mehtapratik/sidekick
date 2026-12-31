@@ -11,7 +11,12 @@ import { getEntity } from '../../src/commons/entities';
 import { registerEntity } from '../../src/entity/register-entity';
 import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
 import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
-import { NOTES, signInAs, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves the two cycle graphs (D295) through the real guard, handlers and
 // database, with only the Supabase session faked (see signInAs).
@@ -66,14 +71,13 @@ async function createLink(
 
 async function newNotes(count: number): Promise<string[]> {
    const ids = Array.from({ length: count }, () => randomUUID());
-   await withRLS(owner, async (tx) => {
+   await withTestContext(owner, async (context) => {
       for (const id of ids) {
-         await registerEntity(tx, {
+         await registerEntity(context, {
             id,
             provider: NOTES,
             type: 'note',
             displayName: 'A note',
-            actor: { kind: 'human', id: owner },
          });
       }
    });

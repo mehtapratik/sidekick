@@ -1,8 +1,9 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../../commons/actor';
+import { toActorColumns } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { recordEvents } from '../../commons/outbox';
 import {
    toRelationshipEnds,
@@ -25,14 +26,6 @@ export function isRelationshipUnheld(
    return !next.attached && !next.mentioned;
 }
 
-/** What deleteListMembers needs to delete the members of a deleted list */
-interface DeleteListMembersPayload {
-   /** The list, already a tombstone */
-   list: ListRelationshipRow;
-   /** Who deleted the list */
-   actor: Actor;
-}
-
 /**
  * Tombstones the live members of a deleted list, under the list's own deletion
  * batch (a restore brings back one whole batch), and records one
@@ -41,10 +34,10 @@ interface DeleteListMembersPayload {
  * taking it again waits for nothing.
  */
 const deleteListMembers = withUserLock(async function deleteListMembers(
-   tx: RlsTx,
-   payload: DeleteListMembersPayload,
+   context: SynergyContext,
+   list: ListRelationshipRow,
 ): Promise<void> {
-   const { list, actor } = payload;
+   const { tx, actor } = context;
    const deletedMembers = await tx
       .update(relationships)
       .set({
@@ -63,10 +56,9 @@ const deleteListMembers = withUserLock(async function deleteListMembers(
       .returning();
 
    await recordEvents(
-      tx,
+      context,
       deletedMembers.map((member) => ({
          subjectId: member.id,
-         actor,
          kind: 'relationship.deleted',
          payload: toRelationshipEnds(member),
       })),
@@ -79,15 +71,14 @@ const deleteListMembers = withUserLock(async function deleteListMembers(
  * else changes nothing.
  */
 async function markSourceActiveIfLastSupersedeRemoved(
-   tx: RlsTx,
+   context: SynergyContext,
    removed: RelationshipRow,
-   actor: Actor,
 ): Promise<void> {
    if (removed.type !== SUPERSEDED_BY_RELATIONSHIP_TYPE) {
       return;
    }
 
-   const [liveSupersede] = await tx
+   const [liveSupersede] = await context.tx
       .select({ id: relationships.id })
       .from(relationships)
       .where(
@@ -100,16 +91,8 @@ async function markSourceActiveIfLastSupersedeRemoved(
       .limit(1);
 
    if (!liveSupersede) {
-      await markEntityActive(tx, { id: removed.fromId, actor });
+      await markEntityActive(context, removed.fromId);
    }
-}
-
-/** What completeRelationshipRemoval needs to finish one removal */
-interface CompleteRelationshipRemovalPayload {
-   /** The relationship, already a tombstone */
-   removed: RelationshipRow;
-   /** Who removed it */
-   actor: Actor;
 }
 
 /**
@@ -123,15 +106,13 @@ interface CompleteRelationshipRemovalPayload {
  */
 export const completeRelationshipRemoval = withUserLock(
    async function completeRelationshipRemoval(
-      tx: RlsTx,
-      payload: CompleteRelationshipRemovalPayload,
+      context: SynergyContext,
+      removed: RelationshipRow,
    ): Promise<void> {
-      const { removed, actor } = payload;
-
       if (removed.role === 'list') {
-         await deleteListMembers(tx, { list: removed, actor });
+         await deleteListMembers(context, removed);
       }
 
-      await markSourceActiveIfLastSupersedeRemoved(tx, removed, actor);
+      await markSourceActiveIfLastSupersedeRemoved(context, removed);
    },
 );

@@ -1,12 +1,12 @@
 import { generateNKeysBetween } from 'fractional-indexing';
 
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
-import { currentUserId, toActorColumns, type Actor } from '../../commons/actor';
+import { currentUserId, toActorColumns } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { requireLiveEntity } from '../../commons/entities';
 import { SynergyError } from '../../commons/errors';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import { recordEvents, type OutboxEvent } from '../../commons/outbox';
 import {
    requireRelationshipRole,
@@ -42,12 +42,6 @@ interface CreateRelationshipListPayload {
    label?: string;
    /** The members, in the order the list keeps them */
    members: ReadonlyArray<NewRelationshipMember>;
-   /** Who is creating the list */
-   actor: Actor;
-   /** The registry's map of linkable types */
-   linkableTypes: LinkableTypes;
-   /** The caller's enabled feature keys */
-   enabledFeatures: ReadonlyArray<string>;
 }
 
 /**
@@ -68,21 +62,13 @@ interface CreateRelationshipListPayload {
  */
 export const createRelationshipList = withUserLock(
    async function createRelationshipList(
-      tx: RlsTx,
+      context: SynergyContext,
       payload: CreateRelationshipListPayload,
    ): Promise<ListRelationshipDetailRows> {
-      const {
-         id,
-         fromId,
-         type,
-         label,
-         members,
-         actor,
-         linkableTypes,
-         enabledFeatures,
-      } = payload;
+      const { tx, actor } = context;
+      const { id, fromId, type, label, members } = payload;
 
-      await requireLiveEntity(tx, fromId, linkableTypes, enabledFeatures);
+      await requireLiveEntity(context, fromId);
       const relationshipType = await requireActiveRelationshipType(tx, type);
 
       // Each member with the target counters it snapshots
@@ -92,11 +78,9 @@ export const createRelationshipList = withUserLock(
       >[] = [];
       for (const { id: memberId, toId } of members) {
          const target = await requireLinkableTarget(
-            tx,
+            context,
             { fromId, toId },
             relationshipType,
-            linkableTypes,
-            enabledFeatures,
          );
          checkedMembers.push({
             id: memberId,
@@ -161,11 +145,10 @@ export const createRelationshipList = withUserLock(
       const storedMembers = await listMembers(tx, id);
       const events: OutboxEvent[] = [list, ...storedMembers].map((row) => ({
          subjectId: row.id,
-         actor,
          kind: 'relationship.created',
          payload: { ...toRelationshipEnds(row), type: row.type },
       }));
-      await recordEvents(tx, events);
+      await recordEvents(context, events);
 
       return { ...list, members: storedMembers };
    },

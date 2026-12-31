@@ -3,7 +3,8 @@ export {
    withRLS,
    withUserLock,
    type RlsTx,
-   type RlsTxWork,
+   type TxContext,
+   type TxContextWork,
    type RlsOptions,
 } from './rls';
 export { requireRow } from './rows';

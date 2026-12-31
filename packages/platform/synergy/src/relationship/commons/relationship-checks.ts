@@ -1,24 +1,26 @@
 import type { RlsTx } from '@sidekick/core/db';
 
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { requireLiveEntity, type EntityIndexRow } from '../../commons/entities';
 import { SynergyError } from '../../commons/errors';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import { wouldCloseCycle, type ReferenceEnds } from './cycle-check';
 import {
    getRelationshipType,
    type RelationshipTypeRow,
 } from './relationship-types';
 
+/**
+ * Reads both ends of a relationship, which must be live and linkable by the
+ * caller. Throws SynergyError `not_found` or `locked` (requireLiveEntity).
+ */
 export async function requireLiveEnds(
-   tx: RlsTx,
+   context: SynergyContext,
    fromId: string,
    toId: string,
-   types: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<{ source: EntityIndexRow; target: EntityIndexRow }> {
-   const source = await requireLiveEntity(tx, fromId, types, enabledFeatures);
-   const target = await requireLiveEntity(tx, toId, types, enabledFeatures);
+   const source = await requireLiveEntity(context, fromId);
+   const target = await requireLiveEntity(context, toId);
 
    return {
       source,
@@ -63,25 +65,18 @@ export function requireDifferentEnds({ fromId, toId }: ReferenceEnds): void {
  * Throws SynergyError `self_relationship`, `not_found`, `locked` or `cycle`.
  */
 export async function requireLinkableTarget(
-   tx: RlsTx,
+   context: SynergyContext,
    ends: ReferenceEnds,
    relationshipType: RelationshipTypeRow,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<EntityIndexRow> {
    requireDifferentEnds(ends);
 
-   const target = await requireLiveEntity(
-      tx,
-      ends.toId,
-      linkableTypes,
-      enabledFeatures,
-   );
+   const target = await requireLiveEntity(context, ends.toId);
 
    // Associations may cycle; only a reference can close a loop.
    if (
       relationshipType.kind === 'reference' &&
-      (await wouldCloseCycle(tx, ends, relationshipType.sourceKey))
+      (await wouldCloseCycle(context.tx, ends, relationshipType.sourceKey))
    ) {
       throw new SynergyError(SYNERGY_ERROR_CODE.CYCLE);
    }

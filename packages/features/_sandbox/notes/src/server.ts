@@ -16,8 +16,8 @@ import {
    saveEntityContent,
    saveEntityRefs,
    SynergyError,
-   type Actor,
    type LinkableTypeServer,
+   type SynergyContext,
 } from '@sidekick/synergy/server';
 
 import {
@@ -64,29 +64,22 @@ async function findNote(tx: RlsTx, id: string): Promise<Note | undefined> {
    return toNote(row, entity.contentSeq);
 }
 
-/** Who creates a note: the user who owns it, and the writer Synergy records */
-interface NoteAuthor {
-   userId: string;
-   actor: Actor;
-}
-
-/** Registers the note's entity with Synergy and inserts the note */
+/** Registers the note's entity with Synergy and inserts the note for the caller */
 async function insertNote(
-   tx: RlsTx,
-   { userId, actor }: NoteAuthor,
+   context: SynergyContext,
    request: CreateNoteRequest,
 ): Promise<Note> {
+   const { tx, userId } = context;
    const { id, title, body } = request;
 
    // Order of operations, synergy's registerEntity or entity's own mutation,
    // doesn't matter for correctness: any throw rolls back both writes (D268).
-   const registeredEntity = await registerEntity(tx, {
+   const registeredEntity = await registerEntity(context, {
       id,
       provider: FEATURE_KEY,
       type: ENTITY_TYPE.NOTE,
       displayName: title,
       title,
-      actor,
    });
 
    const insertedNote = requireRow(
@@ -110,24 +103,22 @@ async function insertNote(
  * someone saved since the request's baseline.
  */
 async function updateNote(
-   tx: RlsTx,
-   actor: Actor,
+   context: SynergyContext,
    id: string,
    request: SaveNoteRequest,
 ): Promise<Note> {
    const { title, body, baselineContentSeq, bump, changeNote } = request;
 
-   const savedEntity = await saveEntityContent(tx, {
+   const savedEntity = await saveEntityContent(context, {
       id,
       baselineContentSeq,
       bump,
       changeNote,
       displayName: title,
       title,
-      actor,
    });
 
-   const [updatedNote] = await tx
+   const [updatedNote] = await context.tx
       .update(sandboxNotes)
       .set({
          title,
@@ -159,7 +150,6 @@ export const createNoteEndpoint = defineEntityEndpoint({
    body: createNoteRequestSchema,
    status: HTTP_STATUS.CREATED,
    async handle({ context, body: request }): Promise<Note> {
-      const { tx, actor, linkableTypes, enabledFeatures } = context;
       const {
          id,
          title,
@@ -169,22 +159,19 @@ export const createNoteEndpoint = defineEntityEndpoint({
       } = request;
 
       const note = await createOrReplay({
-         find: () => findNote(tx, id),
+         find: () => findNote(context.tx, id),
          matches: (existing) =>
             existing.title === title && isDeepStrictEqual(existing.body, body),
-         create: () => insertNote(tx, context, request),
+         create: () => insertNote(context, request),
       });
 
       // Also for a replay: a mark holds only its link's id, so two bodies
       // can be equal while their new links differ. This compares the links.
-      await saveEntityRefs(tx, {
+      await saveEntityRefs(context, {
          entityId: id,
          refs: extractRefs(body),
          newMentionedRelationships,
          newAnchoredRelationships,
-         actor,
-         linkableTypes,
-         enabledFeatures,
          isNewVersion: false,
       });
 
@@ -203,7 +190,6 @@ export const saveNoteEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    body: saveNoteRequestSchema,
    async handle({ context, params: { id }, body: request }): Promise<Note> {
-      const { tx, actor, linkableTypes, enabledFeatures } = context;
       const {
          body,
          newMentionedRelationships,
@@ -211,16 +197,13 @@ export const saveNoteEndpoint = defineEntityEndpoint({
          bump,
       } = request;
 
-      const note = await updateNote(tx, actor, id, request);
+      const note = await updateNote(context, id, request);
 
-      await saveEntityRefs(tx, {
+      await saveEntityRefs(context, {
          entityId: id,
          refs: extractRefs(body),
          newMentionedRelationships,
          newAnchoredRelationships,
-         actor,
-         linkableTypes,
-         enabledFeatures,
          isNewVersion: bump === 'version',
       });
 
@@ -237,18 +220,15 @@ export const saveNoteEndpoint = defineEntityEndpoint({
 export const deleteNoteEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    async handle({ context, params: { id } }): Promise<void> {
-      const { tx, actor } = context;
-
-      await deleteEntity(tx, {
+      await deleteEntity(context, {
          id,
          provider: FEATURE_KEY,
          type: ENTITY_TYPE.NOTE,
-         actor,
       });
 
       // Only a live row: the trigger refuses to update a tombstone, so a
       // repeated delete must match nothing
-      await tx
+      await context.tx
          .update(sandboxNotes)
          .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
          .where(and(eq(sandboxNotes.id, id), isNull(sandboxNotes.deletedAt)));

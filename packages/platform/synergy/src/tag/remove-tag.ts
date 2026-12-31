@@ -2,9 +2,10 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { idParamsSchema } from '@sidekick/core/api';
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { requireLiveEntity } from '../commons/entities';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
@@ -26,10 +27,9 @@ const entityTagParamsSchema = idParamsSchema.extend({ tagId: z.uuid() });
 export const removeTagEndpoint = defineEntityEndpoint({
    params: entityTagParamsSchema,
    async handle({ context, params: { id, tagId } }): Promise<void> {
-      const { tx, linkableTypes, enabledFeatures, actor } = context;
-      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
+      await requireLiveEntity(context, id);
 
-      await removeTag(tx, { entityId: id, tagId, actor });
+      await removeTag(context, { entityId: id, tagId });
    },
 });
 
@@ -39,8 +39,6 @@ interface RemoveTagPayload {
    entityId: string;
    /** The id of the tag */
    tagId: string;
-   /** Who is removing the tag */
-   actor: Actor;
 }
 
 /**
@@ -49,9 +47,10 @@ interface RemoveTagPayload {
  * for an id the user has no tag with.
  */
 const removeTag = withUserLock(async function removeTag(
-   tx: RlsTx,
-   { entityId, tagId, actor }: RemoveTagPayload,
+   context: SynergyContext,
+   { entityId, tagId }: RemoveTagPayload,
 ): Promise<void> {
+   const { tx, actor } = context;
    // Tombstones too: a rename can delete an unused tag, and a repeated remove
    // of that tag must still answer 200.
    const [tag] = await tx
@@ -80,11 +79,10 @@ const removeTag = withUserLock(async function removeTag(
       .returning({ id: tagApplications.id });
 
    if (removed) {
-      await markEntityUpdated(tx, { id: entityId, actor });
-      await recordEvent(tx, {
+      await markEntityUpdated(context, entityId);
+      await recordEvent(context, {
          kind: 'entity.untagged',
          subjectId: entityId,
-         actor,
          payload: { tagId },
       });
    }

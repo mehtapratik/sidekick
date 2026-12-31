@@ -1,5 +1,8 @@
-import { withRLS, type RlsTx } from '@sidekick/core/db';
+import { withRLS } from '@sidekick/core/db';
 import type { createTestAdminDb } from '@sidekick/test-utils/db';
+
+import type { SynergyContext } from '../src/commons/context';
+import { createTestContext } from './helpers';
 
 type AdminDb = ReturnType<typeof createTestAdminDb>;
 
@@ -19,13 +22,13 @@ export interface HeldTransaction<T> {
 
 /**
  * Starts a transaction for `userId` that runs `work` and then stays open until
- * `release()`. A test uses two of them to force an order that sequential
+ * `release()`, with the context an entity endpoint gets. A test uses two of them to force an order that sequential
  * calls never produce: A does its work and holds its locks, B starts while A is
  * still open, and only then A commits.
  */
 export function holdTransaction<T>(
    userId: string,
-   work: (tx: RlsTx) => Promise<T>,
+   work: (context: SynergyContext) => Promise<T>,
 ): HeldTransaction<T> {
    let release = () => {};
    const gate = new Promise<void>((resolve) => {
@@ -38,7 +41,7 @@ export function holdTransaction<T>(
 
    const ended = withRLS(userId, async (tx): Promise<T> => {
       try {
-         return await work(tx);
+         return await work(createTestContext(tx, userId));
       } finally {
          markWorked();
          await gate;
@@ -101,8 +104,8 @@ export async function waitUntilBlockedOrDone(
 export async function runRace<A, B>(
    adminDb: AdminDb,
    userId: string,
-   first: (tx: RlsTx) => Promise<A>,
-   second: (tx: RlsTx) => Promise<B>,
+   first: (context: SynergyContext) => Promise<A>,
+   second: (context: SynergyContext) => Promise<B>,
 ): Promise<{ a: RaceOutcome<A>; b: RaceOutcome<B> }> {
    const a = holdTransaction(userId, first);
    await a.worked;

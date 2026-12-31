@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
@@ -19,7 +18,13 @@ import { deleteRelationshipEndpoint } from '../../src/relationship/delete-relati
 import { listRelationshipsEndpoint } from '../../src/relationship/list-relationships';
 import { readRelationshipEndpoint } from '../../src/relationship/read-relationship';
 import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
-import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // The lesson's rules from a reader's view: a note keeps an ordered list of
 // sources, and a task is replaced by two others. Every call goes through the
@@ -51,13 +56,12 @@ const LIST = withApiGuard(withSynergyContext(listRelationshipsEndpoint));
 
 async function registerNewEntity(provider: typeof NOTES | typeof TASKS) {
    const id = randomUUID();
-   await withRLS(owner, (tx) => {
-      return registerEntity(tx, {
+   await withTestContext(owner, (context) => {
+      return registerEntity(context, {
          id,
          provider,
          type: provider === NOTES ? 'note' : 'task',
          displayName: 'an entity',
-         actor: { kind: 'human', id: owner },
       });
    });
    return id;

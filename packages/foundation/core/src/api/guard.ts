@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { withRLS, type RlsTx } from '../db/rls';
+import { withRLS, type RlsTx, type TxContext } from '../db/rls';
 import { getEnabledFeatures } from '../features/entitlements';
 import { HTTP_STATUS } from '../http/status';
 import {
@@ -30,9 +30,7 @@ export interface RouteContext {
 }
 
 /** What withApiGuard gives every endpoint: the caller, inside their transaction */
-export interface ApiContext {
-   /** The RLS transaction opened for the caller */
-   tx: RlsTx;
+export interface ApiContext extends TxContext {
    /** Who is calling */
    caller: ApiCaller;
    /** Reads the caller's enabled feature keys; the query runs at most once per request */

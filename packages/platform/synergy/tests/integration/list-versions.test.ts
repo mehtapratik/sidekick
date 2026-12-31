@@ -3,10 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import type { Actor } from '../../src/commons/actor';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import {
@@ -14,7 +12,12 @@ import {
    type VersionsPage,
 } from '../../src/version-history/commons/contracts/version';
 import { listEntityVersionsEndpoint } from '../../src/version-history/list-versions';
-import { NOTES, signInAs, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves GET /api/synergy/entities/:id/versions end to end: the real guard,
 // handler and database, with only the Supabase session faked (see signInAs).
@@ -50,25 +53,22 @@ async function page(id: string, cursor?: string): Promise<VersionsPage> {
 /** A fresh entity with this many version saves after its creation */
 async function entityWithVersions(saves: number): Promise<string> {
    const id = randomUUID();
-   const actor: Actor = { kind: 'human', id: owner };
-   await withRLS(owner, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(owner, (context) =>
+      registerEntity(context, {
          id,
          provider: 'sandbox-notes',
          type: 'note',
          displayName: 'A note',
-         actor,
       }),
    );
    for (let seq = 0; seq < saves; seq++) {
-      await withRLS(owner, (tx) =>
-         saveEntityContent(tx, {
+      await withTestContext(owner, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: seq,
             bump: 'version',
             changeNote: `Save ${seq + 1}`,
             displayName: 'A note',
-            actor,
          }),
       );
    }
