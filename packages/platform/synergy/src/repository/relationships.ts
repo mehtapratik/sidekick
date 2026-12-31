@@ -117,13 +117,13 @@ export async function listMembers(
 }
 
 /** A list and its live members in position order */
-export interface RelationshipListRows extends ListRelationshipRow {
+export interface ListRelationshipDetailRows extends ListRelationshipRow {
    members: MemberRelationshipRow[];
 }
 
 /** A relationship as the API answers it: a list comes with its live members */
 export type RelationshipDetailRows =
-   TargetedRelationshipRow | RelationshipListRows;
+   TargetedRelationshipRow | ListRelationshipDetailRows;
 
 /** Reads what a list adds to its row: its live members in position order */
 async function readRelationshipDetail(
@@ -451,7 +451,7 @@ export const createRelationshipList = withUserLock(
    async function createRelationshipList(
       tx: RlsTx,
       payload: CreateRelationshipListPayload,
-   ): Promise<RelationshipListRows> {
+   ): Promise<ListRelationshipDetailRows> {
       const {
          id,
          fromId,

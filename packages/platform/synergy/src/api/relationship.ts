@@ -18,9 +18,9 @@ import type {
 } from '../repository/relationship-row';
 import type {
    EntityRelationshipRow,
+   ListRelationshipDetailRows,
    OutgoingReferenceRow,
    RelationshipDetailRows,
-   RelationshipListRows,
 } from '../repository/relationships';
 import {
    decideRelationshipStaleness,
@@ -92,7 +92,7 @@ function toMemberRelationship(
 }
 
 function toListRelationship(
-   row: RelationshipListRows,
+   row: ListRelationshipDetailRows,
    decideTargetState: TargetStateDecider,
 ): ListRelationship {
    return {

@@ -6,7 +6,7 @@ import type {
    MemberRelationshipRow,
    RelationshipRow,
 } from '../repository/relationship-row';
-import type { RelationshipListRows } from '../repository/relationships';
+import type { ListRelationshipDetailRows } from '../repository/relationships';
 
 /** The fields of a stored row that decide whether a repeated create replays */
 type StoredRelationship = Pick<
@@ -24,7 +24,7 @@ type StoredRelationship = Pick<
 
 /** The fields of a stored list, and of its live members in position order, that decide the same */
 export interface StoredList extends Pick<
-   RelationshipListRows,
+   ListRelationshipDetailRows,
    'deletedAt' | 'attached' | 'fromId' | 'type' | 'label'
 > {
    members: Pick<MemberRelationshipRow, 'id' | 'toId'>[];
