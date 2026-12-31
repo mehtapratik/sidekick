@@ -211,6 +211,8 @@ const memberRelationshipSchema = targetedRelationshipSchema.extend({
 
 const listRelationshipSchema = relationshipBaseSchema.extend({
    role: z.literal('list'),
+   // Its live members, in position order
+   members: z.array(memberRelationshipSchema),
 });
 
 /** One link from a source to a target, as Synergy's API returns it */
@@ -223,15 +225,15 @@ export interface MemberRelationship extends z.infer<
    typeof memberRelationshipSchema
 > {}
 
-/** A list without its members, as Synergy's API returns it. It has no target of its own. */
+/** A list with its members, as Synergy's API returns it. It has no target of its own. */
 export interface ListRelationship extends z.infer<
    typeof listRelationshipSchema
 > {}
 
 /**
- * A relationship as Synergy's API returns it: its fields, never its owner or
- * provenance. `role` says which fields it has (D331). Timestamps are ISO 8601
- * strings.
+ * A relationship as Synergy's API returns it, the same for a create, a read and
+ * an update: its fields, never its owner or provenance. `role` says which
+ * fields it has (D331). Timestamps are ISO 8601 strings.
  */
 export const relationshipSchema = z.discriminatedUnion('role', [
    soloRelationshipSchema,
@@ -241,23 +243,6 @@ export const relationshipSchema = z.discriminatedUnion('role', [
 
 /** A relationship as Synergy's API returns it */
 export type Relationship = z.infer<typeof relationshipSchema>;
-
-/**
- * The body of `GET /api/synergy/relationships/:id`: the relationship and, for
- * a list, its live members in position order.
- */
-export const relationshipWithMembersSchema = z.discriminatedUnion('role', [
-   soloRelationshipSchema,
-   listRelationshipSchema.extend({
-      members: z.array(memberRelationshipSchema),
-   }),
-   memberRelationshipSchema,
-]);
-
-/** A relationship, and for a list its members in order */
-export type RelationshipWithMembers = z.infer<
-   typeof relationshipWithMembersSchema
->;
 
 /**
  * The related entity of a listed relationship: the one that is not the entity

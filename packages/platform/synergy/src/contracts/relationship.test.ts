@@ -5,7 +5,6 @@ import {
    createMentionedRelationshipSchema,
    createRelationshipRequestSchema,
    relationshipSchema,
-   relationshipWithMembersSchema,
    updateRelationshipRequestSchema,
 } from './relationship';
 
@@ -186,13 +185,9 @@ describe('a relationship that the API returns', () => {
       expect(relationshipSchema.safeParse(body).success).toBe(false);
    });
 
-   it('reads a list, which has no target', () => {
-      expect(relationshipSchema.parse(list)).toEqual(list);
-   });
-
    it('reads a list with its members, and refuses one without them', () => {
       const body = { ...list, members: [member] };
-      expect(relationshipWithMembersSchema.parse(body)).toEqual(body);
-      expect(relationshipWithMembersSchema.safeParse(list).success).toBe(false);
+      expect(relationshipSchema.parse(body)).toEqual(body);
+      expect(relationshipSchema.safeParse(list).success).toBe(false);
    });
 });

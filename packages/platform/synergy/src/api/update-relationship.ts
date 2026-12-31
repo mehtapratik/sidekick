@@ -20,10 +20,11 @@ import {
 
 /**
  * `PATCH /api/synergy/relationships/:id` with the end state of `label`, `type` or
- * `attached` (D272): answers 200 with the relationship after the change. A repeat
- * that changes nothing answers the same relationship and writes nothing. Another
- * user's id, a deleted relationship and an id that never existed all answer 404.
- * The route gives it the registry's map of linkable types.
+ * `attached` (D272): answers 200 with the relationship after the change, a list
+ * with its live members. A repeat that changes nothing answers the same
+ * relationship and writes nothing. Another user's id, a deleted relationship and
+ * an id that never existed all answer 404. The route gives it the registry's map
+ * of linkable types.
  */
 export function createUpdateRelationshipHandler(
    linkableTypes: LinkableTypes,

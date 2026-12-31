@@ -7,7 +7,7 @@ import { SYNERGY_ERROR_CODE } from '../contracts/errors';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { getLiveRelationshipDetail } from '../repository/relationships';
 import {
-   readRelationshipDetailBody,
+   readRelationshipBody,
    type RelationshipRouteParams,
 } from './relationship';
 
@@ -43,7 +43,7 @@ export function createReadRelationshipHandler(
       }
 
       return Response.json(
-         await readRelationshipDetailBody(
+         await readRelationshipBody(
             tx,
             relationship,
             linkableTypes,

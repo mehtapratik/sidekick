@@ -30,7 +30,7 @@ import {
 import { identifyActor } from './actor';
 import { createSynergyErrorResponse } from './error-response';
 import { hashRequest, readIdempotencyKey } from './idempotency';
-import { readRelationshipDetailBody } from './relationship';
+import { readRelationshipBody } from './relationship';
 import {
    matchesListCreate,
    matchesMemberCreate,
@@ -127,7 +127,7 @@ export function createCreateRelationshipHandler(
             );
          }
 
-         const body = await readRelationshipDetailBody(
+         const body = await readRelationshipBody(
             tx,
             result.row,
             linkableTypes,

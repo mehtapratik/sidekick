@@ -6,13 +6,11 @@ import type {
    ListRelationship,
    MemberRelationship,
    Relationship,
-   RelationshipWithMembers,
    SoloRelationship,
 } from '../contracts/relationship';
 import type { LinkableTypes } from '../registration/linkable-type';
 import { listEntitiesByIds, type EntityIndexRow } from '../repository/entities';
 import type {
-   ListRelationshipRow,
    MemberRelationshipRow,
    RelationshipRow,
    SoloRelationshipRow,
@@ -22,12 +20,18 @@ import type {
    EntityRelationshipRow,
    OutgoingReferenceRow,
    RelationshipDetailRows,
+   RelationshipListRows,
 } from '../repository/relationships';
 import { decideEntityAvailability } from './entity-availability';
 import {
    decideRelationshipStaleness,
    type RelationshipRollUpItem,
 } from './relationship-staleness';
+
+/** Decides the availability of a row's target for one caller */
+type TargetAvailabilityDecider = (
+   row: TargetedRelationshipRow,
+) => EntityAvailability;
 
 /** The fields that every role has */
 function toBaseFields(row: RelationshipRow) {
@@ -89,8 +93,17 @@ function toMemberRelationship(
    };
 }
 
-function toListRelationship(row: ListRelationshipRow): ListRelationship {
-   return { role: row.role, ...toBaseFields(row) };
+function toListRelationship(
+   row: RelationshipListRows,
+   decideTargetAvailability: TargetAvailabilityDecider,
+): ListRelationship {
+   return {
+      role: row.role,
+      ...toBaseFields(row),
+      members: row.members.map((member) =>
+         toMemberRelationship(member, decideTargetAvailability(member)),
+      ),
+   };
 }
 
 function toTargetedRelationship(
@@ -111,7 +124,7 @@ async function createTargetAvailabilityDecider(
    rows: ReadonlyArray<TargetedRelationshipRow>,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): Promise<(row: TargetedRelationshipRow) => EntityAvailability> {
+): Promise<TargetAvailabilityDecider> {
    const targets = await listEntitiesByIds(
       tx,
       rows.map(({ toId }) => toId),
@@ -127,40 +140,15 @@ async function createTargetAvailabilityDecider(
 }
 
 /**
- * Reads one row's target and maps the row to the Relationship this caller may
- * see. A list comes without its members: for those, use
- * readRelationshipDetailBody.
+ * Maps a relationship to the Relationship this caller may see. One query reads
+ * its target, or the targets of all members of a list.
  */
 export async function readRelationshipBody(
-   tx: RlsTx,
-   row: RelationshipRow,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
-): Promise<Relationship> {
-   if (row.role === 'list') {
-      return toListRelationship(row);
-   }
-
-   const decideTargetAvailability = await createTargetAvailabilityDecider(
-      tx,
-      [row],
-      linkableTypes,
-      enabledFeatures,
-   );
-
-   return toTargetedRelationship(row, decideTargetAvailability(row));
-}
-
-/**
- * Like readRelationshipBody, and a list comes with its members in position
- * order. One query reads the targets of all of them.
- */
-export async function readRelationshipDetailBody(
    tx: RlsTx,
    detail: RelationshipDetailRows,
    linkableTypes: LinkableTypes,
    enabledFeatures: ReadonlyArray<string>,
-): Promise<RelationshipWithMembers> {
+): Promise<Relationship> {
    const decideTargetAvailability = await createTargetAvailabilityDecider(
       tx,
       detail.role === 'list' ? detail.members : [detail],
@@ -169,12 +157,7 @@ export async function readRelationshipDetailBody(
    );
 
    return detail.role === 'list'
-      ? {
-           ...toListRelationship(detail),
-           members: detail.members.map((member) =>
-              toMemberRelationship(member, decideTargetAvailability(member)),
-           ),
-        }
+      ? toListRelationship(detail, decideTargetAvailability)
       : toTargetedRelationship(detail, decideTargetAvailability(detail));
 }
 
