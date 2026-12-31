@@ -147,6 +147,7 @@ async function authorizeAndHandle(
  * @description
  * - It runs from cheapest to most expensive
  * - Every method except `GET` and `HEAD` takes the user's lock first in the transaction
+ * - `GET` and `HEAD` run in a transaction that sees one moment and cannot write (D336)
  * - An ApiError the endpoint throws becomes its error response; any other throw is a 500
  * - A request stops at the first failure
  * - It is the one place that logs: api.denied, api.error, then api.request for every request
