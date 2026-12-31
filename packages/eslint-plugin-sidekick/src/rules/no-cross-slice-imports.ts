@@ -10,6 +10,8 @@ const NOT_NOUNS = new Set(['commons', 'db']);
 interface SlicePlace {
    /** A top-level file of src/: an entry point such as server.ts */
    isEntry: boolean;
+   /** The file is in src/db/, which only drizzle-kit reads */
+   isDrizzle: boolean;
    /** The file is in src/commons/ */
    isGlobalCommons: boolean;
    /** The noun folder the file is in, if any */
@@ -37,6 +39,7 @@ function toSlicePlace(pathInSrc: string): SlicePlace {
 
    return {
       isEntry,
+      isDrizzle: !isEntry && top === 'db',
       isGlobalCommons: top === 'commons',
       noun,
       operation: inNounRest ? next : undefined,
@@ -47,12 +50,16 @@ function toSlicePlace(pathInSrc: string): SlicePlace {
 }
 
 type MessageId =
-   'entryPoint' | 'operation' | 'otherNounCommons' | 'contract' | 'table';
+   | 'entryPoint'
+   | 'drizzleSchema'
+   | 'operation'
+   | 'otherNounCommons'
+   | 'contract'
+   | 'table';
 
 /** Decides which rule an import breaks, if any (the first one found) */
 function decideViolation(
    from: SlicePlace,
-   fromPath: string,
    to: SlicePlace,
 ): MessageId | undefined {
    const fromSlice = from.noun !== undefined || from.isGlobalCommons;
@@ -66,9 +73,12 @@ function decideViolation(
    if (fromSlice && to.isEntry) {
       return 'entryPoint';
    }
+   if (fromSlice && to.isDrizzle) {
+      return 'drizzleSchema';
+   }
    if (
       to.operation !== undefined &&
-      fromPath !== 'server' &&
+      !from.isEntry &&
       !(from.noun === to.noun && from.operation === to.operation)
    ) {
       return 'operation';
@@ -94,7 +104,9 @@ function decideViolation(
  * by their path below src/, with no file access:
  *
  * - a noun or src/commons/ never imports a top-level file of src/ (an entry point)
- * - only server.ts imports an operation from outside that operation
+ * - a noun or src/commons/ never imports src/db/, which is for drizzle-kit only
+ * - only an entry point (server.ts, react.ts) imports an operation from outside
+ *   that operation; contracts.ts imports contracts only
  * - a noun or src/commons/ never imports commons/ of another noun, except its contracts/
  * - a contracts/ file or contracts.ts imports only other contracts
  * - a db-schema/ file imports only other tables and contracts
@@ -113,7 +125,9 @@ export const noCrossSliceImports: Rule.RuleModule = {
          entryPoint:
             "'{{source}}' is an entry point, for other packages. Import the file that defines the name (D332).",
          operation:
-            "'{{source}}' is an operation, and only server.ts imports an operation. Move the code that a second user needs to commons/ of its noun (D332).",
+            "'{{source}}' is an operation, and only an entry point such as server.ts imports an operation. Move the code that a second user needs to commons/ of its noun (D332).",
+         drizzleSchema:
+            "'{{source}}' is for drizzle-kit only. Import the table from its db-schema/ file (D332).",
          otherNounCommons:
             "'{{source}}' is in commons/ of another noun. Move the code that two nouns use to src/commons/ (D332).",
          contract:
@@ -145,11 +159,7 @@ export const noCrossSliceImports: Rule.RuleModule = {
          if (toPath.startsWith('..')) {
             return;
          }
-         const messageId = decideViolation(
-            from,
-            fromPath,
-            toSlicePlace(toPath),
-         );
+         const messageId = decideViolation(from, toSlicePlace(toPath));
          if (messageId) {
             context.report({
                node: source,

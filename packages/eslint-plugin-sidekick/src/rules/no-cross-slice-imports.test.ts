@@ -16,7 +16,7 @@ const notes = '/repo/packages/features/_sandbox/notes/src/';
 
 ruleTester.run('no-cross-slice-imports', noCrossSliceImports, {
    valid: [
-      // server.ts imports operations, with import or export ... from
+      // An entry point imports operations, with import or export ... from
       {
          code: "import { createApplyTagHandler } from './tag/apply-tag';",
          filename: `${src}server.ts`,
@@ -24,6 +24,10 @@ ruleTester.run('no-cross-slice-imports', noCrossSliceImports, {
       {
          code: "export { createApplyTagHandler } from './tag/apply-tag';",
          filename: `${src}server.ts`,
+      },
+      {
+         code: "export { LinkPreview } from './relationship/link-preview';",
+         filename: `${src}react.ts`,
       },
       // An operation imports commons/ of its noun and src/commons/
       {
@@ -153,6 +157,30 @@ ruleTester.run('no-cross-slice-imports', noCrossSliceImports, {
          code: "export { SynergyError } from './commons/errors';",
          filename: `${src}contracts.ts`,
          errors: [{ messageId: 'contract' }],
+      },
+      {
+         // contracts.ts is an entry point, but it imports contracts only
+         code: "export { listTagsHandler } from './tag/list-tags';",
+         filename: `${src}contracts.ts`,
+         errors: [{ messageId: 'contract' }],
+      },
+      {
+         code: "import { tags } from '../db/schema';",
+         filename: `${src}tag/apply-tag.ts`,
+         errors: [
+            { messageId: 'drizzleSchema', data: { source: '../db/schema' } },
+         ],
+      },
+      {
+         code: "import { tags } from '../db/schema';",
+         filename: `${src}commons/tags.ts`,
+         errors: [{ messageId: 'drizzleSchema' }],
+      },
+      {
+         // A .tsx file follows the same rules
+         code: "import { renameTag } from './rename-tag';",
+         filename: `${src}tag/apply-tag.tsx`,
+         errors: [{ messageId: 'operation' }],
       },
       {
          code: "import { getRelationship } from '../commons/relationships';",

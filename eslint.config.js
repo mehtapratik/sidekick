@@ -383,10 +383,10 @@ export default defineConfig(
    {
       // One folder for each noun, one file for each operation (D332). Code lives
       // in the smallest folder that holds all its users: the operation, then
-      // commons/ of its noun, then src/commons/. Only server.ts imports an
+      // commons/ of its noun, then src/commons/. Only an entry point imports an
       // operation; contracts and tables import only other shapes.
-      files: ['packages/{features,platform}/**/src/**/*.ts'],
-      ignores: ['**/*.test.ts'],
+      files: ['packages/{features,platform}/**/src/**/*.{ts,tsx}'],
+      ignores: ['**/*.test.{ts,tsx}'],
       plugins: { sidekick: sidekickPlugin },
       rules: {
          'sidekick/no-cross-slice-imports': 'error',
