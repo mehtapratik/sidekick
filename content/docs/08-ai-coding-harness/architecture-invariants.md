@@ -56,36 +56,39 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Where code lives in a package
 
-**D332** `rule` #architecture #monorepo #lint: Code lives in the smallest folder that holds all its users. It starts in the file of the operation that needs it, and it moves only when a second user needs it: to `commons/` of its noun, then to `src/commons/`, then to `@sidekick/core` (Pratik, 2026-12-30). A package has one folder for each noun and one file for each operation, and no layer folders such as `api/` or `repository/`. Lint (`sidekick/no-cross-slice-imports`) checks it in every feature and platform package.
+**D332** `rule` #architecture #monorepo #lint: Code lives in the smallest folder that holds all its users. It starts in the file of the operation that needs it, and it moves only when a second user needs it: to `commons/` of its noun, then to `src/commons/`, then to another package: `@sidekick/synergy` if it knows entities, else `@sidekick/core` (Pratik, 2026-12-30). A package has one folder for each noun and one file for each operation, and no layer folders such as `api/` or `repository/`. Lint (`sidekick/no-cross-slice-imports`) checks it in every feature and platform package.
 
 Synergy is the model:
 
 ```text
 packages/platform/synergy/src/
-   server.ts  contracts.ts  react.ts     what other packages import
-   commons/                              what two or more nouns use
+   server.ts  contracts.ts  react.ts   what other packages import
+   commons/                            what two or more nouns use
       contracts/  db-schema/
-   db/            migrations/, schema.ts what drizzle-kit reads
+   db/            migrations/, schema.ts (for drizzle-kit only)
    entity/        register-entity.ts, read-entity.ts, delete-entity.ts, ...
-      commons/  contracts/  db-schema/
+      commons/    entity-response.ts, roll-up.ts, contracts/
+      db-schema/  entity-index.ts
    relationship/  create-relationship/, update-relationship.ts, ...
-      commons/  contracts/  db-schema/
+      commons/    relationships.ts, relationship-checks.ts, ..., contracts/
+      db-schema/  relationships.ts, relationship-types.ts, idempotency-keys.ts
    tag/           apply-tag.ts, remove-tag.ts, rename-tag.ts, list-tags.ts
-      commons/  contracts/  db-schema/
-   version-history/  list-versions.ts
+      commons/    tags.ts, contracts/
+      db-schema/  tags.ts, tag-applications.ts
+   version-history/  list-versions.ts, commons/contracts/, db-schema/
 ```
 
-| Who uses the code                  | Where it lives          |
-| ---------------------------------- | ----------------------- |
-| one operation                      | `<noun>/<operation>.ts` |
-| two or more operations of one noun | `<noun>/commons/`       |
-| two or more nouns                  | `src/commons/`          |
-| two or more packages               | `@sidekick/core`        |
+| Who uses the code                  | Where it lives                                                  |
+| ---------------------------------- | --------------------------------------------------------------- |
+| one operation                      | `<noun>/<operation>.ts`                                         |
+| two or more operations of one noun | `<noun>/commons/`                                               |
+| two or more nouns                  | `src/commons/`                                                  |
+| two or more packages               | `@sidekick/synergy` if it knows entities, else `@sidekick/core` |
 
-- **An operation is an endpoint, or a function that a feature calls.** Synergy has 18: 14 endpoints, and `registerEntity`, `saveEntityContent`, `saveEntityRefs` and `deleteEntity`. Its file holds everything it needs: the contract, the handler, the queries and the mappers. It reads from the top: its contract if it has one, then the handler or the exported function, then what it calls, in the order of the calls. `tag/apply-tag.ts` holds `createApplyTagHandler`, then `applyTag`, then `createTag`.
-- **Only `server.ts` imports an operation.** No operation imports another one, and no `commons/` file imports one. When `list-tags.ts` and `rename-tag.ts` both needed `selectLiveTagUses`, it moved to `tag/commons/tags.ts`.
+- **An operation is an endpoint, or a function that a feature calls.** In Synergy, `createApplyTagHandler` is one, and so is `registerEntity`, which a provider calls. Its file holds everything it needs: the contract, the handler, the queries and the mappers. It reads from the top: its contract if it has one, then its constants and schemas, then the handler or the exported function, then what it calls, in the order of the calls. `tag/list-tags.ts` holds `PAGE_SIZE` and `tagCursorSchema`, then `listTagsHandler`, then `listTagsInUse`.
+- **Only an entry point imports an operation:** `server.ts`, and `react.ts` for components. No operation imports another one, and no `commons/` file imports one. `contracts.ts` imports contracts only. When `list-tags.ts` and `rename-tag.ts` both needed `selectLiveTagUses`, it moved to `tag/commons/tags.ts`.
 - **A noun does not import the code of another noun.** An entity's delete tombstones its outgoing links, so `createTombstone` sits in `src/commons/relationships.ts`, not in `relationship/commons/`. So the folder shows who uses the code: a change in `tag/commons/` can affect only tags, and `src/commons/` never imports the code of a noun.
-- **Tables and contracts are shapes, and stay with their noun.** They sit in `<noun>/db-schema/` (one file for each table) and `<noun>/commons/contracts/`, and any noun may import them. `relationship/db-schema/relationships.ts` imports `entityIndex` from `entity/db-schema/` for its foreign keys.
+- **Tables and contracts are shapes, and stay with their noun.** They sit in `<noun>/db-schema/` (one file for each table) and `<noun>/commons/contracts/`, and any noun may import them. `relationship/db-schema/relationships.ts` imports `entityIndex` from `entity/db-schema/` for its foreign keys. `src/db/schema.ts` re-exports every table for drizzle-kit only, so code imports a table from its `db-schema/` file.
 - **The browser is a user.** A schema that `contracts.ts` exports lives in a `commons/contracts/` folder, and a contract imports only other contracts. A schema in an operation file would bring `server-only`, the session and the database code into the browser: in a test, a login page that imported one failed `next build` with 16 errors. A schema that only the server reads stays in its operation, such as `moveRelationshipSnapshotRequestSchema`.
 - **An operation of more than about 500 lines becomes a folder with the same name.** Its main file keeps the name: `relationship/create-relationship/create-relationship.ts`, with `create-relationship-list.ts` and `idempotency.ts` beside it.
 - **A file is named for its job.** No `types.ts`, `utils.ts`, `facade.ts` or `index.ts`: `commons/paging.ts`, `relationship/commons/relationship-positions.ts`.
