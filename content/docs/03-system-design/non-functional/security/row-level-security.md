@@ -93,23 +93,28 @@ export async function withRLS<T>(
    fn: RlsTxHandler<T>,
    options: RlsOptions = {},
 ): Promise<T> {
-   return getUnsafeDb().transaction(async (tx) => {
-      // is_local = true: the user ends with the transaction, so it can't leak to
-      // the next request on the pooled connection
-      await tx.execute(
-         sql`select set_config('app.current_user_id', ${userId}, true)`,
-      );
-      // Before fn touches a row, so two of the user's requests can't take locks
-      // in opposite orders and deadlock
-      if (options.lockUser) {
-         await lockCurrentUser(tx);
-      }
-      return fn(tx);
-   });
+   return getUnsafeDb().transaction(
+      async (tx) => {
+         // is_local = true: the user ends with the transaction, so it can't leak
+         // to the next request on the pooled connection
+         await tx.execute(
+            sql`select set_config('app.current_user_id', ${userId}, true)`,
+         );
+         // Before fn touches a row, so two of the user's requests can't take
+         // locks in opposite orders and deadlock
+         if (options.lockUser) {
+            await lockCurrentUser(tx);
+         }
+         return fn(tx);
+      },
+      options.readOnly
+         ? { isolationLevel: 'repeatable read', accessMode: 'read only' }
+         : undefined,
+   );
 }
 ```
 
-`withRLS` opens the transaction, sets the user, and with `lockUser` takes the user's advisory lock before `fn` runs. Until 2026-12-31 a private `withUserOnlyData` opened the transaction; it had one caller, so `withRLS` now does it itself. `withUserLock` (exported, used by Synergy) takes the same lock for work that takes its context first ([[D335]]). `withApiGuard` sets `lockUser` for every method except `GET` and `HEAD` ([[D333]]); until 2026-12-30 each write route set it in its options (Synergy lesson 4).
+`withRLS` opens the transaction, sets the user, and with `lockUser` takes the user's advisory lock before `fn` runs. With `readOnly` the transaction is `REPEATABLE READ` and `READ ONLY`, which the guard sets for `GET` and `HEAD` ([[D336]]). Until 2026-12-31 a private `withUserOnlyData` opened the transaction; it had one caller, so `withRLS` now does it itself. `withUserLock` (exported, used by Synergy) takes the same lock for work that takes its context first ([[D335]]). `withApiGuard` sets `lockUser` for every method except `GET` and `HEAD` ([[D333]]); until 2026-12-30 each write route set it in its options (Synergy lesson 4).
 
 1. Always use `withRLS` (`@sidekick/core/db`) to set the RLS context. Never set it inline or any other way.
 2. **Caution:** `set_config` must run inside the transaction with `is_local = true`, so the user id ends with the transaction. Without it, the user id would leak to every later request on the pooled connection.

@@ -5,7 +5,7 @@ title: With API Guard
 created: 2026-09-19
 updated: 2026-12-31
 kind: spec
-version: 4.0.1
+version: 4.1.0
 tags:
    - system-design
    - security
@@ -32,6 +32,7 @@ Where each concern of an endpoint lives:
 | Concern                                  | Where it is set                             | Who runs it   |
 | ---------------------------------------- | ------------------------------------------- | ------------- |
 | User lock                                | the HTTP method: all except `GET`, `HEAD`   | guard         |
+| One moment, no writes ([[D336]])         | the HTTP method: `GET`, `HEAD`              | guard         |
 | Route segments, query, body              | `params`, `query`, `body` schemas           | wrapper       |
 | Status 201                               | `status`                                    | wrapper       |
 | ETag, and 304 for `GET` and `HEAD`       | `etag: true`                                | wrapper       |
@@ -39,6 +40,10 @@ Where each concern of an endpoint lives:
 | `Idempotency-Key` (one endpoint)         | `handle` reads the header                   | the operation |
 
 There is no option for the lock and no option for a confirmation. The lock follows the method, so a write cannot forget it. A confirmation (`409 confirmation_required`) needs to know the operation, so it stays in `handle`.
+
+**D336** `rule` #api #database: A request that only reads sees one moment of the database and cannot write: the guard runs each `GET` and `HEAD` in a `REPEATABLE READ`, `READ ONLY` transaction (Pratik, 2026-12-31). So an answer that needs several queries never mixes the state before a save with the state after it, and a `GET` that writes by mistake fails.
+
+At PostgreSQL's default level, `READ COMMITTED`, each query of a transaction sees the newest commit. A read that takes a note and then its `contentSeq` in two queries could give the client the old text with the new number; the next save would pass the `contentSeq` check and overwrite text that the client never saw. A read-only transaction at `REPEATABLE READ` never fails with a serialization error, so it needs no retry.
 
 ## Signature
 
@@ -109,7 +114,7 @@ Cheapest first; a request stops at the first failure.
 1. `resolveApiCaller(req)`. No caller (no session, or any `Authorization` header until Phase 9) → 401 `UNAUTHENTICATED`.
 2. `requireScope` set and a key caller without it → 403 `SCOPE_MISSING`. Needs no database, so it runs before a transaction takes a pooled connection.
 3. The guard awaits the route's segments and, for every method except `GET` and `HEAD`, reads the body as text. Both happen before the transaction, so a slow client holds no pooled connection and no lock. Nothing is parsed yet.
-4. `withRLS(caller.userId, …, { lockUser })` opens one transaction with `app.current_user_id` set. For every method except `GET` and `HEAD`, it then takes the user's advisory lock before anything else, so every row lock comes after it and two of the user's writes can't deadlock (Synergy lesson 4). Reads never wait.
+4. `withRLS(caller.userId, …, options)` opens one transaction with `app.current_user_id` set. For `GET` and `HEAD` the options are `{ readOnly: true }`: the transaction is `REPEATABLE READ` and `READ ONLY` ([[D336]]), and reads never wait. For every other method they are `{ lockUser: true }`: the transaction takes the user's advisory lock before anything else, so every row lock comes after it and two of the user's writes can't deadlock (Synergy lesson 4).
 5. `feature` set and `readEnabledFeatures()` doesn't include it → 403 `FEATURE_DISABLED`. Entitlements are RLS-protected, so they're read inside the transaction. A refused caller learns nothing about the input: 403 comes before 400 ([[D324]]).
 6. The endpoint: a context wrapper such as `withSynergyContext` makes its context, then it parses the route's segments (404), the query (400) and the body (400), runs `handle`, and answers.
 7. A thrown `ApiError` → the transaction rolls back ([[D268]]) and the guard answers with the error's status and body.
@@ -384,3 +389,4 @@ export const GET = withApiGuard(healthEndpoint);
 
 - 2026-11-19 · accepted · An error response rolls back ([[D268]]), Synergy lesson 4. Retires the Phase 2 rule that a handler which writes and then returns an error response commits, and with it "handlers validate before they write".
 - 2026-12-30 · accepted · Every endpoint is a definition ([[D333]]) and an expected failure is a thrown `ApiError` ([[D334]]), Synergy review rows 14 and 16. Removes `ApiHandler`, the `lockUser` option (the lock follows the method), `createErrorResponse` and `ErrorResponseRollback`. [[D268]] now reads "whatever an endpoint throws rolls back".
+- 2026-12-31 · accepted · A read sees one moment and cannot write ([[D336]]), Synergy review row 18.

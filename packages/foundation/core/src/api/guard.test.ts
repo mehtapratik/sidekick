@@ -150,7 +150,7 @@ describe('withApiGuard', () => {
       expect(withRLS).toHaveBeenCalledWith(
          MOCK_SESSION_CALLER.userId,
          expect.any(Function),
-         { lockUser: false },
+         { readOnly: true },
       );
       expect(mockHandler).toHaveBeenCalledWith(
          expect.objectContaining({
@@ -203,27 +203,24 @@ describe('withApiGuard', () => {
    });
 
    it.each([
-      ['GET', false],
-      ['HEAD', false],
-      ['POST', true],
-      ['PUT', true],
-      ['PATCH', true],
-      ['DELETE', true],
-   ])(
-      'for a %s, asks withRLS for the user lock: %s',
-      async (method, lockUser) => {
-         await withApiGuard(mockEndpoint)(
-            new Request('http://localhost/api/test', { method }),
-            NO_ROUTE_CONTEXT,
-         );
+      ['GET', { readOnly: true }],
+      ['HEAD', { readOnly: true }],
+      ['POST', { lockUser: true }],
+      ['PUT', { lockUser: true }],
+      ['PATCH', { lockUser: true }],
+      ['DELETE', { lockUser: true }],
+   ])('for a %s, opens the transaction with %o', async (method, options) => {
+      await withApiGuard(mockEndpoint)(
+         new Request('http://localhost/api/test', { method }),
+         NO_ROUTE_CONTEXT,
+      );
 
-         expect(withRLS).toHaveBeenCalledWith(
-            MOCK_SESSION_CALLER.userId,
-            expect.any(Function),
-            { lockUser },
-         );
-      },
-   );
+      expect(withRLS).toHaveBeenCalledWith(
+         MOCK_SESSION_CALLER.userId,
+         expect.any(Function),
+         options,
+      );
+   });
 
    it('reads the body before it opens the transaction', async () => {
       const mockRequest = new Request('http://localhost/api/test', {

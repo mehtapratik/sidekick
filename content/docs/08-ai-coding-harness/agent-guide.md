@@ -5,7 +5,7 @@ title: Agent Guide
 created: 2026-09-19
 updated: 2026-12-31
 kind: guidance
-version: 1.25.0
+version: 1.26.0
 tags:
    - ai-coding
    - agent
@@ -78,6 +78,7 @@ pnpm ops:entitlements:grant --email <email> --all [--apply]
 - **Every endpoint is a definition** ([[08-ai-coding-harness/architecture-invariants#Endpoints and errors|Endpoints and errors]], D333): `defineEntityEndpoint` when it works with entities, else `defineEndpoint`. It names its schemas, its status and its ETag; `handle` gets parsed input and the context, never the request, and returns JSON. The user lock follows the method. Copy `tag/rename-tag.ts`.
 - **An expected failure is a thrown `ApiError`**, from any depth (D334): `SynergyError` in Synergy. The guard rolls back and answers with it. No `try`/`catch` for a failure, and no result with an `ok` field.
 - **A function that writes, or whose answer depends on the caller, takes the context first** ([[08-ai-coding-harness/architecture-invariants#Endpoints and errors|Endpoints and errors]], D335). A function that only reads rows takes `tx`; a pure decision takes `EntityAccess`. Never pass `actor`, `linkableTypes` or `enabledFeatures` one by one.
+- **A `GET` sees one moment and cannot write** ([[03-system-design/non-functional/security/with-api-guard|With API Guard]], D336): the guard runs `GET` and `HEAD` in a `REPEATABLE READ`, `READ ONLY` transaction. Never write in a read endpoint.
 - **Decide in a pure function, act in a thin shell** (D276); a generic helper only on the third case. **One noun, "relationship"** (D277). **Read every `jsonb` column through one mapper that parses with the contracts schema** (D278). **Never cache authorization across requests** (D279). **Never regenerate or squash migration history** (D280). **A write that adds or changes a relationship needs both ends unlocked; a removal does not** (D281). All in [[08-ai-coding-harness/architecture-invariants|Architecture Invariants]] and the pages they name.
 - **A malformed path id answers 404 `not_found`**, the same as a missing or foreign id, in every endpoint ([[03-system-design/functional-design/04-synergy/00-overview|D282]]). The endpoint's `params` schema (`idParamsSchema`) checks the id, and the wrapper runs it before `handle` queries.
 - **Status codes** ([[03-system-design/functional-design/04-synergy/00-overview|D287]]): 400 for a request of the wrong shape, 422 for a well-formed request a rule refuses, 409 for a conflict with a row's state. Each 422 refusal gets its own code; `validation_failed` stays a 400 with `issues`.

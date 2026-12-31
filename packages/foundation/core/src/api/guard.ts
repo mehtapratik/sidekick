@@ -132,7 +132,7 @@ async function authorizeAndHandle(
                rawBody,
             });
          },
-         { lockUser: !isRead },
+         isRead ? { readOnly: true } : { lockUser: true },
       );
    } catch (error) {
       // withRLS has rolled the transaction back: an expected failure answers

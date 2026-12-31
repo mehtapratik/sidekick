@@ -28,8 +28,15 @@ export type TxContextWork<
    Result,
 > = (context: Context, ...args: Args) => Promise<Result>;
 
-/** Extra work withRLS does before it runs fn */
+/** How withRLS opens its transaction */
 export interface RlsOptions {
+   /**
+    * Only read: every query in fn sees the database at one moment
+    * (`REPEATABLE READ`), and a write is a database error (`READ ONLY`, D336).
+    * A read-only transaction at this level never fails with a serialization
+    * error, so it needs no retry. withApiGuard sets it for `GET` and `HEAD`.
+    */
+   readOnly?: boolean;
    /** Take the user's lock before fn runs. withApiGuard sets it for every method except `GET` and `HEAD`. */
    lockUser?: boolean;
 }
@@ -70,17 +77,22 @@ export async function withRLS<T>(
    fn: RlsTxHandler<T>,
    options: RlsOptions = {},
 ): Promise<T> {
-   return getUnsafeDb().transaction(async (tx) => {
-      // is_local = true: the user ends with the transaction, so it can't leak to
-      // the next request on the pooled connection
-      await tx.execute(
-         sql`select set_config('app.current_user_id', ${userId}, true)`,
-      );
-      // Before fn touches a row, so two of the user's requests can't take locks
-      // in opposite orders and deadlock
-      if (options.lockUser) {
-         await lockCurrentUser(tx);
-      }
-      return fn(tx);
-   });
+   return getUnsafeDb().transaction(
+      async (tx) => {
+         // is_local = true: the user ends with the transaction, so it can't leak
+         // to the next request on the pooled connection
+         await tx.execute(
+            sql`select set_config('app.current_user_id', ${userId}, true)`,
+         );
+         // Before fn touches a row, so two of the user's requests can't take
+         // locks in opposite orders and deadlock
+         if (options.lockUser) {
+            await lockCurrentUser(tx);
+         }
+         return fn(tx);
+      },
+      options.readOnly
+         ? { isolationLevel: 'repeatable read', accessMode: 'read only' }
+         : undefined,
+   );
 }

@@ -39,6 +39,10 @@ function mockSignedInAs(userId: string) {
    vi.mocked(resolveApiCaller).mockResolvedValue({ kind: 'session', userId });
 }
 
+function createWriteRequest(): Request {
+   return new Request('http://localhost/api/test', { method: 'POST' });
+}
+
 // Reads as postgres, which bypasses RLS, so the check doesn't depend on the code under test
 async function getProfileEmail(userId: string) {
    const row = requireRow(
@@ -112,6 +116,49 @@ describe('withApiGuard on a real database', () => {
       expect(await response.json()).toEqual([{ id: entitledUserId }]);
    });
 
+   it('answers a GET from one moment of the database, whatever commits meanwhile', async () => {
+      mockSignedInAs(entitledUserId);
+      const guarded = withApiGuard(
+         defineEndpoint({
+            handle: async ({ context: { tx } }) => {
+               const [before] = await tx.select().from(profiles);
+               await testAdminDb`UPDATE profiles SET email = 'meanwhile@example.com' WHERE id = ${entitledUserId}`;
+               const [after] = await tx.select().from(profiles);
+               return [before?.email, after?.email];
+            },
+         }),
+      );
+
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
+      await testAdminDb`UPDATE profiles SET email = 'entitled@example.com' WHERE id = ${entitledUserId}`;
+      expect(await response.json()).toEqual([
+         'entitled@example.com',
+         'entitled@example.com',
+      ]);
+   });
+
+   it('refuses a write in a GET and changes nothing', async () => {
+      mockSignedInAs(entitledUserId);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const guarded = withApiGuard(
+         defineEndpoint({
+            handle: async ({ context: { tx, caller } }) => {
+               await tx
+                  .update(profiles)
+                  .set({ email: 'changed@example.com' })
+                  .where(eq(profiles.id, caller.userId));
+               return { ok: true };
+            },
+         }),
+      );
+
+      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
+      expect(response.status).toBe(500);
+      expect(await getProfileEmail(entitledUserId)).toBe(
+         'entitled@example.com',
+      );
+   });
+
    it('rolls back the endpoint’s write when it throws', async () => {
       mockSignedInAs(entitledUserId);
       vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -127,7 +174,7 @@ describe('withApiGuard on a real database', () => {
          }),
       );
 
-      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
+      const response = await guarded(createWriteRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(500);
       expect(await getProfileEmail(entitledUserId)).toBe(
          'entitled@example.com',
@@ -148,7 +195,7 @@ describe('withApiGuard on a real database', () => {
          }),
       );
 
-      const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
+      const response = await guarded(createWriteRequest(), NO_ROUTE_CONTEXT);
       // The error's status and body reach the client...
       expect(response.status).toBe(409);
       expect(await response.json()).toEqual({ code: 'stale_content' });
