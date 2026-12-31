@@ -18,7 +18,7 @@ tags:
 2. Always use `drizzle-orm` through `withRLS` for regular user queries.
 3. Choose the policy by the table's [[03-system-design/non-functional/database/delete-models|delete model]].
 
-Compare `user_id` as a `uuid`: `nullif(current_setting('app.current_user_id', true), '')::uuid`. The `true` returns NULL on a connection that never set the user; `nullif` turns the `''` a pooled connection reads back after an earlier `withRLS` transaction into NULL, where `''::uuid` would raise an error. Either way the comparison is never true, so the query sees no rows. Comparing `uuid` to `uuid` (not `user_id::text = …`, as core's first policies do) lets an index on `user_id` serve the filter.
+Compare `user_id` as a `uuid`: `nullif(current_setting('app.current_user_id', true), '')::uuid`. The `true` returns NULL on a connection that never set the user; `nullif` turns the `''` a pooled connection reads back after an earlier `withRLS` transaction into NULL, where `''::uuid` would raise an error. Either way the comparison is never true, so the query sees no rows. Comparing `uuid` to `uuid` (not `user_id::text = …`, as core's first two policies did until core migration 0011) lets an index on `user_id` serve the filter.
 
 ## Hard delete and tombstones visible
 
