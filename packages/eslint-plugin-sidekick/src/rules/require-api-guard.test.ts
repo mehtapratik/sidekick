@@ -12,6 +12,9 @@ const ruleTester = new RuleTester({
 });
 
 const GUARD_IMPORT = "import { withApiGuard } from '@sidekick/core/api';";
+const FEATURE_IMPORTS = `import { withSynergyContext } from '@sidekick/features-registry/server';
+     import { FEATURE_KEY } from '@sidekick/sandbox-notes';
+     import { saveNoteEndpoint } from '@sidekick/sandbox-notes/server';`;
 
 ruleTester.run('require-api-guard', requireApiGuard, {
    valid: [
@@ -24,6 +27,14 @@ ruleTester.run('require-api-guard', requireApiGuard, {
       `${GUARD_IMPORT}
      export const dynamic = 'force-dynamic';
      export const GET = withApiGuard(async () => Response.json({}));`,
+      // An endpoint of a feature, with the feature named
+      `${GUARD_IMPORT} ${FEATURE_IMPORTS}
+     export const PUT = withApiGuard(withSynergyContext(saveNoteEndpoint), { feature: FEATURE_KEY });`,
+      // Every signed-in user may call Synergy's endpoints
+      `${GUARD_IMPORT}
+     import { withSynergyContext } from '@sidekick/features-registry/server';
+     import { renameTagEndpoint } from '@sidekick/synergy/server';
+     export const PATCH = withApiGuard(withSynergyContext(renameTagEndpoint));`,
       // Non-route helpers in the same file are fine
       `export function helper() {}`,
    ],
@@ -65,6 +76,16 @@ ruleTester.run('require-api-guard', requireApiGuard, {
              export const GET = withApiGuard(async () => {});
              export async function POST() {}`,
          errors: [{ messageId: 'notGuarded', data: { method: 'POST' } }],
+      },
+      {
+         code: `${GUARD_IMPORT} ${FEATURE_IMPORTS}
+             export const PUT = withApiGuard(withSynergyContext(saveNoteEndpoint));`,
+         errors: [
+            {
+               messageId: 'featureMissing',
+               data: { method: 'PUT', feature: 'sandbox-notes' },
+            },
+         ],
       },
    ],
 });

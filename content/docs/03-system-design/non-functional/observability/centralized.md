@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.observability.centralized
 title: Centralized
 created: 2026-09-19
-updated: 2026-10-23
+updated: 2026-12-31
 kind: spec
-version: 1.1.0
+version: 1.1.1
 tags:
    - system-design
    - observability
@@ -15,7 +15,7 @@ tags:
 
 The primary logging surface is inside [[with-api-guard]], which logs one JSON line per event (shipped in Phase 2, lesson 5):
 
-- Every request, at its end: `api.request` with method, path, userId, status and latency
+- Every request, at its end: `api.request` with method, path, userId, status and latency, and for an error answer its `code` (the same word the client gets: a 409 alone has many reasons)
 - Every 401 and 403: `api.denied` with the error code, and the missing feature or scope
 - Every 500: `api.error` with the error's name, message and stack frames, which the client never sees
 

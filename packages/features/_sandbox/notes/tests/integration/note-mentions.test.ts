@@ -383,6 +383,31 @@ describe('a note save reports its marks', () => {
       expect(await errorCode(response)).toBe('validation_failed');
    });
 
+   it('answers 400 for a mark with no id, and changes nothing', async () => {
+      signInAs(owner);
+      const note = await createNoteWith();
+
+      const response = await save(note, {
+         type: 'doc',
+         content: [
+            {
+               type: 'paragraph',
+               content: [
+                  {
+                     type: 'text',
+                     text: 'linked',
+                     marks: [{ type: TIPTAP_MARK_TYPE_FOR_RELATIONSHIP }],
+                  },
+               ],
+            },
+         ],
+      });
+
+      expect(response.status).toBe(400);
+      expect(await errorCode(response)).toBe('validation_failed');
+      expect(await storedBody(note.id)).toEqual(markedBody());
+   });
+
    it("refuses a source mark on its own list's member (D290)", async () => {
       signInAs(owner);
       const source = await createNoteWith();

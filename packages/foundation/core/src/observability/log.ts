@@ -2,6 +2,8 @@ import 'server-only';
 
 import { DrizzleQueryError } from 'drizzle-orm';
 
+import type { API_ERROR_CODE } from '../http/status';
+
 /** Fields every API event shares.
  *
  *  Never add headers, cookies, tokens, bodies or emails. */
@@ -19,12 +21,17 @@ export interface ApiRequestEvent extends RequestLogContext {
    event: 'api.request';
    /** The HTTP status sent back */
    status: number;
+   /** The error code sent back, for every error answer: a 409 alone has many reasons */
+   code?: string;
    /** How long the request took, in whole milliseconds */
    latencyMs: number;
 }
 
-/** The guard's 401 and 403 codes: the same value the client receives in `{ error, code }` */
-export type DenyCode = 'UNAUTHENTICATED' | 'SCOPE_MISSING' | 'FEATURE_DISABLED';
+/** The guard's 401 and 403 codes: the same value the client receives in `{ code }` */
+export type DenyCode =
+   | typeof API_ERROR_CODE.UNAUTHENTICATED
+   | typeof API_ERROR_CODE.SCOPE_MISSING
+   | typeof API_ERROR_CODE.FEATURE_DISABLED;
 
 /** Every 401 and 403, with what the caller was missing */
 export interface ApiDeniedEvent extends RequestLogContext {

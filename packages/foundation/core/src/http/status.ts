@@ -39,4 +39,12 @@ export const API_ERROR_CODE = Object.freeze({
    NOT_FOUND: 'not_found',
    /** A create's id belongs to something else (D272): 409 */
    ID_IN_USE: 'id_in_use',
+   /** No signed-in caller: 401 */
+   UNAUTHENTICATED: 'unauthenticated',
+   /** An API-key caller lacks the scope the route requires: 403 */
+   SCOPE_MISSING: 'scope_missing',
+   /** The caller does not have the feature the route serves: 403 (D324) */
+   FEATURE_DISABLED: 'feature_disabled',
+   /** A bug: anything thrown that is not an ApiError. No details reach the client: 500 */
+   INTERNAL: 'internal',
 });

@@ -151,21 +151,11 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B14 — A central ownership function for RLS policies
 
-**What:** Every policy calls one SQL function for its ownership check, `USING (app_owns_row(user_id) AND deleted_at IS NULL)`, so a single `CREATE OR REPLACE` changes ownership for every table. A TypeScript helper that writes each table's `pgPolicy` (`deleteModelPolicy(table, self, model)`, generalizing Synergy's `createOwnRowsPolicy`) was discussed alongside it.
+**What:** Every policy calls one SQL function for its ownership check, `USING (app_owns_row(user_id) AND deleted_at IS NULL)`, so a single `CREATE OR REPLACE` changes ownership for every table. A TypeScript helper that writes each table's `pgPolicy` (`deleteModelPolicy(table, self, model)`, generalizing core's `createOwnRowsPolicy`, which Synergy, notes and tasks use) was discussed alongside it.
 
 **Why deferred:** [[D267]] (Synergy lesson 4, 2026-11-17). The check hasn't changed since Phase 1, the likely changes (sharing, workspaces, agents) differ per table, switching later costs the same, and a policy written out in its migration is easier to know. A procedure that writes policies from parameters was rejected outright: a rebuilt database would replay old migrations against its newest version. Core's catalog test is what catches a table missing its policy.
 
 **When to implement:** When an ownership rule must change across most tables at once, or the same change is about to be made to three or more tables' policies.
-
-### B15 — One style for every error response
-
-**What:** `withApiGuard`'s own errors are `{ error, code }` with an English `error` and an UPPER_CASE code (`FEATURE_DISABLED`), while every other error is `{ code }` in snake_case (`stale_content`, `validation_failed`). Also discussed: an `HttpErrorStatus` type (statuses of 400 and above) so an error can't be given a 200.
-
-**Done in part (2026-12-30, [[D334]]):** `HttpErrorStatus` exists, and an `ApiError` takes only it. Core's own codes have an inventory, `API_ERROR_CODE`. Still open: the guard's `{ error, code }` with UPPER_CASE codes.
-
-**Why deferred:** Raised in Synergy lesson 4 (2026-11-20). No client reads error codes yet, and changing the guard's codes changes a contract Phase 2 documented.
-
-**When to implement:** Before the first client reads error codes (the 3b playground or lesson I1, whichever comes first), as one decision for every package.
 
 ### B16 — Writes that survive an error response
 

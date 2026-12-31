@@ -9,13 +9,13 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { toUtcTimestamp } from '@sidekick/core/db/columns';
+import { createOwnRowsPolicy } from '@sidekick/core/db/policies';
 import { profiles } from '@sidekick/core/db/schema';
 
 import {
    createProvenanceChecks,
    provenance,
 } from '../../commons/db-schema/columns';
-import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
 import { entityIndex } from '../../entity/db-schema/entity-index';
 
 /**

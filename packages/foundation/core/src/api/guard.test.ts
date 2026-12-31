@@ -72,8 +72,7 @@ describe('withApiGuard', () => {
 
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({
-         error: 'Unauthorized',
-         code: 'UNAUTHENTICATED',
+         code: 'unauthenticated',
       });
       expect(withRLS).not.toHaveBeenCalled();
       expect(mockHandler).not.toHaveBeenCalled();
@@ -88,8 +87,7 @@ describe('withApiGuard', () => {
 
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
-         error: 'Forbidden',
-         code: 'SCOPE_MISSING',
+         code: 'scope_missing',
       });
       expect(withRLS).not.toHaveBeenCalled();
       expect(mockHandler).not.toHaveBeenCalled();
@@ -122,8 +120,7 @@ describe('withApiGuard', () => {
 
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
-         error: 'Feature disabled',
-         code: 'FEATURE_DISABLED',
+         code: 'feature_disabled',
       });
       expect(getEnabledFeatures).toHaveBeenCalledWith(MOCK_RLS_TX);
       expect(mockHandler).not.toHaveBeenCalled();
@@ -150,7 +147,7 @@ describe('withApiGuard', () => {
       expect(withRLS).toHaveBeenCalledWith(
          MOCK_SESSION_CALLER.userId,
          expect.any(Function),
-         { lockUser: false },
+         { readOnly: true },
       );
       expect(mockHandler).toHaveBeenCalledWith(
          expect.objectContaining({
@@ -203,27 +200,24 @@ describe('withApiGuard', () => {
    });
 
    it.each([
-      ['GET', false],
-      ['HEAD', false],
-      ['POST', true],
-      ['PUT', true],
-      ['PATCH', true],
-      ['DELETE', true],
-   ])(
-      'for a %s, asks withRLS for the user lock: %s',
-      async (method, lockUser) => {
-         await withApiGuard(mockEndpoint)(
-            new Request('http://localhost/api/test', { method }),
-            NO_ROUTE_CONTEXT,
-         );
+      ['GET', { readOnly: true }],
+      ['HEAD', { readOnly: true }],
+      ['POST', { lockUser: true }],
+      ['PUT', { lockUser: true }],
+      ['PATCH', { lockUser: true }],
+      ['DELETE', { lockUser: true }],
+   ])('for a %s, opens the transaction with %o', async (method, options) => {
+      await withApiGuard(mockEndpoint)(
+         new Request('http://localhost/api/test', { method }),
+         NO_ROUTE_CONTEXT,
+      );
 
-         expect(withRLS).toHaveBeenCalledWith(
-            MOCK_SESSION_CALLER.userId,
-            expect.any(Function),
-            { lockUser },
-         );
-      },
-   );
+      expect(withRLS).toHaveBeenCalledWith(
+         MOCK_SESSION_CALLER.userId,
+         expect.any(Function),
+         options,
+      );
+   });
 
    it('reads the body before it opens the transaction', async () => {
       const mockRequest = new Request('http://localhost/api/test', {
@@ -283,7 +277,11 @@ describe('withApiGuard', () => {
          contentSeq: 4,
       });
       expect(loggedEvents()).toEqual([
-         expect.objectContaining({ event: 'api.request', status: 409 }),
+         expect.objectContaining({
+            event: 'api.request',
+            status: 409,
+            code: 'stale_content',
+         }),
       ]);
    });
 
@@ -324,8 +322,7 @@ describe('withApiGuard', () => {
          expect(response.status).toBe(500);
          // Exactly the generic body: no message, stack or SQL reaches the client
          expect(await response.json()).toEqual({
-            error: 'Internal error',
-            code: 'INTERNAL',
+            code: 'internal',
          });
 
          // The details go to the server log instead
@@ -336,7 +333,11 @@ describe('withApiGuard', () => {
                userId: loggedUserId,
                error: expect.objectContaining({ name: 'Error' }),
             },
-            expect.objectContaining({ event: 'api.request', status: 500 }),
+            expect.objectContaining({
+               event: 'api.request',
+               status: 500,
+               code: 'internal',
+            }),
          ]);
       },
    );
@@ -371,11 +372,12 @@ describe('withApiGuard', () => {
                event: 'api.denied',
                ...MOCK_REQUEST_FIELDS,
                userId: null,
-               code: 'UNAUTHENTICATED',
+               code: 'unauthenticated',
             },
             expect.objectContaining({
                event: 'api.request',
                status: 401,
+               code: 'unauthenticated',
                userId: null,
             }),
          ]);
@@ -392,7 +394,7 @@ describe('withApiGuard', () => {
             event: 'api.denied',
             ...MOCK_REQUEST_FIELDS,
             userId: MOCK_KEY_CALLER.userId,
-            code: 'SCOPE_MISSING',
+            code: 'scope_missing',
             scope: 'notes:write',
          });
       });
@@ -407,7 +409,7 @@ describe('withApiGuard', () => {
             event: 'api.denied',
             ...MOCK_REQUEST_FIELDS,
             userId: MOCK_SESSION_CALLER.userId,
-            code: 'FEATURE_DISABLED',
+            code: 'feature_disabled',
             feature: 'taxila',
          });
       });

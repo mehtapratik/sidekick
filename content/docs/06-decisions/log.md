@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2026-12-31
 kind: log
-version: 1.26.0
+version: 1.27.0
 tags:
    - decision
 ---
@@ -17,6 +17,8 @@ The ID column links to each decision's line in its page. A rule that a session w
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-31 | [[D338]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | An editor never saves a note that it could not read: the shared editor checks the content, stops each save after an error and asks for a reload (D338). |
+| 2026-12-31 |  | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | The guard's own errors answer `{ code }` with a snake_case code (`unauthenticated`, `scope_missing`, `feature_disabled`, `internal`), like every other error; the English `error` field is gone (backlog B15 done). |
+| 2026-12-31 | [[D336]] | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | Each `GET` and `HEAD` runs in a `REPEATABLE READ`, `READ ONLY` transaction, so a read sees one moment of the database and cannot write (D336). |
 | 2026-12-30 | [[D335]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | A function that writes, or whose answer depends on the caller, takes the context first; a function that only reads rows takes `tx`; a pure decision takes `EntityAccess` (D335). |
 | 2026-12-30 | [[D333]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every endpoint is a definition: `defineEndpoint` (core) or `defineEntityEndpoint` (Synergy, for entities in any package) names its schemas, status and ETag; `handle` gets parsed input and the context and returns JSON; the lock follows the method; `withApiGuard` takes nothing else (D333). |
 | 2026-12-30 | [[D334]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | An expected failure is thrown, from any depth, as an `ApiError` (`SynergyError` in Synergy); the guard rolls back and answers with it; anything else thrown is a 500 (D334). |

@@ -76,8 +76,9 @@ export interface Endpoint<Context> {
 }
 
 /**
- * Methods that only read: the guard takes no user lock and reads no body for
- * them, and only they get a 304 for a cached copy.
+ * Methods that only read: the guard runs them in a transaction that sees one
+ * moment of the database and cannot write (D336), takes no user lock and reads
+ * no body for them, and only they get a 304 for a cached copy.
  */
 export const READ_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
 

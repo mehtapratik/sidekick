@@ -57,9 +57,14 @@ const tiptapAnchorableNodeSchema = z.union([
       .transform(({ marks }) => ({ text: '\n', marks })),
 ]);
 
+// A mark whose id is missing reads as an empty id, never as no mark: the
+// caller's id check then refuses the save with 400. Read as no mark, it would
+// let a broken editor remove every link of a note in one save.
 const tiptapMarkSchema = z.object({
    type: z.string(),
-   attrs: z.object({ relationshipId: z.string() }),
+   attrs: z
+      .object({ relationshipId: z.string() })
+      .catch({ relationshipId: '' }),
 });
 
 // The relationship ids that the marks of one type name
