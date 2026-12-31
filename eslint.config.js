@@ -372,59 +372,24 @@ export default defineConfig(
    },
    {
       // Every Synergy write takes the per-user lock first (D202): each insert,
-      // update or delete in the repository must sit inside withUserLock(...).
-      files: ['packages/platform/synergy/src/*/repository/**/*.ts'],
+      // update or delete must sit inside withUserLock(...).
+      files: ['packages/platform/synergy/src/**/*.ts'],
+      ignores: ['**/*.test.ts'],
       plugins: { sidekick: sidekickPlugin },
       rules: {
          'sidekick/require-user-lock': 'error',
       },
    },
    {
-      // Inside a package the arrow is api -> repository -> db, and every layer
-      // may read contracts (D332). A file two layers use sits in the lower one.
+      // One folder for each noun, one file for each operation (D332). Code lives
+      // in the smallest folder that holds all its users: the operation, then
+      // commons/ of its noun, then src/commons/. Only server.ts imports an
+      // operation; contracts and tables import only other shapes.
       files: ['packages/{features,platform}/**/src/**/*.ts'],
+      ignores: ['**/*.test.ts'],
+      plugins: { sidekick: sidekickPlugin },
       rules: {
-         'import-x/no-restricted-paths': [
-            'error',
-            {
-               basePath: import.meta.dirname,
-               zones: [
-                  {
-                     target:
-                        'packages/{features,platform}/**/src/**/repository/**',
-                     from: 'packages/{features,platform}/**/src/**/api/**',
-                     message:
-                        'The repository never imports the API layer. Move the shared function into repository/.',
-                  },
-                  {
-                     target: 'packages/{features,platform}/**/src/**/api/**',
-                     from: 'packages/{features,platform}/**/src/**/db/**',
-                     message:
-                        'The API layer reads the database through the repository.',
-                  },
-                  {
-                     target: 'packages/{features,platform}/**/src/**/db/**',
-                     from: 'packages/{features,platform}/**/src/**/{api,repository}/**',
-                     message: 'A table definition imports contracts only.',
-                  },
-                  {
-                     target:
-                        'packages/{features,platform}/**/src/**/contracts/**',
-                     from: 'packages/{features,platform}/**/src/**/{api,repository,db}/**',
-                     message:
-                        'Contracts reach the browser, so they import no server code.',
-                  },
-                  {
-                     // Only a package with noun folders matches this target
-                     target:
-                        'packages/{features,platform}/**/src/*/{api,contracts,db,repository}/**',
-                     from: 'packages/{features,platform}/**/src/{server,contracts,react}.ts',
-                     message:
-                        'Entry points are for other packages. Import the file that defines the name (D275).',
-                  },
-               ],
-            },
-         ],
+         'sidekick/no-cross-slice-imports': 'error',
       },
    },
    {

@@ -33,6 +33,11 @@ ruleTester.run('require-user-lock', requireUserLock, {
       `export async function getEntity(tx, id) {
         return tx.select().from(entityIndex).where(match);
      }`,
+      // A hash's update writes no table
+      `import { createHash } from 'node:crypto';
+     export function hashRequest(data) {
+        return createHash('sha256').update(JSON.stringify(data)).digest('base64url');
+     }`,
    ],
    invalid: [
       {
@@ -56,6 +61,11 @@ ruleTester.run('require-user-lock', requireUserLock, {
          code: `${LOCK_IMPORT}
              export const save = otherWrapper(async (tx) => tx.insert(entityIndex).values({}));`,
          errors: [{ messageId: 'notLocked', data: { method: 'insert' } }],
+      },
+      {
+         // Only createHash is skipped: any other call's update still counts
+         code: `export function save(tx) { return tx.select().update(entityIndex); }`,
+         errors: [{ messageId: 'notLocked', data: { method: 'update' } }],
       },
       {
          // One wrapped write doesn't cover an unwrapped one in the same file
