@@ -14,25 +14,21 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
-import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { changeEntityStatusEndpoint } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
-import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { readEntityEndpoint } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
-import { createApplyTagHandler } from '../../src/tag/apply-tag';
+import { applyTagEndpoint } from '../../src/tag/apply-tag';
 import {
    tagSchema,
    tagsPageSchema,
    type Tag,
    type TagsPage,
 } from '../../src/tag/commons/contracts/tag';
-import { listTagsHandler } from '../../src/tag/list-tags';
-import { createRemoveTagHandler } from '../../src/tag/remove-tag';
-import { renameTagHandler } from '../../src/tag/rename-tag';
-import { signInAs } from '../helpers';
+import { listTagsEndpoint } from '../../src/tag/list-tags';
+import { removeTagEndpoint } from '../../src/tag/remove-tag';
+import { renameTagEndpoint } from '../../src/tag/rename-tag';
+import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
 
 // The real guard, handlers and database; only the Supabase session is faked
 // (see signInAs).
@@ -45,35 +41,16 @@ const testAdminDb = createTestAdminDb();
 
 const stranger = randomUUID();
 
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, type: 'task', entitlement: TASKS },
-   ],
-]);
-
 // The same guard options as apps/app's route files
-const POST_TAG = withApiGuard(createApplyTagHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
-const DELETE_TAG = withApiGuard(createRemoveTagHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const POST_TAG = withApiGuard(withSynergyContext(applyTagEndpoint));
+const DELETE_TAG = withApiGuard(withSynergyContext(removeTagEndpoint));
 
-const GET_ENTITY = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
+const GET_ENTITY = withApiGuard(withSynergyContext(readEntityEndpoint));
 const PATCH_STATUS = withApiGuard(
-   createChangeEntityStatusHandler(LINKABLE_TYPES),
-   { lockUser: true },
+   withSynergyContext(changeEntityStatusEndpoint),
 );
-const GET_TAGS = withApiGuard(listTagsHandler);
-const PATCH_TAG = withApiGuard(renameTagHandler, { lockUser: true });
+const GET_TAGS = withApiGuard(withSynergyContext(listTagsEndpoint));
+const PATCH_TAG = withApiGuard(withSynergyContext(renameTagEndpoint));
 
 // A new owner for each test, so no test sees another one's tags
 let owner: string;

@@ -1,6 +1,15 @@
 import { vi } from 'vitest';
 
 import { createServerClient } from '@sidekick/core/supabase/server';
+import { createSynergyContextWrapper } from '@sidekick/synergy/server';
+
+import { LINKABLE_TYPES } from '../src/server';
+
+/**
+ * The registry's `withSynergyContext`, for this package's own linkable types:
+ * a feature package may not import the registry, which sits above it.
+ */
+export const withSynergyContext = createSynergyContextWrapper(LINKABLE_TYPES);
 
 /**
  * Makes the next requests arrive signed in as this user. The test file must

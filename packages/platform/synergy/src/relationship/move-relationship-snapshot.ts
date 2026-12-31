@@ -1,17 +1,13 @@
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   parseRequestBody,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns, type Actor } from '../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
 import type { LinkableTypes } from '../commons/linkable-type';
 import { recordEvent } from '../commons/outbox';
 import {
@@ -19,11 +15,9 @@ import {
    toRelationshipEnds,
    type TargetedRelationshipRow,
 } from '../commons/relationship-row';
+import type { Relationship } from './commons/contracts/relationship';
 import { requireLiveEnds } from './commons/relationship-checks';
-import {
-   readRelationshipBody,
-   type RelationshipRouteParams,
-} from './commons/relationship-response';
+import { readRelationshipBody } from './commons/relationship-response';
 import { getRelationshipType } from './commons/relationship-types';
 import { requireLiveRelationship } from './commons/relationships';
 import { relationships } from './db-schema/relationships';
@@ -44,52 +38,28 @@ interface MoveRelationshipSnapshotRequest extends z.infer<
  * 200 with the relationship. A repeat that matches the snapshot answers the same
  * relationship and writes nothing (D272). An association answers 422
  * `not_a_reference`, and a target that has moved past the counters answers 409
- * `snapshot_outdated`. The route gives it the registry's map of linkable types.
+ * `snapshot_outdated`.
  */
-export function createMoveRelationshipSnapshotHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<RelationshipRouteParams> {
-   return async function handleMoveRelationshipSnapshot({
-      tx,
-      req,
-      params,
-      caller,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const moveRelationshipSnapshotEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: moveRelationshipSnapshotRequestSchema,
+   async handle({
+      context,
+      params: { id },
+      body: requested,
+   }): Promise<Relationship> {
+      const { tx, linkableTypes, enabledFeatures, actor } = context;
+      const row = await moveRelationshipSnapshot(tx, {
+         relationshipId: id,
+         requested,
+         actor,
+         linkableTypes,
+         enabledFeatures,
+      });
 
-      const parsed = await parseRequestBody(
-         req,
-         moveRelationshipSnapshotRequestSchema,
-      );
-      if (!parsed.ok) {
-         return parsed.response;
-      }
-
-      try {
-         const enabledFeatures = await readEnabledFeatures();
-         const row = await moveRelationshipSnapshot(tx, {
-            relationshipId: id,
-            requested: parsed.data,
-            actor: identifyActor(caller),
-            linkableTypes,
-            enabledFeatures,
-         });
-
-         return Response.json(
-            await readRelationshipBody(tx, row, linkableTypes, enabledFeatures),
-         );
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return readRelationshipBody(tx, row, linkableTypes, enabledFeatures);
+   },
+});
 
 /** What moveRelationshipSnapshot needs to move a reference's snapshot */
 interface MoveRelationshipSnapshotPayload {

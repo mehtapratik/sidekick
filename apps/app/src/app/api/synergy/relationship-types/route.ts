@@ -1,5 +1,8 @@
 import { withApiGuard } from '@sidekick/core/api';
-import { listRelationshipTypesHandler } from '@sidekick/synergy/server';
+import { withSynergyContext } from '@sidekick/features-registry/server';
+import { listRelationshipTypesEndpoint } from '@sidekick/synergy/server';
 
-/** Lists the relationship-type vocabulary (see listRelationshipTypesHandler) */
-export const GET = withApiGuard(listRelationshipTypesHandler);
+/** Lists the relationship-type vocabulary (see listRelationshipTypesEndpoint) */
+export const GET = withApiGuard(
+   withSynergyContext(listRelationshipTypesEndpoint),
+);

@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { buildLinkableTypeKey } from '@sidekick/synergy/server';
 
 import { ALL_FEATURES } from './index';
-import { buildLinkableTypes, LINKABLE_TYPES } from './server';
+import { LINKABLE_TYPE_REGISTRATIONS } from './server';
 
-describe('LINKABLE_TYPES', () => {
+describe('LINKABLE_TYPE_REGISTRATIONS', () => {
    it('has one entry per sandbox type', () => {
-      expect([...LINKABLE_TYPES.keys()].sort()).toEqual(
+      expect(
+         LINKABLE_TYPE_REGISTRATIONS.map(({ provider, type }) =>
+            buildLinkableTypeKey(provider, type),
+         ).sort(),
+      ).toEqual(
          [
             buildLinkableTypeKey('sandbox-notes', 'note'),
             buildLinkableTypeKey('sandbox-tasks', 'task'),
@@ -17,21 +21,8 @@ describe('LINKABLE_TYPES', () => {
 
    it('gates each type by a feature that exists', () => {
       const featureKeys = ALL_FEATURES.map((feature) => feature.key);
-      for (const registration of LINKABLE_TYPES.values()) {
+      for (const registration of LINKABLE_TYPE_REGISTRATIONS) {
          expect(featureKeys).toContain(registration.entitlement);
       }
-   });
-});
-
-describe('buildLinkableTypes', () => {
-   it('throws on a duplicate provider and type', () => {
-      const registration = {
-         provider: 'sandbox-notes',
-         type: 'note',
-         entitlement: 'sandbox-notes',
-      };
-      expect(() => buildLinkableTypes([registration, registration])).toThrow(
-         'Duplicate linkable type: sandbox-notes/note',
-      );
    });
 });

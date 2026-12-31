@@ -1,24 +1,21 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns, type Actor } from '../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import { requireLiveEntity, type EntityRouteParams } from '../commons/entities';
-import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
+import { requireLiveEntity } from '../commons/entities';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
 import { recordEvent } from '../commons/outbox';
 import { markEntityUpdated } from './commons/tags';
 import { tagApplications } from './db-schema/tag-applications';
 import { tags } from './db-schema/tags';
 
 /** The dynamic segments of `/api/synergy/entities/[id]/tags/[tagId]` */
-interface EntityTagRouteParams extends EntityRouteParams {
-   tagId: string;
-}
+const entityTagParamsSchema = idParamsSchema.extend({ tagId: z.uuid() });
 
 /**
  * `DELETE /api/synergy/entities/:id/tags/:tagId`: takes the tag off the entity
@@ -26,46 +23,15 @@ interface EntityTagRouteParams extends EntityRouteParams {
  * that is not a tag of the user answers 404. Unlike an unlink (D281), it needs
  * the entity's entitlement: a tag shows only on the entity itself (D324).
  */
-export function createRemoveTagHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<EntityTagRouteParams> {
-   return async function handleRemoveTag({
-      tx,
-      params,
-      caller,
-      readEnabledFeatures,
-   }) {
-      const { id, tagId } = params;
-      if (
-         z.uuid().safeParse(id).error !== undefined ||
-         z.uuid().safeParse(tagId).error !== undefined
-      ) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const removeTagEndpoint = defineEntityEndpoint({
+   params: entityTagParamsSchema,
+   async handle({ context, params: { id, tagId } }): Promise<void> {
+      const { tx, linkableTypes, enabledFeatures, actor } = context;
+      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
 
-      try {
-         await requireLiveEntity(
-            tx,
-            id,
-            linkableTypes,
-            await readEnabledFeatures(),
-         );
-
-         await removeTag(tx, {
-            entityId: id,
-            tagId,
-            actor: identifyActor(caller),
-         });
-
-         return new Response(null, { status: HTTP_STATUS.OK });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      await removeTag(tx, { entityId: id, tagId, actor });
+   },
+});
 
 /** What removeTag needs to take a tag off an entity */
 interface RemoveTagPayload {

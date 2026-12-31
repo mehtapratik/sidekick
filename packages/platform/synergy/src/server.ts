@@ -1,22 +1,28 @@
 import 'server-only';
 
 /**
- * Synergy's server entry point: the route handlers, and the functions providers
- * call inside their withRLS transaction. server-only makes a browser bundle that imports it
+ * Synergy's server entry point: its endpoints, the way any package makes an
+ * endpoint that works with entities (defineEntityEndpoint), and the functions
+ * providers call inside their transaction. server-only makes a browser bundle that imports it
  * fail to build (D199).
  */
 export {
    decideEntityAvailability,
    getEntity,
    type EntityIndexRow,
-   type EntityRouteParams,
    type GetEntityOptions,
    type LinkableEntity,
 } from './commons/entities';
-export { createSynergyErrorResponse, SynergyError } from './commons/errors';
+export { SynergyError } from './commons/errors';
+export type { EntityAccess, SynergyContext } from './commons/context';
+export {
+   createSynergyContextWrapper,
+   defineEntityEndpoint,
+} from './commons/entity-endpoint';
 export { identifyActor, type Actor } from './commons/actor';
 export {
    buildLinkableTypeKey,
+   buildLinkableTypes,
    type LinkableTypeServer,
    type LinkableTypes,
 } from './commons/linkable-type';
@@ -29,22 +35,22 @@ export {
    saveEntityContent,
    type SaveEntityContentPayload,
 } from './entity/save-entity-content';
-export { createReadEntityHandler } from './entity/read-entity';
-export { createChangeEntityStatusHandler } from './entity/change-entity-status';
+export { readEntityEndpoint } from './entity/read-entity';
+export { changeEntityStatusEndpoint } from './entity/change-entity-status';
 export { deleteEntity, type DeleteEntityPayload } from './entity/delete-entity';
-export { createListEntityVersionsHandler } from './version-history/list-versions';
-export { listRelationshipTypesHandler } from './relationship/list-relationship-types';
-export { createCreateRelationshipHandler } from './relationship/create-relationship/create-relationship';
-export { createReadRelationshipHandler } from './relationship/read-relationship';
-export { createUpdateRelationshipHandler } from './relationship/update-relationship';
-export { deleteRelationshipHandler } from './relationship/delete-relationship';
-export { createListRelationshipsHandler } from './relationship/list-relationships';
-export { createMoveRelationshipSnapshotHandler } from './relationship/move-relationship-snapshot';
+export { listEntityVersionsEndpoint } from './version-history/list-versions';
+export { listRelationshipTypesEndpoint } from './relationship/list-relationship-types';
+export { createRelationshipEndpoint } from './relationship/create-relationship/create-relationship';
+export { readRelationshipEndpoint } from './relationship/read-relationship';
+export { updateRelationshipEndpoint } from './relationship/update-relationship';
+export { deleteRelationshipEndpoint } from './relationship/delete-relationship';
+export { listRelationshipsEndpoint } from './relationship/list-relationships';
+export { moveRelationshipSnapshotEndpoint } from './relationship/move-relationship-snapshot';
 export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
 } from './relationship/save-entity-refs/save-entity-refs';
-export { createApplyTagHandler } from './tag/apply-tag';
-export { createRemoveTagHandler } from './tag/remove-tag';
-export { renameTagHandler } from './tag/rename-tag';
-export { listTagsHandler } from './tag/list-tags';
+export { applyTagEndpoint } from './tag/apply-tag';
+export { removeTagEndpoint } from './tag/remove-tag';
+export { renameTagEndpoint } from './tag/rename-tag';
+export { listTagsEndpoint } from './tag/list-tags';

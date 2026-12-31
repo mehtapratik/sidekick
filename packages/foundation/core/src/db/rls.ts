@@ -20,7 +20,7 @@ export type RlsTxWork<Args extends unknown[], Result> = (
 
 /** Extra work withRLS does before it runs fn */
 export interface RlsOptions {
-   /** Take the user's lock before fn runs. Every write route sets it. */
+   /** Take the user's lock before fn runs. withApiGuard sets it for every method except `GET` and `HEAD`. */
    lockUser?: boolean;
 }
 

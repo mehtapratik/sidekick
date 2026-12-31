@@ -2,12 +2,11 @@ import { createHash } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 
-import { createErrorResponse } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
 import { currentUserId } from '../../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
+import { SynergyError } from '../../commons/errors';
 import { idempotencyKeys } from '../db-schema/idempotency-keys';
 
 /** The header a client sends to make a create safe to retry */
@@ -16,42 +15,22 @@ const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 /** Longest key we store: a UUID is 36 characters, so this is generous */
 const IDEMPOTENCY_KEY_MAX_LENGTH = 255;
 
-interface IdempotencyKeyResultOK {
-   ok: true;
-   /** The client's key, or undefined when the request has none */
-   key: string | undefined;
-}
-
-interface IdempotencyKeyResultNotOK {
-   ok: false;
-   /** The 400 to send back */
-   response: Response;
-}
-
-/** The outcome of reading a request's Idempotency-Key header */
-type IdempotencyKeyResult = IdempotencyKeyResultOK | IdempotencyKeyResultNotOK;
-
 /**
- * Reads the optional Idempotency-Key header. A request with no header has no
- * key and is not stored; an empty or oversized one is refused.
+ * Reads the optional Idempotency-Key header: the client's key, or `undefined`
+ * when the request has none and is not stored. Throws SynergyError
+ * `invalid_idempotency_key` (400) for an empty or oversized key.
  */
-export function readIdempotencyKey(req: Request): IdempotencyKeyResult {
-   const key = req.headers.get(IDEMPOTENCY_KEY_HEADER);
+export function readIdempotencyKey(headers: Headers): string | undefined {
+   const key = headers.get(IDEMPOTENCY_KEY_HEADER);
    if (key === null) {
-      return { ok: true, key: undefined };
+      return undefined;
    }
 
    if (key.length === 0 || key.length > IDEMPOTENCY_KEY_MAX_LENGTH) {
-      return {
-         ok: false,
-         response: createErrorResponse(
-            SYNERGY_ERROR_CODE.INVALID_IDEMPOTENCY_KEY,
-            HTTP_STATUS.BAD_REQUEST,
-         ),
-      };
+      throw new SynergyError(SYNERGY_ERROR_CODE.INVALID_IDEMPOTENCY_KEY);
    }
 
-   return { ok: true, key };
+   return key;
 }
 
 /**

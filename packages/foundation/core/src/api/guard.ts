@@ -8,47 +8,42 @@ import {
    toLoggedError,
    type ApiDeniedEvent,
 } from '../observability/log';
+import { ApiError } from './api-error';
 import { resolveApiCaller, type ApiCaller } from './auth';
+import { runEndpoint, type Endpoint } from './endpoint';
+import type { RouteParams } from './validation';
 
-/** Extra checks withApiGuard runs before the handler */
+/** Extra checks withApiGuard runs before the endpoint */
 export interface GuardOptions {
    /** Key of the feature the caller must be entitled to */
    feature?: string;
    /** Scope an API-key caller must hold; session callers skip this check */
    requireScope?: string;
-   /** Take the user's lock at the start of the transaction. Every write route sets it. */
-   lockUser?: boolean;
 }
-
-/** A route with no dynamic segments */
-export type NoRouteParams = Record<string, never>;
 
 /**
  * Next.js's second route-handler argument. A route with dynamic segments gets
  * them as a promise; a route with none gets no `params` at all.
  */
-export interface RouteContext<Params> {
-   params?: Promise<Params>;
+export interface RouteContext {
+   params?: Promise<RouteParams>;
 }
 
-/** What withApiGuard hands a route handler */
-export interface ApiHandlerArgs<Params> {
+/** What withApiGuard gives every endpoint: the caller, inside their transaction */
+export interface ApiContext {
    /** The RLS transaction opened for the caller */
    tx: RlsTx;
    /** Who is calling */
    caller: ApiCaller;
-   /** The incoming request */
-   req: Request;
-   /** The route's dynamic segments, already awaited, such as `{ id }` */
-   params: Params;
    /** Reads the caller's enabled feature keys; the query runs at most once per request */
    readEnabledFeatures: () => Promise<string[]>;
 }
 
-/** A route handler that runs inside withApiGuard */
-export type ApiHandler<Params = NoRouteParams> = (
-   args: ApiHandlerArgs<Params>,
-) => Promise<Response>;
+/**
+ * Methods that only read: they take no user lock and send no body. Every other
+ * method may write, so it takes the user's lock before anything else.
+ */
+const READ_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
 
 /** The error-shape table from contracts.md: one place maps a code to its status and message */
 const GUARD_ERRORS = {
@@ -85,17 +80,6 @@ function isMissingScope(caller: ApiCaller, scope?: string): boolean {
 type GuardDenial = Pick<ApiDeniedEvent, 'code' | 'feature' | 'scope'>;
 
 /**
- * Carries a handler's error response out of withRLS's transaction. Throwing it
- * rolls the transaction back; the guard then returns the response (D268).
- */
-class ErrorResponseRollback extends Error {
-   constructor(readonly response: Response) {
-      super('Rolled back for an error response');
-      this.name = 'ErrorResponseRollback';
-   }
-}
-
-/**
  * Builds a reader of the caller's enabled features that queries once and then
  * answers from the first result. It lives for one transaction only: never cache
  * authorization across requests, because a revoked feature must stop at once.
@@ -108,15 +92,15 @@ function createEnabledFeaturesReader(tx: RlsTx): () => Promise<string[]> {
 }
 
 /**
- * The auth, scope and feature checks, then the handler. Decides and never logs:
+ * The auth, scope and feature checks, then the endpoint. Decides and never logs:
  * withApiGuard logs what it returns, and what it throws.
  */
-async function authorizeAndHandle<Params>(
+async function authorizeAndHandle(
    caller: ApiCaller | undefined,
-   handler: ApiHandler<Params>,
+   endpoint: Endpoint<ApiContext>,
    opts: GuardOptions,
    req: Request,
-   ctx: RouteContext<Params>,
+   ctx: RouteContext,
 ): Promise<Response | GuardDenial> {
    // No caller: nobody signed in, or an API key we can't look up yet (Phase 9)
    if (!caller) {
@@ -128,10 +112,12 @@ async function authorizeAndHandle<Params>(
       return { code: 'SCOPE_MISSING', scope: opts.requireScope };
    }
 
-   // Awaited before the transaction, so no pooled connection waits on it.
-   // Next.js sends no params only to a route with no dynamic segments, whose
-   // handler takes NoRouteParams, and `{}` is that value.
-   const params = ((await ctx.params) ?? {}) as Params;
+   // Read before the transaction, so no pooled connection and no user lock
+   // waits on a slow client. Next.js sends no params to a route with no
+   // dynamic segments. The endpoint parses both at its own step.
+   const isRead = READ_METHODS.includes(req.method);
+   const params = (await ctx.params) ?? {};
+   const rawBody = isRead ? undefined : await req.text().catch(() => undefined);
 
    try {
       return await withRLS(
@@ -146,49 +132,43 @@ async function authorizeAndHandle<Params>(
                return { code: 'FEATURE_DISABLED', feature: opts.feature };
             }
 
-            const response = await handler({
-               tx,
-               caller,
+            // A failure is a throw, so it undoes everything the endpoint wrote (D268)
+            return runEndpoint(endpoint, {
+               context: { tx, caller, readEnabledFeatures },
                req,
                params,
-               readEnabledFeatures,
+               rawBody,
             });
-
-            // An error response undoes everything the handler wrote (D268),
-            // whatever order it wrote in
-            if (response.status >= HTTP_STATUS.BAD_REQUEST) {
-               throw new ErrorResponseRollback(response);
-            }
-
-            return response;
          },
-         {
-            lockUser: opts.lockUser,
-         },
+         { lockUser: !isRead },
       );
    } catch (error) {
-      if (error instanceof ErrorResponseRollback) {
-         return error.response;
+      // withRLS has rolled the transaction back: an expected failure answers
+      // with its own status and body (D334), anything else is a bug (500)
+      if (error instanceof ApiError) {
+         return Response.json(error.toBody(), { status: error.status });
       }
       throw error;
    }
 }
 
 /**
- * Wraps a route handler with authentication, scope and feature checks, and runs it
+ * Wraps an endpoint with authentication, scope and feature checks, and runs it
  * inside one RLS transaction for the caller. Every App Router route handler must use it.
- * @param handler Runs only for an authenticated, permitted caller
- * @param opts Feature the caller must be entitled to, scope a key caller must hold, and whether to take the user's lock
+ * @param endpoint Made by defineEndpoint (or defineEntityEndpoint and its context wrapper); runs only for an authenticated, permitted caller
+ * @param opts Feature the caller must be entitled to, and scope a key caller must hold
  * @returns A Next.js route handler
  * @description
  * - It runs from cheapest to most expensive
+ * - Every method except `GET` and `HEAD` takes the user's lock first in the transaction
+ * - An ApiError the endpoint throws becomes its error response; any other throw is a 500
  * - A request stops at the first failure
  * - It is the one place that logs: api.denied, api.error, then api.request for every request
  */
-export function withApiGuard<Params = NoRouteParams>(
-   handler: ApiHandler<Params>,
+export function withApiGuard(
+   endpoint: Endpoint<ApiContext>,
    opts: GuardOptions = {},
-): (req: Request, ctx: RouteContext<Params>) => Promise<Response> {
+): (req: Request, ctx: RouteContext) => Promise<Response> {
    return async function apiGuard(req, ctx) {
       const startedAt = performance.now();
       const request = { method: req.method, path: new URL(req.url).pathname };
@@ -203,7 +183,7 @@ export function withApiGuard<Params = NoRouteParams>(
          // `await`, not a bare promise: the try/catch only catches a rejection it awaits
          const outcome = await authorizeAndHandle(
             caller,
-            handler,
+            endpoint,
             opts,
             req,
             ctx,

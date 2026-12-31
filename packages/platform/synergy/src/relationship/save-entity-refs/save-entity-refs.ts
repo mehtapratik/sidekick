@@ -403,7 +403,7 @@ async function createMentionedRelationships(
    // One at a time: an id sent twice must find the row its first copy created
    for (const newMentionedRelationship of newMentionedRelationships) {
       const request = { ...newMentionedRelationship, fromId: entityId };
-      const result = await createOrReplay({
+      await createOrReplay({
          find: () => getRelationship(tx, request.id),
          matches: (existing) => matchesMentionedCreate(existing, request),
          create: () =>
@@ -415,10 +415,6 @@ async function createMentionedRelationships(
                enabledFeatures,
             }),
       });
-
-      if (!result.ok) {
-         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
-      }
    }
 }
 
@@ -466,7 +462,7 @@ async function createAnchoredRelationships(
          linkableTypes,
          enabledFeatures,
       };
-      const result = await createOrReplay({
+      await createOrReplay({
          find: () => getRelationship(tx, request.id),
          matches: (existing) =>
             matchesAnchoredCreate(existing, entityId, request),
@@ -479,10 +475,6 @@ async function createAnchoredRelationships(
                  })
                : addListMember(tx, { ...request, ...target }),
       });
-
-      if (!result.ok) {
-         throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
-      }
    }
 }
 

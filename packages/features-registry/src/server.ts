@@ -3,35 +3,22 @@ import 'server-only';
 import { LINKABLE_TYPES as SANDBOX_NOTES } from '@sidekick/sandbox-notes/server';
 import { LINKABLE_TYPES as SANDBOX_TASKS } from '@sidekick/sandbox-tasks/server';
 import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
+   createSynergyContextWrapper,
    type LinkableTypeServer,
 } from '@sidekick/synergy/server';
 
-/**
- * Collects registrations into the map Synergy receives (D200). Throws on two
- * registrations for the same provider and type: the second would silently
- * replace the first.
- * @param registrations Every package's linkable types
- */
-export function buildLinkableTypes(
-   registrations: ReadonlyArray<LinkableTypeServer>,
-): LinkableTypes {
-   const map = new Map<string, LinkableTypeServer>();
-
-   for (const reg of registrations) {
-      const key = buildLinkableTypeKey(reg.provider, reg.type);
-      if (map.has(key)) {
-         throw new Error(`Duplicate linkable type: ${key}`);
-      }
-      map.set(key, reg);
-   }
-
-   return map;
-}
-
-/** Every linkable type in the system, for Synergy's handlers */
-export const LINKABLE_TYPES: LinkableTypes = buildLinkableTypes([
+/** Every package's linkable types: the registry is the only place that knows them all (D200) */
+export const LINKABLE_TYPE_REGISTRATIONS: ReadonlyArray<LinkableTypeServer> = [
    ...SANDBOX_NOTES,
    ...SANDBOX_TASKS,
-]);
+];
+
+/**
+ * Gives an entity endpoint (defineEntityEndpoint) its context, for every
+ * linkable type in the system. Every route of an entity endpoint uses it:
+ * `withApiGuard(withSynergyContext(renameTagEndpoint))`. It throws when the app
+ * loads if two packages register the same provider and type.
+ */
+export const withSynergyContext = createSynergyContextWrapper(
+   LINKABLE_TYPE_REGISTRATIONS,
+);

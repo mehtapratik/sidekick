@@ -1,18 +1,16 @@
 import { and, desc, eq, lt, type InferSelectModel } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import { requireLiveEntity, type EntityRouteParams } from '../commons/entities';
-import { createSynergyErrorResponse } from '../commons/errors';
-import type { LinkableTypes } from '../commons/linkable-type';
+import { requireLiveEntity } from '../commons/entities';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import {
    createPage,
    decodeCursor,
    encodeCursor,
+   pageQuerySchema,
    toFetchLimit,
 } from '../commons/paging';
 import type { Version, VersionsPage } from './commons/contracts/version';
@@ -31,62 +29,33 @@ const versionCursorSchema = z.object({ before: z.int().positive() });
  * answer 404 (D209); an entity of a module the caller lacks answers 403
  * `locked` (D324); a cursor this API didn't make answers 400.
  */
-export function createListEntityVersionsHandler(
-   linkableTypes: LinkableTypes,
-): ApiHandler<EntityRouteParams> {
-   return async function listEntityVersions({
-      tx,
-      req,
-      params,
-      readEnabledFeatures,
-   }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const listEntityVersionsEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   query: pageQuerySchema,
+   async handle({
+      context,
+      params: { id },
+      query: { cursor },
+   }): Promise<VersionsPage> {
+      const { tx, linkableTypes, enabledFeatures } = context;
+      const position = decodeCursor(cursor, versionCursorSchema);
 
-      const cursor = new URL(req.url).searchParams.get('cursor');
-      const before =
-         cursor === null
-            ? undefined
-            : decodeCursor(cursor, versionCursorSchema)?.before;
-      if (cursor !== null && before === undefined) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.INVALID_CURSOR,
-            HTTP_STATUS.BAD_REQUEST,
-         );
-      }
+      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
+      const rows = await listVersions(tx, {
+         entityId: id,
+         before: position?.before,
+         limit: toFetchLimit(PAGE_SIZE),
+      });
+      const page = createPage(rows, PAGE_SIZE, (last) =>
+         encodeCursor({ before: last.version }),
+      );
 
-      try {
-         await requireLiveEntity(
-            tx,
-            id,
-            linkableTypes,
-            await readEnabledFeatures(),
-         );
-
-         const rows = await listVersions(tx, {
-            entityId: id,
-            before,
-            limit: toFetchLimit(PAGE_SIZE),
-         });
-         const page = createPage(rows, PAGE_SIZE, (last) =>
-            encodeCursor({ before: last.version }),
-         );
-
-         const body: VersionsPage = {
-            versions: page.items.map(toVersion),
-            nextCursor: page.nextCursor,
-         };
-         return Response.json(body);
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
-}
+      return {
+         versions: page.items.map(toVersion),
+         nextCursor: page.nextCursor,
+      };
+   },
+});
 
 /** Which page of an entity's version log to read */
 interface ListVersionsOptions {

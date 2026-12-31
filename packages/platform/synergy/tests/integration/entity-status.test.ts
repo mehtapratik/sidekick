@@ -6,19 +6,15 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
-import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { changeEntityStatusEndpoint } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
-import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { readEntityEndpoint } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import {
    markEntityActive,
    markEntitySuperseded,
 } from '../../src/relationship/commons/entities';
-import { signInAs } from '../helpers';
+import { NOTES, signInAs, withSynergyContext } from '../helpers';
 
 // Proves PATCH /api/synergy/entities/:id/status end to end: the real guard,
 // handler and database, with only the Supabase session faked (see signInAs).
@@ -32,20 +28,9 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-const NOTES = 'sandbox-notes';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-]);
-
 // The same guard options as apps/app's route files
-const PATCH = withApiGuard(createChangeEntityStatusHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
-const GET = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
+const PATCH = withApiGuard(withSynergyContext(changeEntityStatusEndpoint));
+const GET = withApiGuard(withSynergyContext(readEntityEndpoint));
 
 function setStatus(id: string, status: string) {
    return PATCH(

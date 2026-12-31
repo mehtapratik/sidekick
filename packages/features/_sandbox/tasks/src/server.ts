@@ -1,26 +1,19 @@
 import 'server-only';
 
 import { and, eq, isNull, sql, type InferSelectModel } from 'drizzle-orm';
-import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   createOrReplay,
-   parseRequestBody,
-   type ApiCaller,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { createOrReplay, idParamsSchema } from '@sidekick/core/api';
 import { requireRow, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 import { SYNERGY_ERROR_CODE } from '@sidekick/synergy/contracts';
 import {
-   createSynergyErrorResponse,
+   defineEntityEndpoint,
    deleteEntity,
    getEntity,
-   identifyActor,
    registerEntity,
    saveEntityContent,
    SynergyError,
+   type Actor,
    type LinkableTypeServer,
 } from '@sidekick/synergy/server';
 
@@ -67,24 +60,29 @@ async function findTask(tx: RlsTx, id: string): Promise<Task | undefined> {
    return toTask(row, entity.contentSeq);
 }
 
+/** Who creates a task: the user who owns it, and the writer Synergy records */
+interface TaskAuthor {
+   userId: string;
+   actor: Actor;
+}
+
 /** Registers the task's entity with Synergy and inserts the task */
 async function insertTask(
    tx: RlsTx,
-   caller: ApiCaller,
+   { userId, actor }: TaskAuthor,
    request: CreateTaskRequest,
 ): Promise<Task> {
    const { id, title, done } = request;
 
    // Order of operations, synergy's registerEntity or entity's own mutation,
-   // doesn't matter for correctness: any error response or throw rolls
-   // back both writes (D268).
+   // doesn't matter for correctness: any throw rolls back both writes (D268).
    const registeredEntity = await registerEntity(tx, {
       id,
       provider: FEATURE_KEY,
       type: ENTITY_TYPE.TASK,
       displayName: title,
       title,
-      actor: identifyActor(caller),
+      actor,
    });
 
    const insertedTask = requireRow(
@@ -92,7 +90,7 @@ async function insertTask(
          .insert(sandboxTasks)
          .values({
             id,
-            userId: caller.userId,
+            userId,
             title,
             done,
          })
@@ -109,7 +107,7 @@ async function insertTask(
  */
 async function updateTask(
    tx: RlsTx,
-   caller: ApiCaller,
+   actor: Actor,
    id: string,
    request: SaveTaskRequest,
 ): Promise<Task> {
@@ -122,7 +120,7 @@ async function updateTask(
       changeNote,
       displayName: title,
       title,
-      actor: identifyActor(caller),
+      actor,
    });
 
    const [updatedTask] = await tx
@@ -135,8 +133,8 @@ async function updateTask(
       .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)))
       .returning();
 
-   // The entity is live but the task isn't: the error response rolls back the
-   // entity's bump (D268)
+   // The entity is live but the task isn't: the error rolls back the entity's
+   // bump (D268)
    if (!updatedTask) {
       throw new SynergyError(SYNERGY_ERROR_CODE.NOT_FOUND);
    }
@@ -152,41 +150,20 @@ async function updateTask(
  * 201 with the stored task and writes nothing; any other repeated id answers
  * 409 `id_in_use`.
  */
-export const createTaskHandler: ApiHandler = async function createTask({
-   tx,
-   req,
-   caller,
-}) {
-   const parsed = await parseRequestBody(req, createTaskRequestSchema);
-   if (!parsed.ok) {
-      return parsed.response;
-   }
-   const { id, title, done } = parsed.data;
+export const createTaskEndpoint = defineEntityEndpoint({
+   body: createTaskRequestSchema,
+   status: HTTP_STATUS.CREATED,
+   async handle({ context, body: request }): Promise<Task> {
+      const { id, title, done } = request;
 
-   try {
-      const result = await createOrReplay({
-         find: () => findTask(tx, id),
+      return createOrReplay({
+         find: () => findTask(context.tx, id),
          matches: (existing) =>
             existing.title === title && existing.done === done,
-         create: () => insertTask(tx, caller, parsed.data),
+         create: () => insertTask(context.tx, context, request),
       });
-
-      if (!result.ok) {
-         return createSynergyErrorResponse(
-            new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE),
-         );
-      }
-
-      return Response.json(result.row, { status: HTTP_STATUS.CREATED });
-   } catch (error) {
-      return createSynergyErrorResponse(error);
-   }
-};
-
-/** The dynamic segments of `/api/sandbox/tasks/[id]` */
-export interface TaskRouteParams {
-   id: string;
-}
+   },
+});
 
 /**
  * `PUT /api/sandbox/tasks/:id`: saves a task's title and done flag and bumps its
@@ -194,31 +171,13 @@ export interface TaskRouteParams {
  * for the caller, or 409 `stale_content` when someone saved since the
  * editor's baseline.
  */
-export const saveTaskHandler: ApiHandler<TaskRouteParams> =
-   async function saveTask({ tx, params, req, caller }) {
-      // An id that isn't a uuid can't name a task: not found, never a 500
-      const { id } = params;
-
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
-
-      const parsed = await parseRequestBody(req, saveTaskRequestSchema);
-      if (!parsed.ok) {
-         return parsed.response;
-      }
-
-      try {
-         const task = await updateTask(tx, caller, id, parsed.data);
-
-         return Response.json(task, { status: HTTP_STATUS.OK });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
+export const saveTaskEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: saveTaskRequestSchema,
+   async handle({ context, params: { id }, body: request }): Promise<Task> {
+      return updateTask(context.tx, context.actor, id, request);
+   },
+});
 
 /**
  * `DELETE /api/sandbox/tasks/:id`: deletes a task and its entity in Synergy, with
@@ -226,38 +185,26 @@ export const saveTaskHandler: ApiHandler<TaskRouteParams> =
  * task that is already deleted (D309). Answers 404 when there's no such task for
  * the caller, or 409 `delete_blocked` while a live reference points at it.
  */
-export const deleteTaskHandler: ApiHandler<TaskRouteParams> =
-   async function deleteTask({ tx, params, caller }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const deleteTaskEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   async handle({ context, params: { id } }): Promise<void> {
+      const { tx, actor } = context;
 
-      try {
-         await deleteEntity(tx, {
-            id,
-            provider: FEATURE_KEY,
-            type: ENTITY_TYPE.TASK,
-            actor: identifyActor(caller),
-         });
+      await deleteEntity(tx, {
+         id,
+         provider: FEATURE_KEY,
+         type: ENTITY_TYPE.TASK,
+         actor,
+      });
 
-         // Only a live row: the trigger refuses to update a tombstone, so a
-         // repeated delete must match nothing
-         await tx
-            .update(sandboxTasks)
-            .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
-            .where(
-               and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)),
-            );
-
-         return new Response(null, { status: HTTP_STATUS.OK });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
+      // Only a live row: the trigger refuses to update a tombstone, so a
+      // repeated delete must match nothing
+      await tx
+         .update(sandboxTasks)
+         .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+         .where(and(eq(sandboxTasks.id, id), isNull(sandboxTasks.deletedAt)));
+   },
+});
 
 /**
  * The linkable types this package registers with Synergy (D200). The features

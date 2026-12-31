@@ -1,4 +1,4 @@
-import { createErrorResponse, type ApiErrorDetails } from '@sidekick/core/api';
+import { ApiError, type ApiErrorDetails } from '@sidekick/core/api';
 
 import {
    SYNERGY_ERROR_STATUS,
@@ -6,33 +6,14 @@ import {
 } from './contracts/errors';
 
 /**
- * An expected failure of a Synergy operation, identified by its code. `details`
- * go into the response body beside the code (`referencedBy` for
+ * An expected failure of a Synergy operation, identified by its code (D334).
+ * withApiGuard answers with the status SYNERGY_ERROR_STATUS gives the code,
+ * and with `details` in the body beside it (`referencedBy` for
  * `confirmation_required`).
  */
-export class SynergyError extends Error {
-   constructor(
-      readonly code: SynergyErrorCode,
-      readonly details?: ApiErrorDetails,
-   ) {
-      super(code);
+export class SynergyError extends ApiError<SynergyErrorCode> {
+   constructor(code: SynergyErrorCode, details?: ApiErrorDetails) {
+      super(code, SYNERGY_ERROR_STATUS[code], details);
       this.name = 'SynergyError';
    }
-}
-
-/**
- * Turns a SynergyError into its HTTP response, with the status from the error
- * map and the error's details in the body. Anything else is rethrown, so
- * withApiGuard rolls the transaction back and answers 500.
- */
-export function createSynergyErrorResponse(error: unknown): Response {
-   if (!(error instanceof SynergyError)) {
-      throw error;
-   }
-
-   return createErrorResponse(
-      error.code,
-      SYNERGY_ERROR_STATUS[error.code],
-      error.details,
-   );
 }

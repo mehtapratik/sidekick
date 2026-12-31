@@ -6,10 +6,6 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { SYNERGY_ERROR_CODE } from '../../src/commons/contracts/errors';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { listOutgoingReferences } from '../../src/entity/commons/roll-up';
 import { registerEntity } from '../../src/entity/register-entity';
 import { addListMember } from '../../src/relationship/commons/add-list-member';
@@ -23,6 +19,7 @@ import { createRelationshipList } from '../../src/relationship/create-relationsh
 import { deleteRelationship } from '../../src/relationship/delete-relationship';
 import { getLiveRelationshipDetail } from '../../src/relationship/read-relationship';
 import { updateRelationship } from '../../src/relationship/update-relationship';
+import { LINKABLE_TYPES, NOTES, TASKS } from '../helpers';
 
 // Proves Synergy's list functions as a provider's route calls them:
 // through withRLS as app_runtime, with no HTTP layer in between. A thrown
@@ -30,20 +27,6 @@ import { updateRelationship } from '../../src/relationship/update-relationship';
 // back with a second transaction.
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
-
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, type: 'task', entitlement: TASKS },
-   ],
-]);
 
 const owner = randomUUID();
 const actor = { kind: 'human', id: owner } as const;

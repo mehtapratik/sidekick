@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { HTTP_STATUS } from '../http/status';
-import type { ApiErrorBody } from './error-response';
+import { API_ERROR_CODE, HTTP_STATUS } from '../http/status';
+import { ApiError, type ApiErrorBody } from './api-error';
 
 // Every zod issue's message is a catalog key, never a sentence (D252). Set
 // once for the process: it holds keys, not words, so it's the same for every
@@ -52,78 +52,98 @@ function toPath(issue: z.core.$ZodIssue) {
    );
 }
 
-function toValidationFailedBody(error: z.ZodError): ValidationFailedBody {
-   const issues: ValidationIssue[] = error.issues.map((anIssue) => {
-      return {
-         path: toPath(anIssue),
-         message: toValidationMessage(anIssue),
-      };
-   });
-   return {
-      code: 'validation_failed',
-      issues,
-   };
+function toValidationIssue(issue: z.core.$ZodIssue): ValidationIssue {
+   return { path: toPath(issue), message: toValidationMessage(issue) };
 }
 
-/** Answers 400 with Sidekick's own shape for zod's issues, never zod's own format */
-function validationFailedResponse(error: z.ZodError): Response {
-   return Response.json(toValidationFailedBody(error), {
-      status: HTTP_STATUS.BAD_REQUEST,
-   });
+/** Input that failed its schema: answers 400 in Sidekick's own shape, never zod's */
+class ValidationFailedError extends ApiError<'validation_failed'> {
+   constructor(private readonly issues: ValidationIssue[]) {
+      super(API_ERROR_CODE.VALIDATION_FAILED, HTTP_STATUS.BAD_REQUEST);
+      this.name = 'ValidationFailedError';
+   }
+
+   override toBody(): ValidationFailedBody {
+      return { code: this.code, issues: this.issues };
+   }
 }
 
-/** A request body that passed its schema: the typed data */
-export interface ValidBody<Data> {
-   ok: true;
-   /** The parsed, typed body */
-   data: Data;
-}
-
-/** A request body that failed its schema: the 400 to send back */
-export interface InvalidBody {
-   ok: false;
-   /** The validation_failed response, ready to return */
-   response: Response;
-}
-
-/** The outcome of reading a request body: the valid data, or the 400 to send back */
-export type ParsedBody<Data> = ValidBody<Data> | InvalidBody;
-
-/** Checks any input against a schema: the typed data, or the 400 to send back */
+/** Checks input against a schema: the typed data, or a throw that answers 400 */
 function parseInput<Schema extends z.ZodType>(
    schema: Schema,
    input: unknown,
-): ParsedBody<z.output<Schema>> {
+): z.output<Schema> {
    const result = schema.safeParse(input);
 
-   return result.success
-      ? { ok: true, data: result.data }
-      : { ok: false, response: validationFailedResponse(result.error) };
+   if (!result.success) {
+      throw new ValidationFailedError(
+         result.error.issues.map(toValidationIssue),
+      );
+   }
+
+   return result.data;
 }
 
 /**
- * Parses a request's JSON body against a schema. A body that isn't JSON
- * fails validation like any other bad input, instead of throwing.
+ * Parses a request's JSON body, read as text, against a schema. Throws an
+ * ApiError that answers 400 `validation_failed` for a body the schema refuses,
+ * and for one that is not JSON or is missing.
  */
-export async function parseRequestBody<Schema extends z.ZodType>(
-   req: Request,
+export function parseRequestBody<Schema extends z.ZodType>(
+   rawBody: string | undefined,
    schema: Schema,
-): Promise<ParsedBody<z.output<Schema>>> {
-   const json: unknown = await req.json().catch(() => undefined);
+): z.output<Schema> {
+   return parseInput(schema, toJson(rawBody));
+}
 
-   return parseInput(schema, json);
+/** The JSON in a body, or `undefined` for a body that is missing or is not JSON */
+function toJson(rawBody: string | undefined): unknown {
+   try {
+      return rawBody === undefined ? undefined : JSON.parse(rawBody);
+   } catch {
+      return undefined;
+   }
 }
 
 /**
  * Parses a request's query string against a schema. Every value arrives as a
  * string, so the schema decides what a missing or unknown value means (a
  * default, or a failure). A key repeated in the query keeps its last value.
+ * Throws an ApiError that answers 400 `validation_failed`.
  */
 export function parseQueryParams<Schema extends z.ZodType>(
-   req: Request,
+   url: URL,
    schema: Schema,
-): ParsedBody<z.output<Schema>> {
-   const query = Object.fromEntries(new URL(req.url).searchParams);
+): z.output<Schema> {
+   return parseInput(schema, Object.fromEntries(url.searchParams));
+}
 
-   return parseInput(schema, query);
+/**
+ * A route's dynamic segments as Next.js sends them: text that nobody checked.
+ * parseRouteParams gives them their types.
+ */
+export type RouteParams = Readonly<
+   Record<string, string | string[] | undefined>
+>;
+
+/** The dynamic segment of a route such as `/api/synergy/entities/[id]` */
+export const idParamsSchema = z.object({ id: z.uuid() });
+
+/**
+ * Parses a route's dynamic segments against a schema. A segment that does not
+ * match, such as an id that is not a UUID, can't name a row, so it answers like
+ * an id that never existed: throws an ApiError that answers 404 `not_found`
+ * (D282).
+ */
+export function parseRouteParams<Schema extends z.ZodType>(
+   params: RouteParams,
+   schema: Schema,
+): z.output<Schema> {
+   const result = schema.safeParse(params);
+
+   if (!result.success) {
+      throw new ApiError(API_ERROR_CODE.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+   }
+
+   return result.data;
 }

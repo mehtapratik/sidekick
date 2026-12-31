@@ -6,24 +6,28 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
-import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { createSynergyContextWrapper } from '../../src/commons/entity-endpoint';
+import { changeEntityStatusEndpoint } from '../../src/entity/change-entity-status';
 import { deleteEntity } from '../../src/entity/delete-entity';
-import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { readEntityEndpoint } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import {
    relationshipSchema,
    relationshipsPageSchema,
 } from '../../src/relationship/commons/contracts/relationship';
 import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
-import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
-import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import { createListEntityVersionsHandler } from '../../src/version-history/list-versions';
-import { signInAs } from '../helpers';
+import { listRelationshipsEndpoint } from '../../src/relationship/list-relationships';
+import { readRelationshipEndpoint } from '../../src/relationship/read-relationship';
+import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
+import { listEntityVersionsEndpoint } from '../../src/version-history/list-versions';
+import {
+   LINKABLE_TYPE_REGISTRATIONS,
+   LINKABLE_TYPES,
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+} from '../helpers';
 
 // A module that is off gives no answer about its own entities (D324). The real
 // guard, handlers and database; only the Supabase session is faked (see signInAs).
@@ -37,39 +41,23 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, type: 'task', entitlement: TASKS },
-   ],
-]);
-
 // The same guard options as apps/app's route files
-const READ = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
+const READ = withApiGuard(withSynergyContext(readEntityEndpoint));
 const PATCH_STATUS = withApiGuard(
-   createChangeEntityStatusHandler(LINKABLE_TYPES),
-   { lockUser: true },
+   withSynergyContext(changeEntityStatusEndpoint),
 );
 const LIST_VERSIONS = withApiGuard(
-   createListEntityVersionsHandler(LINKABLE_TYPES),
+   withSynergyContext(listEntityVersionsEndpoint),
 );
 const LIST_RELATIONSHIPS = withApiGuard(
-   createListRelationshipsHandler(LINKABLE_TYPES),
+   withSynergyContext(listRelationshipsEndpoint),
 );
 
 const READ_RELATIONSHIP = withApiGuard(
-   createReadRelationshipHandler(LINKABLE_TYPES),
+   withSynergyContext(readRelationshipEndpoint),
 );
 const PATCH_RELATIONSHIP = withApiGuard(
-   createUpdateRelationshipHandler(LINKABLE_TYPES),
-   { lockUser: true },
+   withSynergyContext(updateRelationshipEndpoint),
 );
 
 const urlOf = (id: string) => `http://localhost/api/synergy/entities/${id}`;
@@ -332,8 +320,8 @@ describe('a link into a module that is off', () => {
 
 describe('an entity whose type nobody registers any more', () => {
    // The same handlers after a release that no longer registers tasks
-   const WITHOUT_TASKS: LinkableTypes = new Map(
-      [...LINKABLE_TYPES].filter(([, { provider }]) => provider !== TASKS),
+   const withContextWithoutTasks = createSynergyContextWrapper(
+      LINKABLE_TYPE_REGISTRATIONS.filter(({ provider }) => provider !== TASKS),
    );
 
    it('answers 404 when opened, and its links still list as unknown without its words', async () => {
@@ -341,14 +329,13 @@ describe('an entity whose type nobody registers any more', () => {
       const { noteId, taskId, linkId } = await citeTaskWords();
       await turnTasksOn(owner);
 
-      const opened = await withApiGuard(createReadEntityHandler(WITHOUT_TASKS))(
-         new Request(urlOf(taskId)),
-         contextOf(taskId),
-      );
+      const opened = await withApiGuard(
+         withContextWithoutTasks(readEntityEndpoint),
+      )(new Request(urlOf(taskId)), contextOf(taskId));
       expect(opened.status).toBe(404);
 
       const listed = await withApiGuard(
-         createListRelationshipsHandler(WITHOUT_TASKS),
+         withContextWithoutTasks(listRelationshipsEndpoint),
       )(new Request(`${urlOf(noteId)}/relationships`), contextOf(noteId));
       expect(listed.status).toBe(200);
       const [item] = relationshipsPageSchema.parse(

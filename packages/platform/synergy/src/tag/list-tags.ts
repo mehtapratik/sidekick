@@ -1,15 +1,14 @@
 import { and, asc, exists, gt, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import {
    createPage,
    decodeCursor,
    encodeCursor,
+   pageQuerySchema,
    toFetchLimit,
 } from '../commons/paging';
 import { toTag, type TagRow } from '../commons/tags';
@@ -29,36 +28,22 @@ const tagCursorSchema = z.object({ after: z.string() });
  * entitlement: a tag belongs to the user, not to a module (D324). A cursor
  * this API didn't make answers 400.
  */
-export const listTagsHandler: ApiHandler = async function handleListTags({
-   tx,
-   req,
-}) {
-   const cursor = new URL(req.url).searchParams.get('cursor');
-   const after =
-      cursor === null
-         ? undefined
-         : decodeCursor(cursor, tagCursorSchema)?.after;
-   if (cursor !== null && after === undefined) {
-      return createErrorResponse(
-         SYNERGY_ERROR_CODE.INVALID_CURSOR,
-         HTTP_STATUS.BAD_REQUEST,
+export const listTagsEndpoint = defineEntityEndpoint({
+   query: pageQuerySchema,
+   async handle({ context, query: { cursor } }): Promise<TagsPage> {
+      const position = decodeCursor(cursor, tagCursorSchema);
+
+      const rows = await listTagsInUse(context.tx, {
+         after: position?.after,
+         limit: toFetchLimit(PAGE_SIZE),
+      });
+      const page = createPage(rows, PAGE_SIZE, (last) =>
+         encodeCursor({ after: last.name }),
       );
-   }
 
-   const rows = await listTagsInUse(tx, {
-      after,
-      limit: toFetchLimit(PAGE_SIZE),
-   });
-   const page = createPage(rows, PAGE_SIZE, (last) =>
-      encodeCursor({ after: last.name }),
-   );
-
-   const body: TagsPage = {
-      tags: page.items.map(toTag),
-      nextCursor: page.nextCursor,
-   };
-   return Response.json(body);
-};
+      return { tags: page.items.map(toTag), nextCursor: page.nextCursor };
+   },
+});
 
 /** Which page of the tags in use to read */
 interface ListTagsInUseOptions {

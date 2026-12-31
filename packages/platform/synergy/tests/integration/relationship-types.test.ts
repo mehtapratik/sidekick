@@ -12,8 +12,8 @@ import {
    type RelationshipType,
 } from '../../src/relationship/commons/contracts/relationship-type';
 import { relationshipTypes } from '../../src/relationship/db-schema/relationship-types';
-import { listRelationshipTypesHandler } from '../../src/relationship/list-relationship-types';
-import { signInAs } from '../helpers';
+import { listRelationshipTypesEndpoint } from '../../src/relationship/list-relationship-types';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // Proves GET /api/synergy/relationship-types end to end: the real guard, handler
 // and database, with only the Supabase session faked (see signInAs).
@@ -26,7 +26,7 @@ const testAuthDb = createTestAuthDb();
 const user = randomUUID();
 
 // The same guard options as apps/app's route file: none
-const GET = withApiGuard(listRelationshipTypesHandler);
+const GET = withApiGuard(withSynergyContext(listRelationshipTypesEndpoint));
 
 async function list(): Promise<RelationshipType[]> {
    const response = await GET(

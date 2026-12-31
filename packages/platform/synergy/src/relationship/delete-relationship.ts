@@ -1,15 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
 import { eq, sql } from 'drizzle-orm';
-import { z } from 'zod';
 
-import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns, type Actor } from '../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
 import { recordEvent } from '../commons/outbox';
 import {
    toRelationshipEnds,
@@ -18,7 +17,6 @@ import {
 } from '../commons/relationship-row';
 import { createTombstone } from '../commons/relationships';
 import { completeRelationshipRemoval } from './commons/relationship-removal';
-import type { RelationshipRouteParams } from './commons/relationship-response';
 import { getRelationship } from './commons/relationships';
 import { relationships } from './db-schema/relationships';
 
@@ -28,27 +26,15 @@ import { relationships } from './db-schema/relationships';
  * changes nothing (D272). Removing needs no entitlement. Another user's id and
  * an id that never existed answer 404.
  */
-export const deleteRelationshipHandler: ApiHandler<RelationshipRouteParams> =
-   async function handleDeleteRelationship({ tx, params, caller }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
-
-      try {
-         await deleteRelationship(tx, {
-            relationshipId: id,
-            actor: identifyActor(caller),
-         });
-
-         return new Response(null, { status: HTTP_STATUS.OK });
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
+export const deleteRelationshipEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   async handle({ context, params: { id } }): Promise<void> {
+      await deleteRelationship(context.tx, {
+         relationshipId: id,
+         actor: context.actor,
+      });
+   },
+});
 
 /** What deleteRelationship needs to delete a relationship */
 interface DeleteRelationshipPayload {

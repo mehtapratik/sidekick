@@ -8,14 +8,10 @@ import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { getEntity } from '../../src/commons/entities';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import { signInAs } from '../helpers';
+import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
+import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
+import { NOTES, signInAs, withSynergyContext } from '../helpers';
 
 // Proves the two cycle graphs (D295) through the real guard, handlers and
 // database, with only the Supabase session faked (see signInAs).
@@ -26,21 +22,10 @@ vi.mock('@sidekick/core/supabase/server', () => ({
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const NOTES = 'sandbox-notes';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-]);
-
 const owner = randomUUID();
 
 // The same guard options as apps/app's route files
-const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const POST = withApiGuard(withSynergyContext(createRelationshipEndpoint));
 function post(body: object) {
    return POST(
       new Request('http://localhost/api/synergy/relationships', {
@@ -51,9 +36,7 @@ function post(body: object) {
    );
 }
 
-const PATCH = withApiGuard(createUpdateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const PATCH = withApiGuard(withSynergyContext(updateRelationshipEndpoint));
 function patch(id: string, body: object) {
    return PATCH(
       new Request(`http://localhost/api/synergy/relationships/${id}`, {

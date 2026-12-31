@@ -7,18 +7,14 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import type { Actor } from '../../src/commons/actor';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import {
    versionsPageSchema,
    type VersionsPage,
 } from '../../src/version-history/commons/contracts/version';
-import { createListEntityVersionsHandler } from '../../src/version-history/list-versions';
-import { signInAs } from '../helpers';
+import { listEntityVersionsEndpoint } from '../../src/version-history/list-versions';
+import { NOTES, signInAs, withSynergyContext } from '../helpers';
 
 // Proves GET /api/synergy/entities/:id/versions end to end: the real guard,
 // handler and database, with only the Supabase session faked (see signInAs).
@@ -32,17 +28,8 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-const NOTES = 'sandbox-notes';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-]);
-
 // The same guard options as apps/app's route file: none
-const GET = withApiGuard(createListEntityVersionsHandler(LINKABLE_TYPES));
+const GET = withApiGuard(withSynergyContext(listEntityVersionsEndpoint));
 
 function list(id: string, cursor?: string) {
    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';

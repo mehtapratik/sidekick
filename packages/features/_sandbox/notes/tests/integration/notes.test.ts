@@ -3,17 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import type { LinkableTypes } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { ENTITY_TYPE, FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
-import {
-   createCreateNoteHandler,
-   createSaveNoteHandler,
-} from '../../src/server';
-import { signInAs } from '../helpers';
+import { createNoteEndpoint, saveNoteEndpoint } from '../../src/server';
+import { signInAs, withSynergyContext } from '../helpers';
 
 // Proves the notes routes end to end: the real guard, handlers, Synergy and
 // database, with only the Supabase session faked (see signInAs). Runs inside
@@ -29,17 +25,12 @@ const owner = randomUUID();
 const otherEntitled = randomUUID();
 const notEntitled = randomUUID();
 
-const NO_LINKABLE_TYPES: LinkableTypes = new Map();
-
-// The same guard options as apps/app's route files. No test here creates a link,
-// so no type is linkable.
-const POST = withApiGuard(createCreateNoteHandler(NO_LINKABLE_TYPES), {
+// The same guard options as apps/app's route files. No test here creates a link.
+const POST = withApiGuard(withSynergyContext(createNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT = withApiGuard(createSaveNoteHandler(NO_LINKABLE_TYPES), {
+const PUT = withApiGuard(withSynergyContext(saveNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 
 const NOTE_BODY = { type: 'doc', content: [{ type: 'paragraph' }] };

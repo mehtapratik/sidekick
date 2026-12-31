@@ -9,15 +9,11 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
 import { supersedeConfirmationBodySchema } from '../../src/commons/contracts/errors';
 import { getEntity } from '../../src/commons/entities';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { deleteRelationshipHandler } from '../../src/relationship/delete-relationship';
-import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import { signInAs } from '../helpers';
+import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
+import { deleteRelationshipEndpoint } from '../../src/relationship/delete-relationship';
+import { updateRelationshipEndpoint } from '../../src/relationship/update-relationship';
+import { NOTES, signInAs, withSynergyContext } from '../helpers';
 
 // Proves supersede end to end: the real guard, handler and database, with
 // only the Supabase session faked (see signInAs).
@@ -28,20 +24,9 @@ vi.mock('@sidekick/core/supabase/server', () => ({
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const NOTES = 'sandbox-notes';
-
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-]);
-
 const owner = randomUUID();
 
-const PATCH = withApiGuard(createUpdateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const PATCH = withApiGuard(withSynergyContext(updateRelationshipEndpoint));
 function patch(id: string, body: object) {
    return PATCH(
       new Request(`http://localhost/api/synergy/relationships/${id}`, {
@@ -52,7 +37,7 @@ function patch(id: string, body: object) {
    );
 }
 
-const DELETE = withApiGuard(deleteRelationshipHandler, { lockUser: true });
+const DELETE = withApiGuard(withSynergyContext(deleteRelationshipEndpoint));
 function remove(id: string) {
    return DELETE(
       new Request(`http://localhost/api/synergy/relationships/${id}`, {
@@ -63,9 +48,7 @@ function remove(id: string) {
 }
 
 // The same guard options as apps/app's route file
-const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const POST = withApiGuard(withSynergyContext(createRelationshipEndpoint));
 function post(body: object) {
    return POST(
       new Request('http://localhost/api/synergy/relationships', {

@@ -160,8 +160,3 @@ export async function requireLiveEntity(
 
    return entity;
 }
-
-/** The dynamic segments of `/api/synergy/entities/[id]` */
-export interface EntityRouteParams {
-   id: string;
-}

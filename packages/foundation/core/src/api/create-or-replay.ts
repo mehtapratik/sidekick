@@ -1,5 +1,5 @@
-/** The outcome of createOrReplay: the row to answer with, or a conflict */
-export type CreateOrReplayResult<Row> = { ok: true; row: Row } | { ok: false };
+import { API_ERROR_CODE, HTTP_STATUS } from '../http/status';
+import { ApiError } from './api-error';
 
 /** What createOrReplay needs to decide, and to create when it must */
 export interface CreateOrReplayOptions<Row> {
@@ -16,23 +16,25 @@ export interface CreateOrReplayOptions<Row> {
  * 1. nothing has the id: create it;
  * 2. a row has it and is what this request would create: return that row,
  *    writing nothing (a retry of a lost response);
- * 3. a row has it and is something else: a conflict, which the caller turns
- *    into its own error response.
+ * 3. a row has it and is something else: throw an ApiError that answers 409
+ *    `id_in_use`.
  *
- * It knows nothing about tables or HTTP: the caller supplies the three steps.
- * The caller must hold the user's lock (`lockUser`), so that two requests of
- * one user can't both find nothing and both create.
+ * It knows nothing about tables: the caller supplies the three steps. The
+ * request must hold the user's lock, as every POST does, so that two requests
+ * of one user can't both find nothing and both create.
  */
 export async function createOrReplay<Row>(
    options: CreateOrReplayOptions<Row>,
-): Promise<CreateOrReplayResult<Row>> {
+): Promise<Row> {
    const existing = await options.find();
 
    if (existing === undefined) {
-      return { ok: true, row: await options.create() };
+      return options.create();
    }
 
-   return options.matches(existing)
-      ? { ok: true, row: existing }
-      : { ok: false };
+   if (!options.matches(existing)) {
+      throw new ApiError(API_ERROR_CODE.ID_IN_USE, HTTP_STATUS.CONFLICT);
+   }
+
+   return existing;
 }

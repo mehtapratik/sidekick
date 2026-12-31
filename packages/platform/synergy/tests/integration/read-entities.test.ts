@@ -2,23 +2,18 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { withApiGuard } from '@sidekick/core/api';
+import { createETag, withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { setEntityStatus } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
-import { createEntityETag } from '../../src/entity/commons/entity-response';
-import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { readEntityEndpoint } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { signInAs } from '../helpers';
+import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
+import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
 
 // Proves GET /api/synergy/entities/:id end to end: the real guard, handler
 // and database, with only the Supabase session faked (see signInAs).
@@ -29,31 +24,16 @@ vi.mock('@sidekick/core/supabase/server', () => ({
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
-
 // What the features registry builds for the app; Synergy's tests can't
 // import the registry (the registry sits above Synergy).
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, entitlement: NOTES, type: 'note' },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, entitlement: TASKS, type: 'task' },
-   ],
-]);
 
 const owner = randomUUID();
 const revoked = randomUUID();
 const stranger = randomUUID();
 
 // The same guard options as apps/app's route files
-const GET = withApiGuard(createReadEntityHandler(LINKABLE_TYPES));
-const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const GET = withApiGuard(withSynergyContext(readEntityEndpoint));
+const POST = withApiGuard(withSynergyContext(createRelationshipEndpoint));
 
 function read(id: string, ifNoneMatch?: string) {
    return GET(
@@ -160,7 +140,7 @@ describe('GET /api/synergy/entities/:id', () => {
       const entity = entityReadSchema.parse(await response.json());
 
       expect(response.status).toBe(200);
-      expect(response.headers.get('ETag')).toBe(createEntityETag(entity));
+      expect(response.headers.get('ETag')).toBe(createETag(entity));
       expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
       expect(entity).toMatchObject({
          id,

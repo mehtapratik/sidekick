@@ -7,14 +7,10 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/commons/linkable-type';
 import { registerEntity } from '../../src/entity/register-entity';
 import { relationshipSchema } from '../../src/relationship/commons/contracts/relationship';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { signInAs } from '../helpers';
+import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
+import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
 
 // Proves POST /api/synergy/relationships end to end: the real guard, handler and
 // database, with only the Supabase session faked (see signInAs).
@@ -25,30 +21,15 @@ vi.mock('@sidekick/core/supabase/server', () => ({
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const NOTES = 'sandbox-notes';
-const TASKS = 'sandbox-tasks';
-
 // What the features registry builds for the app; Synergy's tests can't
 // import the registry (the registry sits above Synergy).
-const LINKABLE_TYPES: LinkableTypes = new Map([
-   [
-      buildLinkableTypeKey(NOTES, 'note'),
-      { provider: NOTES, type: 'note', entitlement: NOTES },
-   ],
-   [
-      buildLinkableTypeKey(TASKS, 'task'),
-      { provider: TASKS, type: 'task', entitlement: TASKS },
-   ],
-]);
 
 const owner = randomUUID();
 const noTasks = randomUUID();
 const stranger = randomUUID();
 
 // The same guard options as apps/app's route file
-const POST = withApiGuard(createCreateRelationshipHandler(LINKABLE_TYPES), {
-   lockUser: true,
-});
+const POST = withApiGuard(withSynergyContext(createRelationshipEndpoint));
 
 interface RelationshipBody {
    id?: string;

@@ -10,10 +10,9 @@ import {
    TIPTAP_MARK_TYPE_FOR_RELATIONSHIP,
 } from '@sidekick/synergy/contracts';
 import {
-   buildLinkableTypeKey,
-   createCreateRelationshipHandler,
+   createRelationshipEndpoint,
+   createSynergyContextWrapper,
    registerEntity,
-   type LinkableTypes,
 } from '@sidekick/synergy/server';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
@@ -21,10 +20,10 @@ import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 import { FEATURE_KEY } from '../../src';
 import { noteSchema } from '../../src/contracts';
 import {
-   createCreateNoteHandler,
-   createSaveNoteHandler,
-   deleteNoteHandler,
+   createNoteEndpoint,
+   deleteNoteEndpoint,
    LINKABLE_TYPES,
+   saveNoteEndpoint,
 } from '../../src/server';
 import { signInAs } from '../helpers';
 
@@ -41,39 +40,30 @@ const testAdminDb = createTestAdminDb();
 const owner = randomUUID();
 const stranger = randomUUID();
 
-// The registry's map as the app builds it, with a second module that the owner
-// does not have
+// The registry's wrapper as the app builds it, with a second module that the
+// owner does not have
 const TASKS_FEATURE_KEY = 'sandbox-tasks';
-const LINKABLE: LinkableTypes = new Map(
-   [
-      ...LINKABLE_TYPES,
-      {
-         provider: TASKS_FEATURE_KEY,
-         type: 'task',
-         entitlement: TASKS_FEATURE_KEY,
-      },
-   ].map((linkable) => [
-      buildLinkableTypeKey(linkable.provider, linkable.type),
-      linkable,
-   ]),
-);
+const withContextAndTasks = createSynergyContextWrapper([
+   ...LINKABLE_TYPES,
+   {
+      provider: TASKS_FEATURE_KEY,
+      type: 'task',
+      entitlement: TASKS_FEATURE_KEY,
+   },
+]);
 
 // The same guard options as apps/app's route files
-const POST_NOTE = withApiGuard(createCreateNoteHandler(LINKABLE), {
+const POST_NOTE = withApiGuard(withContextAndTasks(createNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
-const PUT_NOTE = withApiGuard(createSaveNoteHandler(LINKABLE), {
+const PUT_NOTE = withApiGuard(withContextAndTasks(saveNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 const POST_RELATIONSHIP = withApiGuard(
-   createCreateRelationshipHandler(LINKABLE),
-   { lockUser: true },
+   withContextAndTasks(createRelationshipEndpoint),
 );
-const DELETE_NOTE = withApiGuard(deleteNoteHandler, {
+const DELETE_NOTE = withApiGuard(withContextAndTasks(deleteNoteEndpoint), {
    feature: FEATURE_KEY,
-   lockUser: true,
 });
 
 /** Text under the anchor of one or more links */

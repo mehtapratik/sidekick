@@ -1,33 +1,28 @@
 /**
- * Public API surface: route handlers import withApiGuard from @sidekick/core/api.
- * resolveApiCaller stays internal; only the guard calls it.
+ * Public API surface: route files import withApiGuard, and packages make their
+ * endpoints with defineEndpoint, from @sidekick/core/api. resolveApiCaller and
+ * the parse functions stay internal: only the guard and defineEndpoint call them.
  */
 export {
-   type ApiHandler,
-   type ApiHandlerArgs,
+   type ApiContext,
    type GuardOptions,
-   type NoRouteParams,
    type RouteContext,
    withApiGuard,
 } from './guard';
 export type { ApiCaller } from './auth';
+export { ApiError, type ApiErrorBody, type ApiErrorDetails } from './api-error';
 export {
-   createErrorResponse,
-   type ApiErrorBody,
-   type ApiErrorDetails,
-} from './error-response';
-export {
-   parseRequestBody,
-   parseQueryParams,
-   type ValidBody,
-   type InvalidBody,
-   type ParsedBody,
+   idParamsSchema,
    type ValidationFailedBody,
    type ValidationIssue,
    type ValidationMessage,
 } from './validation';
 export {
-   createOrReplay,
-   type CreateOrReplayOptions,
-   type CreateOrReplayResult,
-} from './create-or-replay';
+   createETag,
+   defineEndpoint,
+   mapEndpointContext,
+   type Endpoint,
+   type EndpointDefinition,
+   type EndpointInput,
+} from './endpoint';
+export { createOrReplay, type CreateOrReplayOptions } from './create-or-replay';

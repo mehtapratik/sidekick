@@ -1,27 +1,17 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { z } from 'zod';
 
-import {
-   createErrorResponse,
-   parseRequestBody,
-   type ApiHandler,
-} from '@sidekick/core/api';
+import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
-import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns, type Actor } from '../commons/actor';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
-import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import { defineEntityEndpoint } from '../commons/entity-endpoint';
+import { SynergyError } from '../commons/errors';
 import { recordEvent } from '../commons/outbox';
 import { toTag, type TagRow } from '../commons/tags';
-import { tagNameRequestSchema } from './commons/contracts/tag';
+import { tagNameRequestSchema, type Tag } from './commons/contracts/tag';
 import { findLiveTagByName, selectLiveTagUses } from './commons/tags';
 import { tags } from './db-schema/tags';
-
-/** The dynamic segments of `/api/synergy/tags/[id]` */
-interface TagRouteParams {
-   id: string;
-}
 
 /**
  * `PATCH /api/synergy/tags/:id` with `{ "name": "machine-learning" }`: renames
@@ -30,33 +20,19 @@ interface TagRouteParams {
  * answers 409 `tag_name_in_use` (D329). It names no entity, so it needs no
  * entitlement (D324). Another user's id and an id that never existed answer 404.
  */
-export const renameTagHandler: ApiHandler<TagRouteParams> =
-   async function handleRenameTag({ tx, req, params, caller }) {
-      const { id } = params;
-      if (z.uuid().safeParse(id).error) {
-         return createErrorResponse(
-            SYNERGY_ERROR_CODE.NOT_FOUND,
-            HTTP_STATUS.NOT_FOUND,
-         );
-      }
+export const renameTagEndpoint = defineEntityEndpoint({
+   params: idParamsSchema,
+   body: tagNameRequestSchema,
+   async handle({ context, params: { id }, body: { name } }): Promise<Tag> {
+      const tag = await renameTag(context.tx, {
+         id,
+         name,
+         actor: context.actor,
+      });
 
-      const parsed = await parseRequestBody(req, tagNameRequestSchema);
-      if (!parsed.ok) {
-         return parsed.response;
-      }
-
-      try {
-         const tag = await renameTag(tx, {
-            id,
-            name: parsed.data.name,
-            actor: identifyActor(caller),
-         });
-
-         return Response.json(toTag(tag));
-      } catch (error) {
-         return createSynergyErrorResponse(error);
-      }
-   };
+      return toTag(tag);
+   },
+});
 
 /** What renameTag needs to give a tag a new name */
 interface RenameTagPayload {
