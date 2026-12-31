@@ -314,6 +314,21 @@ A page someone is viewing or editing can learn that the entity changed elsewhere
 - **MVP client strategy** (built with the shared editor, not in Phase 3): check when the tab regains focus or becomes visible, and every 30 seconds while it is visible; tabs of one browser tell each other through `BroadcastChannel`. While editing, the banner warns early; the 409 merge still protects the save.
 - **Post-MVP: push** instead of polling, fed by the outbox (server-sent events or Supabase Realtime broadcast from the server). It changes how the client hears about a change, not the API.
 
+### An app that is older than the content
+
+**D338** `rule` #synergy #content: An editor never saves a note that it could not read. The shared editor sets `enableContentCheck` in Tiptap, and after a `contentError` it stops each save and asks the user to reload the app (Pratik, 2026-12-31, review of Synergy, row 17).
+
+`contentSeq` finds old content. It does not find an old app:
+
+1. The laptop has the new app. It saves a note with a new kind of mark, and `contentSeq` is 7.
+2. The phone has the app of last week. It opens the note and gets the newest body and the baseline 7.
+3. The old editor does not know the mark. Tiptap then shows an empty page and writes only a warning to the console.
+4. The user types one word. The phone saves that word with baseline 7, the server is also at 7, and the old text is gone.
+
+For the server, this save looks like an author who deletes all text. Only the editor knows that it could not read the note. An app that is already on a device cannot get this check later, so the first version of the shared editor has it.
+
+The check finds a mark or a block that the editor does not know. It does not find a new attribute on a mark that the editor knows: Tiptap drops the attribute with no error (tested with Tiptap 3.35.3). So the first change of the content format adds a check on the server: each save sends the version of the format, and the server refuses a save with an older version or with none. No work is necessary before that change.
+
 **D209** `decision` #synergy #api #security: Another user's ids answer `not_found`, the same as ids that never existed, so a response never reveals whether an id exists. derived-from [[D172]]
 
 **D282** `rule` #synergy #api #security: A malformed path id (not a UUID) answers `not_found` with status 404, the same as a missing, deleted or foreign id, in every endpoint (Pratik, 2026-12-12 and 2026-12-13, Synergy lesson 7). The endpoint's `params` schema checks the id with `z.uuid()` (`idParamsSchema`), and the wrapper runs it before any query ([[D333]]), so Postgres never throws on the cast, and the three cases give one answer. 400 was considered and rejected: it would tell a caller which ids are well-formed. derived-from [[D209]]

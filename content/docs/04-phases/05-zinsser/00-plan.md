@@ -32,7 +32,7 @@ depends_on:
 | #    | Task                                                                                        | Complexity | Learning |
 | ---- | ------------------------------------------------------------------------------------------- | ---------- | -------- |
 | 5.1  | Install Tiptap dependencies in `packages/foundation/ui`                                                | 🟢         | ✍️       |
-| 5.2  | Build a `<RichTextEditor>` component in `packages/foundation/ui` using `@mantine/tiptap`               | 🟡         | ✍️ 🎨    |
+| 5.2  | Build a `<RichTextEditor>` component in `packages/foundation/ui` using `@mantine/tiptap`. It sets `enableContentCheck`, and it never saves a note that it could not read ([[D338]]) | 🟡         | ✍️ 🎨    |
 | 5.3  | Configure extensions: Bold, Italic, Heading, BulletList, OrderedList, Code, Link, Image     | 🟡         | ✍️       |
 | 5.4  | Implement JSON storage — editor outputs `editor.getJSON()` for storage                      | 🔴         | ✍️       |
 | 5.5  | Implement markdown export — `editor.storage.markdown.getMarkdown()` for embedding pipeline  | 🔴         | ✍️       |
