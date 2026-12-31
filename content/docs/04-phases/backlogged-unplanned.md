@@ -358,3 +358,11 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** Today a name is made lowercase on input, so the three spellings are already one tag. What is missing is only the display. One tag is shared by every entity, so the spelling shown is the first one the user typed: a later `ml` on another note shows `ML`. That is a decision for a user who has the problem (Pratik, 2026-12-26, [[D321]]).
 
 **When to implement:** When Pratik wants capitals in a tag, for example an acronym.
+
+### B42 — A backup, and a test that opens it
+
+**What:** A script in `packages/ops` that saves the whole database to a file outside Supabase, and a drill that restores the file into an empty database and compares the number of rows of each table. A copy that nobody has restored is not a backup. [Supabase](https://supabase.com/docs/guides/platform/backups) makes no backups on the Free plan, and recommends `supabase db dump` there. The Pro plan has daily backups for 7 days, so on that plan only the drill and a copy outside Supabase are missing.
+
+**Why deferred:** The database holds only test data (review before 3b, 2026-12-30).
+
+**When to implement:** Before the first real note, so before task 4.13 of [[04-phases/04-taxila/00-plan|Taxila]] turns the feature on for Pratik's own account.
