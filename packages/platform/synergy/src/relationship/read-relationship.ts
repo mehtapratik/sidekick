@@ -4,8 +4,8 @@ import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
 import {
    readRelationshipBody,
    type RelationshipRouteParams,

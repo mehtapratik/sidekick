@@ -2,6 +2,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
+import { SynergyError } from '../../commons/errors';
 import {
    requireRelationshipRole,
    toRelationshipRow,
@@ -9,9 +11,7 @@ import {
    type MemberRelationshipRow,
    type RelationshipRow,
    type TargetedRelationshipRow,
-} from '../../relationships/repository/relationship-row';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import { SynergyError } from '../../shared/repository/errors';
+} from '../../commons/relationship-row';
 import { relationships } from '../db-schema/relationships';
 
 /**

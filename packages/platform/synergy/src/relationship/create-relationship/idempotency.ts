@@ -6,8 +6,8 @@ import { createErrorResponse } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import { currentUserId } from '../../shared/repository/actor';
+import { currentUserId } from '../../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { idempotencyKeys } from '../db-schema/idempotency-keys';
 
 interface IdempotencyKeyResultOK {

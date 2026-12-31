@@ -7,6 +7,10 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { registerEntity } from '../../src/entity/register-entity';
 import {
    relationshipSchema,
@@ -17,10 +21,6 @@ import { deleteRelationshipHandler } from '../../src/relationship/delete-relatio
 import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
 import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
 import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // Proves the list routes end to end: the real guard, handler and database,

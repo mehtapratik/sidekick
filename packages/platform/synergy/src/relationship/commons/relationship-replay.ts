@@ -1,4 +1,4 @@
-import type { RelationshipRow } from '../../relationships/repository/relationship-row';
+import type { RelationshipRow } from '../../commons/relationship-row';
 
 /** The fields of a stored row that decide whether a repeated create replays */
 export type StoredRelationship = Pick<

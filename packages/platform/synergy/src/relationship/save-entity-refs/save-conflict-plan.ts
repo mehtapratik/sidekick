@@ -1,5 +1,5 @@
+import type { SaveConflict } from '../../commons/contracts/errors';
 import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
-import type { SaveConflict } from '../../shared/contracts/errors';
 
 /** A link a save declares, seen from the saved entity */
 interface DeclaredRelationship {

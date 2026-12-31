@@ -3,7 +3,7 @@ import { boolean, check, pgPolicy, pgTable, text } from 'drizzle-orm/pg-core';
 
 import { timestamps } from '@sidekick/core/db/columns';
 
-import { createInListCheck, toSqlList } from '../../shared/db/columns';
+import { createInListCheck, toSqlList } from '../../commons/db-schema/columns';
 import {
    RELATIONSHIP_KINDS,
    RELATIONSHIP_TYPE_STATUSES,

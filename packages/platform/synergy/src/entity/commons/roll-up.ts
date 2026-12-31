@@ -2,23 +2,25 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
-import type { EntityIndexRow } from '../../entities/repository/entities';
-import { decideEntityAvailability } from '../../entities/repository/entity-availability';
+import {
+   decideEntityAvailability,
+   type EntityIndexRow,
+} from '../../commons/entities';
+import type { LinkableTypes } from '../../commons/linkable-type';
+import {
+   requireRelationshipRole,
+   type TargetedRelationshipRow,
+} from '../../commons/relationship-row';
+import {
+   decideRelationshipStaleness,
+   type RelationshipStaleness,
+} from '../../commons/relationship-staleness';
 import type {
    RelationshipAttentionLevel,
    RelationshipRollUp,
 } from '../../relationship/commons/contracts/relationship-marks';
 import { relationshipTypes } from '../../relationship/db-schema/relationship-types';
 import { relationships } from '../../relationship/db-schema/relationships';
-import {
-   decideRelationshipStaleness,
-   type RelationshipStaleness,
-} from '../../relationships/api/relationship-staleness';
-import {
-   requireRelationshipRole,
-   type TargetedRelationshipRow,
-} from '../../relationships/repository/relationship-row';
-import type { LinkableTypes } from '../../shared/linkable-type';
 import { entityIndex } from '../db-schema/entity-index';
 
 /** A live outgoing reference with its target's index row */

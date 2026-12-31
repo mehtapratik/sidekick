@@ -7,18 +7,16 @@ import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { recordEvent } from '../outbox/repository/outbox';
+import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import { recordEvent } from '../commons/outbox';
 import {
    toRelationshipEnds,
    toRelationshipRow,
    type RelationshipRow,
-} from '../relationships/repository/relationship-row';
-import { createTombstone } from '../relationships/repository/remove-relationships';
-import { identifyActor } from '../shared/api/actor';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import { toActorColumns, type Actor } from '../shared/repository/actor';
-import { SynergyError } from '../shared/repository/errors';
+} from '../commons/relationship-row';
+import { createTombstone } from '../commons/relationships';
 import { completeRelationshipRemoval } from './commons/relationship-removal';
 import type { RelationshipRouteParams } from './commons/relationship-response';
 import { getRelationship } from './commons/relationships';

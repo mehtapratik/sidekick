@@ -10,13 +10,11 @@ import {
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { MemberRelationshipRow } from '../../relationships/repository/relationship-row';
-import { identifyActor } from '../../shared/api/actor';
-import { createSynergyErrorResponse } from '../../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { LinkableTypes } from '../../shared/linkable-type';
-import type { Actor } from '../../shared/repository/actor';
-import { SynergyError } from '../../shared/repository/errors';
+import { identifyActor, type Actor } from '../../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
+import { createSynergyErrorResponse, SynergyError } from '../../commons/errors';
+import type { LinkableTypes } from '../../commons/linkable-type';
+import type { MemberRelationshipRow } from '../../commons/relationship-row';
 import { addListMember } from '../commons/add-list-member';
 import {
    createSoloRelationshipRequestSchema,

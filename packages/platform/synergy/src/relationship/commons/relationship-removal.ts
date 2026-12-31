@@ -2,13 +2,13 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { recordEvents } from '../../outbox/repository/outbox';
+import { toActorColumns, type Actor } from '../../commons/actor';
+import { recordEvents } from '../../commons/outbox';
 import {
    toRelationshipEnds,
    type ListRelationshipRow,
    type RelationshipRow,
-} from '../../relationships/repository/relationship-row';
-import { toActorColumns, type Actor } from '../../shared/repository/actor';
+} from '../../commons/relationship-row';
 import { relationships } from '../db-schema/relationships';
 import { SUPERSEDED_BY_RELATIONSHIP_TYPE } from './contracts/relationship-type';
 import { markEntityActive } from './entities';

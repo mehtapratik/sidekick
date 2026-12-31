@@ -7,6 +7,10 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { setEntityStatus } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
 import { createEntityETag } from '../../src/entity/commons/entity-response';
@@ -14,10 +18,6 @@ import { createReadEntityHandler } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // Proves GET /api/synergy/entities/:id end to end: the real guard, handler

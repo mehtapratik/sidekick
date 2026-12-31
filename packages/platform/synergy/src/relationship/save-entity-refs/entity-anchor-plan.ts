@@ -1,9 +1,9 @@
-import type { RelationshipRow } from '../../relationships/repository/relationship-row';
 import {
    SYNERGY_ERROR_CODE,
    type AnchorReferencedBody,
    type SynergyErrorCode,
-} from '../../shared/contracts/errors';
+} from '../../commons/contracts/errors';
+import type { RelationshipRow } from '../../commons/relationship-row';
 import type { EntityAnchor } from '../commons/contracts/entity-refs';
 import type { RelationshipKind } from '../commons/contracts/relationship-type';
 

@@ -9,20 +9,18 @@ import {
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { EntityRouteParams } from '../entities/api/entity';
-import { requireLiveEntity } from '../entities/repository/entities';
-import { recordEvent } from '../outbox/repository/outbox';
-import { identifyActor } from '../shared/api/actor';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
 import {
    currentUserId,
+   identifyActor,
    toActorColumns,
    type Actor,
-} from '../shared/repository/actor';
-import { toTag } from '../tags/api/tag';
-import type { TagRow } from '../tags/repository/tags';
+} from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { requireLiveEntity, type EntityRouteParams } from '../commons/entities';
+import { createSynergyErrorResponse } from '../commons/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
+import { recordEvent } from '../commons/outbox';
+import { toTag, type TagRow } from '../commons/tags';
 import { tagNameRequestSchema } from './commons/contracts/tag';
 import { findLiveTagByName, markEntityUpdated } from './commons/tags';
 import { tagApplications } from './db-schema/tag-applications';

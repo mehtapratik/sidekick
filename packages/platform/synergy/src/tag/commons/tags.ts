@@ -2,9 +2,9 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
+import { toActorColumns, type Actor } from '../../commons/actor';
+import type { TagRow } from '../../commons/tags';
 import { entityIndex } from '../../entity/db-schema/entity-index';
-import { toActorColumns, type Actor } from '../../shared/repository/actor';
-import type { TagRow } from '../../tags/repository/tags';
 import { tagApplications } from '../db-schema/tag-applications';
 import { tags } from '../db-schema/tags';
 

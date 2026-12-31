@@ -4,9 +4,8 @@ import {
    supersedeConfirmationBodySchema,
    SYNERGY_ERROR_CODE,
    type SynergyErrorCode,
-} from '../contracts/errors';
-import { SynergyError } from '../repository/errors';
-import { createSynergyErrorResponse } from './error-response';
+} from './contracts/errors';
+import { createSynergyErrorResponse, SynergyError } from './errors';
 
 const CASES: [SynergyErrorCode, number][] = [
    [SYNERGY_ERROR_CODE.NOT_FOUND, 404],

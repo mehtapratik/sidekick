@@ -6,10 +6,21 @@ import 'server-only';
  * fail to build (D199).
  */
 export {
+   decideEntityAvailability,
    getEntity,
    type EntityIndexRow,
+   type EntityRouteParams,
    type GetEntityOptions,
-} from './entities/repository/entities';
+   type LinkableEntity,
+} from './commons/entities';
+export { createSynergyErrorResponse, SynergyError } from './commons/errors';
+export { identifyActor, type Actor } from './commons/actor';
+export {
+   buildLinkableTypeKey,
+   type LinkableTypeServer,
+   type LinkableTypes,
+} from './commons/linkable-type';
+export { toEntity } from './entity/commons/entity-response';
 export {
    registerEntity,
    type RegisterEntityPayload,
@@ -18,37 +29,22 @@ export {
    saveEntityContent,
    type SaveEntityContentPayload,
 } from './entity/save-entity-content';
-export { createSynergyErrorResponse } from './shared/api/error-response';
-export { SynergyError } from './shared/repository/errors';
-export { identifyActor } from './shared/api/actor';
-export { toEntity } from './entity/commons/entity-response';
-export { type EntityRouteParams } from './entities/api/entity';
 export { createReadEntityHandler } from './entity/read-entity';
-export { type Actor } from './shared/repository/actor';
 export { createChangeEntityStatusHandler } from './entity/change-entity-status';
+export { deleteEntity, type DeleteEntityPayload } from './entity/delete-entity';
 export { createListEntityVersionsHandler } from './version-history/list-versions';
 export { listRelationshipTypesHandler } from './relationship/list-relationship-types';
-export {
-   buildLinkableTypeKey,
-   type LinkableTypeServer,
-   type LinkableTypes,
-} from './shared/linkable-type';
-export {
-   decideEntityAvailability,
-   type LinkableEntity,
-} from './entities/repository/entity-availability';
 export { createCreateRelationshipHandler } from './relationship/create-relationship/create-relationship';
+export { createReadRelationshipHandler } from './relationship/read-relationship';
 export { createUpdateRelationshipHandler } from './relationship/update-relationship';
 export { deleteRelationshipHandler } from './relationship/delete-relationship';
 export { createListRelationshipsHandler } from './relationship/list-relationships';
 export { createMoveRelationshipSnapshotHandler } from './relationship/move-relationship-snapshot';
-export { createReadRelationshipHandler } from './relationship/read-relationship';
 export {
    saveEntityRefs,
    type SaveEntityRefsPayload,
 } from './relationship/save-entity-refs/save-entity-refs';
-export { deleteEntity, type DeleteEntityPayload } from './entity/delete-entity';
 export { createApplyTagHandler } from './tag/apply-tag';
 export { createRemoveTagHandler } from './tag/remove-tag';
-export { listTagsHandler } from './tag/list-tags';
 export { renameTagHandler } from './tag/rename-tag';
+export { listTagsHandler } from './tag/list-tags';

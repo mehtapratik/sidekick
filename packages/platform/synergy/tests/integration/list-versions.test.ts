@@ -6,13 +6,13 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { registerEntity } from '../../src/entity/register-entity';
-import { saveEntityContent } from '../../src/entity/save-entity-content';
+import type { Actor } from '../../src/commons/actor';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/shared/linkable-type';
-import type { Actor } from '../../src/shared/repository/actor';
+} from '../../src/commons/linkable-type';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
 import {
    versionsPageSchema,
    type VersionsPage,

@@ -9,14 +9,11 @@ import {
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { recordEvent } from '../outbox/repository/outbox';
-import { identifyActor } from '../shared/api/actor';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import { toActorColumns, type Actor } from '../shared/repository/actor';
-import { SynergyError } from '../shared/repository/errors';
-import { toTag } from '../tags/api/tag';
-import type { TagRow } from '../tags/repository/tags';
+import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import { recordEvent } from '../commons/outbox';
+import { toTag, type TagRow } from '../commons/tags';
 import { tagNameRequestSchema } from './commons/contracts/tag';
 import { findLiveTagByName, selectLiveTagUses } from './commons/tags';
 import { tags } from './db-schema/tags';

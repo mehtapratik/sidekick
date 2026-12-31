@@ -19,8 +19,8 @@ import {
    createInListCheck,
    createProvenanceChecks,
    provenance,
-} from '../../shared/db/columns';
-import { createOwnRowCondition } from '../../shared/db/policies';
+} from './columns';
+import { createOwnRowCondition } from './policies';
 
 /**
  * Every kind of event Synergy writes. Keys only (D201). Each lesson adds the

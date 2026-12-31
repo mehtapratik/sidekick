@@ -15,14 +15,14 @@ import {
 import { timestamps, tombstone } from '@sidekick/core/db/columns';
 import { profiles } from '@sidekick/core/db/schema';
 
-import { entityIndex } from '../../entity/db-schema/entity-index';
 import {
    bytewiseText,
    createInListCheck,
    createProvenanceChecks,
    provenance,
-} from '../../shared/db/columns';
-import { createOwnRowsPolicy } from '../../shared/db/policies';
+} from '../../commons/db-schema/columns';
+import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
+import { entityIndex } from '../../entity/db-schema/entity-index';
 import { RELATIONSHIP_ROLES } from '../commons/contracts/relationship';
 import { relationshipTypes } from './relationship-types';
 

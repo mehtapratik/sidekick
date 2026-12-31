@@ -7,6 +7,10 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
@@ -17,10 +21,6 @@ import { createCreateRelationshipHandler } from '../../src/relationship/create-r
 import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
 import { createMoveRelationshipSnapshotHandler } from '../../src/relationship/move-relationship-snapshot';
 import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
 import { signInAs } from '../helpers';
 
 // The lesson's rules from a reader's view: a note cites a task, the task

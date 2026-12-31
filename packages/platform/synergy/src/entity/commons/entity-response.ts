@@ -4,12 +4,11 @@ import { and, asc, eq, getTableColumns, isNull } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
-import type { EntityIndexRow } from '../../entities/repository/entities';
-import type { LinkableTypes } from '../../shared/linkable-type';
+import type { EntityIndexRow } from '../../commons/entities';
+import type { LinkableTypes } from '../../commons/linkable-type';
+import { toTag, type TagRow } from '../../commons/tags';
 import { tagApplications } from '../../tag/db-schema/tag-applications';
 import { tags } from '../../tag/db-schema/tags';
-import { toTag } from '../../tags/api/tag';
-import type { TagRow } from '../../tags/repository/tags';
 import type { Entity, EntityRead } from './contracts/entity';
 import { decideRollUp, listOutgoingReferences, toRollUpItem } from './roll-up';
 

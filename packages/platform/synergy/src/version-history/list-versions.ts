@@ -5,17 +5,16 @@ import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { EntityRouteParams } from '../entities/api/entity';
-import { requireLiveEntity } from '../entities/repository/entities';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { requireLiveEntity, type EntityRouteParams } from '../commons/entities';
+import { createSynergyErrorResponse } from '../commons/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
 import {
    createPage,
    decodeCursor,
    encodeCursor,
    toFetchLimit,
-} from '../shared/api/paging';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
+} from '../commons/paging';
 import type { Version, VersionsPage } from './commons/contracts/version';
 import { versionLog } from './db-schema/version-log';
 

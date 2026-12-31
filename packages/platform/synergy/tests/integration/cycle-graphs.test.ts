@@ -7,14 +7,14 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { getEntity } from '../../src/entities/repository/entities';
-import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
+import { getEntity } from '../../src/commons/entities';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/shared/linkable-type';
+} from '../../src/commons/linkable-type';
+import { registerEntity } from '../../src/entity/register-entity';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
 import { signInAs } from '../helpers';
 
 // Proves the two cycle graphs (D295) through the real guard, handlers and

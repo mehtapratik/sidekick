@@ -2,20 +2,16 @@ import { generateNKeysBetween } from 'fractional-indexing';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { requireLiveEntity } from '../../entities/repository/entities';
-import { recordEvents, type OutboxEvent } from '../../outbox/repository/outbox';
+import { currentUserId, toActorColumns, type Actor } from '../../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
+import { requireLiveEntity } from '../../commons/entities';
+import { SynergyError } from '../../commons/errors';
+import type { LinkableTypes } from '../../commons/linkable-type';
+import { recordEvents, type OutboxEvent } from '../../commons/outbox';
 import {
    requireRelationshipRole,
    toRelationshipEnds,
-} from '../../relationships/repository/relationship-row';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { LinkableTypes } from '../../shared/linkable-type';
-import {
-   currentUserId,
-   toActorColumns,
-   type Actor,
-} from '../../shared/repository/actor';
-import { SynergyError } from '../../shared/repository/errors';
+} from '../../commons/relationship-row';
 import {
    requireActiveRelationshipType,
    requireLinkableTarget,

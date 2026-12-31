@@ -5,18 +5,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { getEntity } from '../../src/entities/repository/entities';
+import type { Actor } from '../../src/commons/actor';
+import { getEntity } from '../../src/commons/entities';
+import { SynergyError } from '../../src/commons/errors';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { deleteEntity } from '../../src/entity/delete-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
 import { saveEntityRefs } from '../../src/relationship/save-entity-refs/save-entity-refs';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
-import type { Actor } from '../../src/shared/repository/actor';
-import { SynergyError } from '../../src/shared/repository/errors';
 import { holdTransaction, runRace, type RaceOutcome } from '../race';
 
 // Races need two transactions open at the same time, so these tests call the

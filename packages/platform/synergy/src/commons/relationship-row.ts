@@ -1,8 +1,8 @@
 import type { InferSelectModel } from 'drizzle-orm';
 
-import type { RelationshipEnds } from '../../outbox/repository/outbox';
-import type { RelationshipRole } from '../../relationship/commons/contracts/relationship';
-import type { relationships } from '../../relationship/db-schema/relationships';
+import type { RelationshipRole } from '../relationship/commons/contracts/relationship';
+import type { relationships } from '../relationship/db-schema/relationships';
+import type { RelationshipEnds } from './outbox';
 
 /** A row of relationships as Drizzle returns it: the columns of every role, so most can be null */
 export interface FlatRelationshipRow extends InferSelectModel<

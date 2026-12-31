@@ -5,11 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
+import type { Actor } from '../../src/commons/actor';
+import { outbox } from '../../src/commons/db-schema/outbox';
 import { setEntityStatus } from '../../src/entity/change-entity-status';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
-import { outbox } from '../../src/outbox/db/outbox';
-import type { Actor } from '../../src/shared/repository/actor';
 
 // Proves the outbox: every Synergy write leaves exactly its events, in the
 // order they happened, in the same transaction as the write. Reads the outbox

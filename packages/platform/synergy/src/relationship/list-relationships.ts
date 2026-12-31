@@ -9,27 +9,27 @@ import {
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { EntityRouteParams } from '../entities/api/entity';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import {
+   decideEntityAvailability,
    requireLiveEntity,
    type EntityIndexRow,
-} from '../entities/repository/entities';
-import { decideEntityAvailability } from '../entities/repository/entity-availability';
-import { entityIndex } from '../entity/db-schema/entity-index';
-import { decideRelationshipStaleness } from '../relationships/api/relationship-staleness';
-import {
-   requireRelationshipRole,
-   type TargetedRelationshipRow,
-} from '../relationships/repository/relationship-row';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
+   type EntityRouteParams,
+} from '../commons/entities';
+import { createSynergyErrorResponse } from '../commons/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
 import {
    createPage,
    decodeCursor,
    encodeCursor,
    toFetchLimit,
-} from '../shared/api/paging';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
+} from '../commons/paging';
+import {
+   requireRelationshipRole,
+   type TargetedRelationshipRow,
+} from '../commons/relationship-row';
+import { decideRelationshipStaleness } from '../commons/relationship-staleness';
+import { entityIndex } from '../entity/db-schema/entity-index';
 import {
    RELATIONSHIP_DIRECTIONS,
    type EntityRelationship,

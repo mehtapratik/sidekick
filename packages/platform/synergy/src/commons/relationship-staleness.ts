@@ -1,10 +1,10 @@
-import type { EntityStatus } from '../../entity/commons/contracts/entity';
-import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
+import type { EntityStatus } from '../entity/commons/contracts/entity';
+import type { EntityAvailability } from '../entity/commons/contracts/entity-availability';
 import type {
    RelationshipAttentionLevel,
    RelationshipMark,
-} from '../../relationship/commons/contracts/relationship-marks';
-import type { RelationshipKind } from '../../relationship/commons/contracts/relationship-type';
+} from '../relationship/commons/contracts/relationship-marks';
+import type { RelationshipKind } from '../relationship/commons/contracts/relationship-type';
 
 /** An entity's two content counters */
 interface Counter {

@@ -5,13 +5,13 @@ import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { createOrReplay } from '@sidekick/core/api';
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { decideEntityAvailability } from '../../entities/repository/entity-availability';
+import { toActorColumns, type Actor } from '../../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
+import { decideEntityAvailability } from '../../commons/entities';
+import { SynergyError } from '../../commons/errors';
+import type { LinkableTypes } from '../../commons/linkable-type';
+import { recordEvents, type OutboxEvent } from '../../commons/outbox';
 import { entityIndex } from '../../entity/db-schema/entity-index';
-import { recordEvents, type OutboxEvent } from '../../outbox/repository/outbox';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { LinkableTypes } from '../../shared/linkable-type';
-import { toActorColumns, type Actor } from '../../shared/repository/actor';
-import { SynergyError } from '../../shared/repository/errors';
 import { addListMember } from '../commons/add-list-member';
 import type { EntityRefs } from '../commons/contracts/entity-refs';
 import type {

@@ -7,13 +7,13 @@ import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { registerEntity } from '../../src/entity/register-entity';
-import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
-import { deleteRelationshipHandler } from '../../src/relationship/delete-relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/shared/linkable-type';
+} from '../../src/commons/linkable-type';
+import { registerEntity } from '../../src/entity/register-entity';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { deleteRelationshipHandler } from '../../src/relationship/delete-relationship';
 import { signInAs } from '../helpers';
 
 // Proves DELETE /api/synergy/relationships/:id end to end: the real guard, handler and

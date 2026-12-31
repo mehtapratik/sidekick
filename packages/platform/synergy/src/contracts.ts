@@ -3,9 +3,10 @@
  * code, so either side may import it (D199).
  *
  * The list and member contracts are left out on purpose: the MVP makes solo
- * relationships only (D326). The API still accepts lists, and Synergy imports
- * those contracts from './relationships/contracts/relationship'. Export them here with the first
- * screen that makes a list.
+ * relationships only (D326). The API still accepts lists: their request
+ * schemas live in './relationship/create-relationship/create-relationship', the
+ * one operation that reads them. With the first screen that makes a list, move
+ * them to './relationship/commons/contracts/' and export them here.
  */
 export {
    SYNERGY_ERROR_CODE,
@@ -20,7 +21,7 @@ export {
    saveConflictBodySchema,
    type SaveConflict,
    type SaveConflictBody,
-} from './shared/contracts/errors';
+} from './commons/contracts/errors';
 export {
    ENTITY_STATUSES,
    type EntityStatus,

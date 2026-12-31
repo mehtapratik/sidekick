@@ -11,29 +11,24 @@ import {
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import {
-   requireLiveEntity,
-   type EntityIndexRow,
-} from '../entities/repository/entities';
+import { identifyActor, toActorColumns, type Actor } from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { requireLiveEntity, type EntityIndexRow } from '../commons/entities';
+import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
 import {
    recordEvents,
    RELATIONSHIP_UPDATED_FIELDS,
    type OutboxEvent,
    type RelationshipEnds,
    type RelationshipUpdatedField,
-} from '../outbox/repository/outbox';
+} from '../commons/outbox';
 import {
    toRelationshipEnds,
    toRelationshipRow,
    type RelationshipRow,
-} from '../relationships/repository/relationship-row';
-import { createTombstone } from '../relationships/repository/remove-relationships';
-import { identifyActor } from '../shared/api/actor';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
-import { toActorColumns, type Actor } from '../shared/repository/actor';
-import { SynergyError } from '../shared/repository/errors';
+} from '../commons/relationship-row';
+import { createTombstone } from '../commons/relationships';
 import {
    updateRelationshipRequestSchema,
    type UpdateRelationshipRequest,

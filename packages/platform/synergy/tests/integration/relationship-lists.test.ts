@@ -5,6 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
+import { SYNERGY_ERROR_CODE } from '../../src/commons/contracts/errors';
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { listOutgoingReferences } from '../../src/entity/commons/roll-up';
 import { registerEntity } from '../../src/entity/register-entity';
 import { addListMember } from '../../src/relationship/commons/add-list-member';
@@ -18,11 +23,6 @@ import { createRelationshipList } from '../../src/relationship/create-relationsh
 import { deleteRelationship } from '../../src/relationship/delete-relationship';
 import { getLiveRelationshipDetail } from '../../src/relationship/read-relationship';
 import { updateRelationship } from '../../src/relationship/update-relationship';
-import { SYNERGY_ERROR_CODE } from '../../src/shared/contracts/errors';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
 
 // Proves the repository's list functions as a provider's route calls them:
 // through withRLS as app_runtime, with no HTTP layer in between. A thrown

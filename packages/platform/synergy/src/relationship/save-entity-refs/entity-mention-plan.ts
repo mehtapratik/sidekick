@@ -1,8 +1,8 @@
-import type { RelationshipRow } from '../../relationships/repository/relationship-row';
 import {
    SYNERGY_ERROR_CODE,
    type SynergyErrorCode,
-} from '../../shared/contracts/errors';
+} from '../../commons/contracts/errors';
+import type { RelationshipRow } from '../../commons/relationship-row';
 import { isRelationshipUnheld } from '../commons/relationship-removal';
 
 /** What decideEntityMentionRefusal reads of a relationship a mark names */

@@ -2,14 +2,14 @@ import { and, inArray, isNull, sql } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { entityIndex } from '../../entity/db-schema/entity-index';
-import { recordEvents } from '../../outbox/repository/outbox';
+import { toActorColumns, type Actor } from '../../commons/actor';
+import { recordEvents } from '../../commons/outbox';
 import {
    toRelationshipEnds,
    toRelationshipRow,
-} from '../../relationships/repository/relationship-row';
-import { createTombstone } from '../../relationships/repository/remove-relationships';
-import { toActorColumns, type Actor } from '../../shared/repository/actor';
+} from '../../commons/relationship-row';
+import { createTombstone } from '../../commons/relationships';
+import { entityIndex } from '../../entity/db-schema/entity-index';
 import { completeRelationshipRemoval } from '../commons/relationship-removal';
 import { relationships } from '../db-schema/relationships';
 

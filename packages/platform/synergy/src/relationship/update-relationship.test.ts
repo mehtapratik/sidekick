@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RelationshipRow } from '../relationships/repository/relationship-row';
+import type { RelationshipRow } from '../commons/relationship-row';
 import {
    createMovedRelationshipPosition,
    createRelationshipUpdateEvents,

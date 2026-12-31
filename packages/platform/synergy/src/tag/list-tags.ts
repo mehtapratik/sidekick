@@ -5,15 +5,14 @@ import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import {
    createPage,
    decodeCursor,
    encodeCursor,
    toFetchLimit,
-} from '../shared/api/paging';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import { toTag } from '../tags/api/tag';
-import type { TagRow } from '../tags/repository/tags';
+} from '../commons/paging';
+import { toTag, type TagRow } from '../commons/tags';
 import type { TagsPage } from './commons/contracts/tag';
 import { selectLiveTagUses } from './commons/tags';
 import { tags } from './db-schema/tags';

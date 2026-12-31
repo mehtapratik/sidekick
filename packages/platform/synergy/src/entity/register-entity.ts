@@ -1,14 +1,10 @@
 import { withUserLock } from '@sidekick/core/db';
 
-import type { EntityIndexRow } from '../entities/repository/entities';
-import { recordEvent } from '../outbox/repository/outbox';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import {
-   currentUserId,
-   toActorColumns,
-   type Actor,
-} from '../shared/repository/actor';
-import { SynergyError } from '../shared/repository/errors';
+import { currentUserId, toActorColumns, type Actor } from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import type { EntityIndexRow } from '../commons/entities';
+import { SynergyError } from '../commons/errors';
+import { recordEvent } from '../commons/outbox';
 import { versionLog } from '../version-history/db-schema/version-log';
 import { entityIndex } from './db-schema/entity-index';
 

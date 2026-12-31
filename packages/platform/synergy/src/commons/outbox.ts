@@ -1,12 +1,8 @@
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import type { EntityStatus } from '../../entity/commons/contracts/entity';
-import {
-   currentUserId,
-   toActorColumns,
-   type Actor,
-} from '../../shared/repository/actor';
-import { outbox, type OUTBOX_EVENT_KINDS } from '../db/outbox';
+import type { EntityStatus } from '../entity/commons/contracts/entity';
+import { currentUserId, toActorColumns, type Actor } from './actor';
+import { outbox, type OUTBOX_EVENT_KINDS } from './db-schema/outbox';
 
 /** One of the kinds in OUTBOX_EVENT_KINDS */
 type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];

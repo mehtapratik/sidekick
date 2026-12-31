@@ -14,14 +14,14 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
 import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
 import { createApplyTagHandler } from '../../src/tag/apply-tag';
 import {
    tagSchema,

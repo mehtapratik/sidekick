@@ -4,15 +4,14 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { getEntity } from '../entities/repository/entities';
-import { recordEvent, recordEvents } from '../outbox/repository/outbox';
+import { toActorColumns, type Actor } from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { getEntity } from '../commons/entities';
+import { SynergyError } from '../commons/errors';
+import { recordEvent, recordEvents } from '../commons/outbox';
+import { toRelationshipEnds } from '../commons/relationship-row';
+import { countReferencers, createTombstone } from '../commons/relationships';
 import { relationships } from '../relationship/db-schema/relationships';
-import { toRelationshipEnds } from '../relationships/repository/relationship-row';
-import { countReferencers } from '../relationships/repository/relationships';
-import { createTombstone } from '../relationships/repository/remove-relationships';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import { toActorColumns, type Actor } from '../shared/repository/actor';
-import { SynergyError } from '../shared/repository/errors';
 import { entityIndex } from './db-schema/entity-index';
 
 /** What deleteEntity needs to delete an entity */

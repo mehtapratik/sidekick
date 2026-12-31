@@ -2,16 +2,16 @@ import { inArray } from 'drizzle-orm';
 
 import type { RlsTx } from '@sidekick/core/db';
 
+import type { Actor } from '../../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import {
    getEntity,
    writeEntityStatus,
    type EntityIndexRow,
-} from '../../entities/repository/entities';
+} from '../../commons/entities';
+import { SynergyError } from '../../commons/errors';
 import type { EntityStatus } from '../../entity/commons/contracts/entity';
 import { entityIndex } from '../../entity/db-schema/entity-index';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { Actor } from '../../shared/repository/actor';
-import { SynergyError } from '../../shared/repository/errors';
 
 /** What markEntitySuperseded and markEntityActive need */
 interface MarkEntityStatusPayload {

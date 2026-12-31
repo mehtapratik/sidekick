@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 
-import type { ACTOR_KINDS } from '../db/columns';
+import type { ApiCaller } from '@sidekick/core/api';
+
+import type { ACTOR_KINDS } from './db-schema/columns';
 
 type ActorKind = (typeof ACTOR_KINDS)[number];
 
@@ -32,4 +34,16 @@ export function toActorColumns(actor: Actor): {
       actorKind: actor.kind,
       actorId: actor.id ?? null,
    };
+}
+
+/**
+ * Who Synergy records as the writer of a request: the signed-in human, or the
+ * API key the request used.
+ */
+export function identifyActor(caller: ApiCaller): Actor {
+   if (caller.kind === 'session') {
+      return { kind: 'human', id: caller.userId };
+   }
+
+   return { kind: 'api_key', id: caller.keyId };
 }

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../shared/linkable-type';
-import {
-   decideEntityAvailability,
-   type LinkableEntity,
-} from './entity-availability';
+import { decideEntityAvailability, type LinkableEntity } from './entities';
+import { buildLinkableTypeKey, type LinkableTypes } from './linkable-type';
 
 const linkableTypes: LinkableTypes = new Map([
    [

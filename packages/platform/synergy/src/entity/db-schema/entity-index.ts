@@ -19,8 +19,8 @@ import {
    createInListCheck,
    createProvenanceChecks,
    provenance,
-} from '../../shared/db/columns';
-import { createOwnRowsPolicy } from '../../shared/db/policies';
+} from '../../commons/db-schema/columns';
+import { createOwnRowsPolicy } from '../../commons/db-schema/policies';
 import { ENTITY_STATUSES } from '../commons/contracts/entity';
 
 /**

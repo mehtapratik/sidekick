@@ -1,14 +1,14 @@
 import type { RlsTx } from '@sidekick/core/db';
 
-import { decideEntityAvailability } from '../../entities/repository/entity-availability';
-import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
+import { decideEntityAvailability } from '../../commons/entities';
+import type { LinkableTypes } from '../../commons/linkable-type';
 import type {
    MemberRelationshipRow,
    RelationshipRow,
    SoloRelationshipRow,
    TargetedRelationshipRow,
-} from '../../relationships/repository/relationship-row';
-import type { LinkableTypes } from '../../shared/linkable-type';
+} from '../../commons/relationship-row';
+import type { EntityAvailability } from '../../entity/commons/contracts/entity-availability';
 import type {
    ListRelationship,
    MemberRelationship,

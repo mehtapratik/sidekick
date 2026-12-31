@@ -1,12 +1,9 @@
 import type { RlsTx } from '@sidekick/core/db';
 
-import {
-   requireLiveEntity,
-   type EntityIndexRow,
-} from '../../entities/repository/entities';
-import { SYNERGY_ERROR_CODE } from '../../shared/contracts/errors';
-import type { LinkableTypes } from '../../shared/linkable-type';
-import { SynergyError } from '../../shared/repository/errors';
+import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
+import { requireLiveEntity, type EntityIndexRow } from '../../commons/entities';
+import { SynergyError } from '../../commons/errors';
+import type { LinkableTypes } from '../../commons/linkable-type';
 import { wouldCloseCycle, type ReferenceEnds } from './cycle-check';
 import {
    getRelationshipType,

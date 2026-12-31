@@ -6,6 +6,10 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
+import {
+   buildLinkableTypeKey,
+   type LinkableTypes,
+} from '../../src/commons/linkable-type';
 import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
 import { deleteEntity } from '../../src/entity/delete-entity';
 import { createReadEntityHandler } from '../../src/entity/read-entity';
@@ -18,10 +22,6 @@ import { createRelationship } from '../../src/relationship/commons/create-solo-r
 import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
 import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
 import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
-import {
-   buildLinkableTypeKey,
-   type LinkableTypes,
-} from '../../src/shared/linkable-type';
 import { createListEntityVersionsHandler } from '../../src/version-history/list-versions';
 import { signInAs } from '../helpers';
 

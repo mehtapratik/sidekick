@@ -8,19 +8,17 @@ import {
 import { withUserLock } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { EntityRouteParams } from '../entities/api/entity';
+import { identifyActor, type Actor } from '../commons/actor';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import {
    getEntity,
    requireLiveEntity,
    writeEntityStatus,
    type EntityIndexRow,
-} from '../entities/repository/entities';
-import { identifyActor } from '../shared/api/actor';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
-import type { Actor } from '../shared/repository/actor';
-import { SynergyError } from '../shared/repository/errors';
+   type EntityRouteParams,
+} from '../commons/entities';
+import { createSynergyErrorResponse, SynergyError } from '../commons/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
 import {
    setEntityStatusRequestSchema,
    type ExplicitEntityStatus,

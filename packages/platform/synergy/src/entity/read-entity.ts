@@ -3,11 +3,10 @@ import { z } from 'zod';
 import { createErrorResponse, type ApiHandler } from '@sidekick/core/api';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import type { EntityRouteParams } from '../entities/api/entity';
-import { requireLiveEntity } from '../entities/repository/entities';
-import { createSynergyErrorResponse } from '../shared/api/error-response';
-import { SYNERGY_ERROR_CODE } from '../shared/contracts/errors';
-import type { LinkableTypes } from '../shared/linkable-type';
+import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
+import { requireLiveEntity, type EntityRouteParams } from '../commons/entities';
+import { createSynergyErrorResponse } from '../commons/errors';
+import type { LinkableTypes } from '../commons/linkable-type';
 import {
    createEntityETag,
    createEntityHeaders,
