@@ -22,7 +22,7 @@ applies_to:
 
 > **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `errorResponse`, `synergyErrorResponse` and `entityETag` are now `createErrorResponse`, `createSynergyErrorResponse` and `createEntityETag`; both entity handlers now take their headers from `createEntityHeaders(etag)` in `api/entity.ts`. The code below shows the names as they were when this lesson was written.
 
-> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 # Synergy Lesson 5 Walkthrough — Outbox, Status and Versions
 

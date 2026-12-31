@@ -32,7 +32,7 @@ Before changing code, use the relevant system-design note as the source of truth
 **D274** `rule` #typescript #database: `noUncheckedIndexedAccess` is on in `tsconfig.base.json` (Pratik, 2026-12-06), so `rows[0]`, `const [row] = …` and `array[i]` have type `T | undefined`. When a query must return a row (an `insert`, `update` or `delete` with `.returning()`, or a `select` the code just proved exists), wrap the result in `requireRow` from `@sidekick/core/db`: `const row = requireRow(await tx.insert(…).returning())`. It returns the first row or throws. When a missing row is a normal answer (`getEntity`), keep `const [row] = …` and handle `undefined`. Do not silence the type with `!` or `as`.
 ## Imports inside a package
 
-**D275** `rule` #imports #typescript: Inside a package, a relative import names the file that defines the thing, never a barrel (an `index.ts` that only re-exports): write `from '../contracts/entity'`, not `from '../contracts'` (Pratik, 2026-12-05, Synergy lesson 6). A barrel exists for what leaves the package, so it may stay in `package.json` `exports`. An `index.ts` that defines code is not a barrel. The lint rule `sidekick/no-barrel-imports` enforces it in `packages/` and `apps/`. Related: never import a package's own entry point (`server.ts`, `contracts.ts` or `react.ts`) from inside it. In a package with noun folders ([[D332]]) lint refuses that too. [[D21]] bans barrel exports in apps; this rule bans importing them. derived-from [[D21]]
+**D275** `rule` #imports #typescript: Inside a package, a relative import names the file that defines the thing, never a barrel (an `index.ts` that only re-exports): write `from '../contracts/entity'`, not `from '../contracts'` (Pratik, 2026-12-05, Synergy lesson 6). A barrel exists for what leaves the package, so it may stay in `package.json` `exports`. An `index.ts` that defines code is not a barrel. The lint rule `sidekick/no-barrel-imports` enforces it in `packages/` and `apps/`. Related: never import a package's own entry point (`server.ts`, `contracts.ts` or `react.ts`) from inside it. Lint refuses that from a noun folder or `src/commons/` ([[D332]]). [[D21]] bans barrel exports in apps; this rule bans importing them. derived-from [[D21]]
 
 ## Decide, then act
 
@@ -48,42 +48,57 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Rows with different shapes
 
-**D331** `rule` #typescript #database #api: When the rows of one table have different shapes, one column names the shape and the type is a union on that column, never one type with optional fields (Pratik, 2026-12-30). Four places have the same shapes: the table's CHECK constraints, the row type, the contract (`z.discriminatedUnion`) and the mapper (one function for each shape). `Relationship` is the model: `role` is `solo`, `member` or `list`, a solo and a member have a target, and a list has its members. Code that has checked `role` then has the exact fields, and a response that lacks a field of its role fails the contract instead of reaching a screen. One value of the column means one shape in every response: a create, a read and an update answer a list the same way, so one contract is enough. One function narrows a row as it leaves the database (`toRelationshipRow` in `relationships/repository/relationship-row.ts`); it throws for a row that does not fit its role, because the CHECK constraints already refuse one. A field that any shape may lack, such as `label`, stays optional. Related: [[D278]], [[D284]].
+**D331** `rule` #typescript #database #api: When the rows of one table have different shapes, one column names the shape and the type is a union on that column, never one type with optional fields (Pratik, 2026-12-30). Four places have the same shapes: the table's CHECK constraints, the row type, the contract (`z.discriminatedUnion`) and the mapper (one function for each shape). `Relationship` is the model: `role` is `solo`, `member` or `list`, a solo and a member have a target, and a list has its members. Code that has checked `role` then has the exact fields, and a response that lacks a field of its role fails the contract instead of reaching a screen. One value of the column means one shape in every response: a create, a read and an update answer a list the same way, so one contract is enough. One function narrows a row as it leaves the database (`toRelationshipRow` in `commons/relationship-row.ts`); it throws for a row that does not fit its role, because the CHECK constraints already refuse one. A field that any shape may lack, such as `label`, stays optional. Related: [[D278]], [[D284]].
 
 ## Reading jsonb
 
 **D278** `rule` #typescript #database: Every `jsonb` column is read through one mapper function that parses the value with the schema from `contracts` (`toNote` in the notes provider) (Pratik, 2026-12-09, Synergy lesson 6). Drizzle types a `jsonb` column as `unknown`; the check happens at runtime, in that one place. Never write `as` on a database value, and never use `$type<>()` in place of a check: it only claims a shape. Drizzle's `customType` would hide the parse inside the schema and run it on every read; look at it again only when many places read the same column and the rule gets forgotten (rule of three).
 
-## Folders inside a package
+## Where code lives in a package
 
-**D332** `rule` #architecture #monorepo #lint: A package that owns several nouns has one folder for each noun, and the layers `api/`, `contracts/`, `db/` and `repository/` sit inside it. Imports go from `api` to `repository` to `db`, and every layer may import `contracts` (Pratik, 2026-12-30). Lint (`import-x/no-restricted-paths`) fails an import in the other direction in every feature and platform package, and an import of the package's own entry point from inside a noun folder. Synergy is the model:
+**D332** `rule` #architecture #monorepo #lint: Code lives in the smallest folder that holds all its users. It starts in the file of the operation that needs it, and it moves only when a second user needs it: to `commons/` of its noun, then to `src/commons/`, then to `@sidekick/core` (Pratik, 2026-12-30). A package has one folder for each noun and one file for each operation, and no layer folders such as `api/` or `repository/`. Lint (`sidekick/no-cross-slice-imports`) checks it in every feature and platform package.
+
+Synergy is the model:
 
 ```text
 packages/platform/synergy/src/
-   entities/        api/ contracts/ db/ repository/
-   relationships/   api/ contracts/ db/ repository/
-   entity-refs/     contracts/ repository/              the links that a save finds in the text
-   tags/            api/ contracts/ db/ repository/
-   outbox/          db/ repository/
-   idempotency/     api/ db/ repository/
-   shared/          api/ contracts/ db/ repository/     what two or more nouns use
-   db/              migrations/, schema/index.ts        what drizzle-kit reads
-   server.ts, contracts.ts, react.ts                    the entry points
+   server.ts  contracts.ts  react.ts     what other packages import
+   commons/                              what two or more nouns use
+      contracts/  db-schema/
+   db/            migrations/, schema.ts what drizzle-kit reads
+   entity/        register-entity.ts, read-entity.ts, delete-entity.ts, ...
+      commons/  contracts/  db-schema/
+   relationship/  create-relationship/, update-relationship.ts, ...
+      commons/  contracts/  db-schema/
+   tag/           apply-tag.ts, remove-tag.ts, rename-tag.ts, list-tags.ts
+      commons/  contracts/  db-schema/
+   version-history/  list-versions.ts
 ```
 
-- **The noun comes first, because code that changes together sits together.** The 9 feature PRs of Synergy touched 4.2 of the 5 layer folders on average, but only 1.9 nouns.
-- **A file that two layers use sits in the lower layer.** `decideEntityAvailability` sits in `entities/repository/`, because the queries and the handlers both call it.
-- **An endpoint gets a file, not a folder.** The 7 relationship endpoints share about half of their files, so each noun would still need a common folder.
-- **A noun may import another noun.** An entity's delete reads its relationships. The folders give the reader an order; they are not a wall.
-- **Split a repository file by flow when it holds more than one.** `relationships.ts` keeps the reads, and each write has its own file, such as `update-relationship.ts`.
-- **A package with one noun stays flat**, with no noun folder.
+| Who uses the code                  | Where it lives          |
+| ---------------------------------- | ----------------------- |
+| one operation                      | `<noun>/<operation>.ts` |
+| two or more operations of one noun | `<noun>/commons/`       |
+| two or more nouns                  | `src/commons/`          |
+| two or more packages               | `@sidekick/core`        |
+
+- **An operation is an endpoint, or a function that a feature calls.** Synergy has 18: 14 endpoints, and `registerEntity`, `saveEntityContent`, `saveEntityRefs` and `deleteEntity`. Its file holds everything it needs: the contract, the handler, the queries and the mappers. It reads from the top: its contract if it has one, then the handler or the exported function, then what it calls, in the order of the calls. `tag/apply-tag.ts` holds `createApplyTagHandler`, then `applyTag`, then `createTag`.
+- **Only `server.ts` imports an operation.** No operation imports another one, and no `commons/` file imports one. When `list-tags.ts` and `rename-tag.ts` both needed `selectLiveTagUses`, it moved to `tag/commons/tags.ts`.
+- **A noun does not import the code of another noun.** An entity's delete tombstones its outgoing links, so `createTombstone` sits in `src/commons/relationships.ts`, not in `relationship/commons/`. So the folder shows who uses the code: a change in `tag/commons/` can affect only tags, and `src/commons/` never imports the code of a noun.
+- **Tables and contracts are shapes, and stay with their noun.** They sit in `<noun>/db-schema/` (one file for each table) and `<noun>/commons/contracts/`, and any noun may import them. `relationship/db-schema/relationships.ts` imports `entityIndex` from `entity/db-schema/` for its foreign keys.
+- **The browser is a user.** A schema that `contracts.ts` exports lives in a `commons/contracts/` folder, and a contract imports only other contracts. A schema in an operation file would bring `server-only`, the session and the database code into the browser: in a test, a login page that imported one failed `next build` with 16 errors. A schema that only the server reads stays in its operation, such as `moveRelationshipSnapshotRequestSchema`.
+- **An operation of more than about 500 lines becomes a folder with the same name.** Its main file keeps the name: `relationship/create-relationship/create-relationship.ts`, with `create-relationship-list.ts` and `idempotency.ts` beside it.
+- **A file is named for its job.** No `types.ts`, `utils.ts`, `facade.ts` or `index.ts`: `commons/paging.ts`, `relationship/commons/relationship-positions.ts`.
+- **Before you write a helper, search the package.** If another operation has it, move it up to the `commons/` that holds both users. Do not copy it.
+- **A unit test sits beside the file it tests**, as `<file>.test.ts`. Integration tests stay in `tests/integration/`.
+- **Synergy is the model.** The two sandbox packages have one noun each, and keep one `server.ts`.
 
 ## File names inside a package
 
 A file is named for what it holds (Pratik, 2026-11-24, Synergy lesson 5):
 
-- **Plural for operations over many rows:** one table's queries, such as `entities/repository/entities.ts` and `entities/repository/versions.ts`.
-- **Singular for one concept or shape:** `shared/repository/actor.ts` (the `Actor` type), `entities/contracts/entity.ts` (the `Entity` schema), `entities/api/entity.ts` (how an entity is answered).
-- **The table's name for a schema file:** `entities/db/entity-index.ts`, `entities/db/version-log.ts`, `outbox/db/outbox.ts`.
-- **The action for a route handler:** `entities/api/read-entity.ts`, `entities/api/change-entity-status.ts`, one handler per file. Pieces two handlers share go in the concept's file (`entities/api/entity.ts`), never in another handler's file.
-- **A test file mirrors the file it tests:** `entity.ts` and `entity.test.ts`.
+- **Plural for operations over many rows:** queries that several operations share, such as `commons/entities.ts` and `relationship/commons/relationships.ts`.
+- **Singular for one concept or shape:** `commons/actor.ts` (the `Actor` type), `entity/commons/contracts/entity.ts` (the `Entity` schema), `entity/commons/entity-response.ts` (how an entity is answered).
+- **The table's name for a table file:** `entity/db-schema/entity-index.ts`, `version-history/db-schema/version-log.ts`, `commons/db-schema/outbox.ts`.
+- **The action for an operation:** `entity/read-entity.ts`, `entity/change-entity-status.ts`, one operation per file ([[D332]]). Pieces two operations share go in `commons/` of the noun (`entity/commons/entity-response.ts`), never in another operation's file.
+- **A test file mirrors the file it tests:** `entity-response.ts` and `entity-response.test.ts`.

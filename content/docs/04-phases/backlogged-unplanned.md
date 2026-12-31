@@ -229,14 +229,6 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With the first reader (notifications, search indexing or push).
 
-### B25 — `shared/repository/errors.ts` holds one class
-
-**What:** Under the file-naming rule ([[08-ai-coding-harness/architecture-invariants|Architecture invariants]]), Synergy's `shared/repository/errors.ts` holds one concept, `SynergyError`, and would be `synergy-error.ts`.
-
-**Why deferred:** A rename touches imports for no change in behaviour (Synergy lesson 5, 2026-11-24).
-
-**When to implement:** The next time the file changes for another reason.
-
 ### B26 — Move the attention rule into SQL
 
 **What:** The roll-up reads every live outgoing reference of an entity with one query and decides each one in TypeScript (`decideRelationshipStaleness`, then `decideRollUp`). The same rule could run inside the query, so the database counts the references that need attention and returns only their ids.

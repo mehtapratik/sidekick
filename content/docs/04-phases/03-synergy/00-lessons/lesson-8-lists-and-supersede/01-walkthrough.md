@@ -34,7 +34,7 @@ Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a s
 
 > **Post note (2026-12-30):** [sidekick#115](https://github.com/mehtapratik/sidekick/pull/115) made `Relationship` a union on `role` ([[D331]]), which closed backlog item B29. The row types are now in `repository/relationship-row.ts`, where `toRelationshipRow` and `requireRelationshipRole` replace `hasTarget`, `requireTarget` and `requireMember`. `createRelationshipList` and `getLiveRelationshipDetail` answer the list's own fields with its `members`, not `{ list, members }` or `{ relationship, members }`. `relationshipWithMembersSchema` is gone: a list always has its `members`, so `relationshipSchema` is enough, and `PATCH /relationships/:id` answers a list with its `members` too. The table and the rest of the JSON are the same. The code in this page shows the lesson as it was merged.
 
-> **Post note (2026-12-30):** Synergy now has one folder for each noun ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 ## How to read this page
 
