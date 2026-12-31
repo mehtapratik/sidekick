@@ -1,7 +1,9 @@
 import { vi } from 'vitest';
 
+import { withRLS, type RlsTx } from '@sidekick/core/db';
 import { createServerClient } from '@sidekick/core/supabase/server';
 
+import type { SynergyContext } from '../src/commons/context';
 import { createSynergyContextWrapper } from '../src/commons/entity-endpoint';
 import {
    buildLinkableTypes,
@@ -32,6 +34,36 @@ export const LINKABLE_TYPES: LinkableTypes = buildLinkableTypes(
 export const withSynergyContext = createSynergyContextWrapper(
    LINKABLE_TYPE_REGISTRATIONS,
 );
+
+/**
+ * The context an entity endpoint gets, for a test that calls a function below
+ * the endpoints: the user is the actor, and both sandbox features are on
+ * unless the test names others.
+ */
+export function createTestContext(
+   tx: RlsTx,
+   userId: string,
+   enabledFeatures: ReadonlyArray<string> = [NOTES, TASKS],
+): SynergyContext {
+   return {
+      tx,
+      userId,
+      actor: { kind: 'human', id: userId },
+      linkableTypes: LINKABLE_TYPES,
+      enabledFeatures,
+   };
+}
+
+/** Runs work in a transaction of this user, with the context an entity endpoint gets */
+export function withTestContext<T>(
+   userId: string,
+   work: (context: SynergyContext) => Promise<T>,
+   enabledFeatures?: ReadonlyArray<string>,
+): Promise<T> {
+   return withRLS(userId, (tx) =>
+      work(createTestContext(tx, userId, enabledFeatures)),
+   );
+}
 
 /**
  * Makes the next requests arrive signed in as this user. The test file must

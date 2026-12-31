@@ -1,10 +1,11 @@
 import { isNull } from 'drizzle-orm';
 
 import { idParamsSchema } from '@sidekick/core/api';
-import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
+import { requireRow, withUserLock } from '@sidekick/core/db';
 import { HTTP_STATUS } from '@sidekick/core/http';
 
-import { currentUserId, toActorColumns, type Actor } from '../commons/actor';
+import { currentUserId, toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { requireLiveEntity } from '../commons/entities';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { recordEvent } from '../commons/outbox';
@@ -26,10 +27,9 @@ export const applyTagEndpoint = defineEntityEndpoint({
    body: tagNameRequestSchema,
    status: HTTP_STATUS.CREATED,
    async handle({ context, params: { id }, body: { name } }): Promise<Tag> {
-      const { tx, linkableTypes, enabledFeatures, actor } = context;
-      await requireLiveEntity(tx, id, linkableTypes, enabledFeatures);
+      await requireLiveEntity(context, id);
 
-      const tag = await applyTag(tx, { entityId: id, name, actor });
+      const tag = await applyTag(context, { entityId: id, name });
 
       return toTag(tag);
    },
@@ -41,8 +41,6 @@ interface ApplyTagPayload {
    entityId: string;
    /** The tag's name, already parsed by tagNameSchema */
    name: string;
-   /** Who is adding the tag */
-   actor: Actor;
 }
 
 /**
@@ -51,11 +49,12 @@ interface ApplyTagPayload {
  * nothing.
  */
 const applyTag = withUserLock(async function applyTag(
-   tx: RlsTx,
-   { entityId, name, actor }: ApplyTagPayload,
+   context: SynergyContext,
+   { entityId, name }: ApplyTagPayload,
 ): Promise<TagRow> {
+   const { tx, actor } = context;
    const tag =
-      (await findLiveTagByName(tx, name)) ?? (await createTag(tx, name, actor));
+      (await findLiveTagByName(tx, name)) ?? (await createTag(context, name));
 
    const [added] = await tx
       .insert(tagApplications)
@@ -74,11 +73,10 @@ const applyTag = withUserLock(async function applyTag(
       .returning({ id: tagApplications.id });
 
    if (added) {
-      await markEntityUpdated(tx, { id: entityId, actor });
-      await recordEvent(tx, {
+      await markEntityUpdated(context, entityId);
+      await recordEvent(context, {
          kind: 'entity.tagged',
          subjectId: entityId,
-         actor,
          payload: { tagId: tag.id },
       });
    }
@@ -87,7 +85,7 @@ const applyTag = withUserLock(async function applyTag(
 });
 
 const createTag = withUserLock(
-   async (tx: RlsTx, name: string, actor: Actor): Promise<TagRow> => {
+   async ({ tx, actor }: SynergyContext, name: string): Promise<TagRow> => {
       return requireRow(
          await tx
             .insert(tags)

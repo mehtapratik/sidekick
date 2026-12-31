@@ -5,7 +5,7 @@ title: With API Guard
 created: 2026-09-19
 updated: 2026-12-31
 kind: spec
-version: 4.0.0
+version: 4.0.1
 tags:
    - system-design
    - security
@@ -65,8 +65,12 @@ export function defineEndpoint<Context = ApiContext, Params, Query, Body>(
    definition: EndpointDefinition<Context, Params, Query, Body>,
 ): Endpoint<Context>;
 
-export interface ApiContext {
+// @sidekick/core/db: what every context holds (D335)
+export interface TxContext {
    tx: RlsTx; // one RLS transaction for the caller
+}
+
+export interface ApiContext extends TxContext {
    caller: ApiCaller;
    readEnabledFeatures: () => Promise<string[]>; // queries at most once per request
 }
@@ -181,7 +185,8 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { idParamsSchema } from '@sidekick/core/api';
 import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { SynergyError } from '../commons/errors';
@@ -202,11 +207,7 @@ export const renameTagEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    body: tagNameRequestSchema,
    async handle({ context, params: { id }, body: { name } }): Promise<Tag> {
-      const tag = await renameTag(context.tx, {
-         id,
-         name,
-         actor: context.actor,
-      });
+      const tag = await renameTag(context, { id, name });
 
       return toTag(tag);
    },
@@ -218,8 +219,6 @@ interface RenameTagPayload {
    id: string;
    /** The new name, already parsed by tagNameSchema */
    name: string;
-   /** Who is renaming the tag */
-   actor: Actor;
 }
 
 /**
@@ -233,9 +232,10 @@ interface RenameTagPayload {
  * Throws SynergyError `not_found`, or `tag_name_in_use`.
  */
 const renameTag = withUserLock(async function renameTag(
-   tx: RlsTx,
-   { id, name, actor }: RenameTagPayload,
+   context: SynergyContext,
+   { id, name }: RenameTagPayload,
 ): Promise<TagRow> {
+   const { tx, actor } = context;
    const [tag] = await tx
       .select()
       .from(tags)
@@ -279,10 +279,9 @@ const renameTag = withUserLock(async function renameTag(
          .returning(),
    );
 
-   await recordEvent(tx, {
+   await recordEvent(context, {
       kind: 'tag.renamed',
       subjectId: id,
-      actor,
       payload: {},
    });
 
@@ -300,7 +299,8 @@ async function isTagInUse(tx: RlsTx, tagId: string): Promise<boolean> {
 1. `params: idParamsSchema` checks the route's id. A malformed id answers 404 before any query runs ([[D282]]).
 2. `body: tagNameRequestSchema` checks the body. A bad name answers 400 `validation_failed`.
 3. `handle` gets `params.id` and `body.name` typed and parsed, and the `SynergyContext`. It returns the `Tag`, and the wrapper sends it as JSON with 200.
-4. `renameTag` throws `SynergyError` for an expected failure, from any depth. The guard rolls back and answers 404 or 409.
+4. `renameTag` writes, so it takes the whole context first and gets the transaction and the actor from it ([[D335]]). `withUserLock` wraps it.
+5. `renameTag` throws `SynergyError` for an expected failure, from any depth. The guard rolls back and answers 404 or 409.
 
 The package exports the endpoint from its `server.ts`. The route file in `apps/app` connects it to a URL. This is `apps/app/src/app/api/synergy/tags/[id]/route.ts`:
 
@@ -318,7 +318,13 @@ Each HTTP method is its own export. A feature's endpoint adds its entitlement: `
 An integration test calls the same route handler with a real `Request` and the real database. Only the Supabase session is faked. From `packages/platform/synergy/tests/integration/tags.test.ts`:
 
 ```ts
-import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 vi.mock('@sidekick/core/supabase/server', () => ({
    createServerClient: vi.fn(),

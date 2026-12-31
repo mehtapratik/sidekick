@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
@@ -12,7 +11,13 @@ import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { relationshipsPageSchema } from '../../src/relationship/commons/contracts/relationship';
 import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
 import { listRelationshipsEndpoint } from '../../src/relationship/list-relationships';
-import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves GET /api/synergy/entities/:id/relationships end to end: the real
 // guard, handlers and database, with only the Supabase session faked (see
@@ -45,13 +50,12 @@ async function registerNewEntity(
    type: 'note' | 'task',
 ) {
    const id = randomUUID();
-   await withRLS(user, (tx) => {
-      return registerEntity(tx, {
+   await withTestContext(user, (context) => {
+      return registerEntity(context, {
          id,
          provider,
          type,
          displayName,
-         actor: { kind: 'human', id: user },
       });
    });
 
@@ -82,13 +86,12 @@ async function saveEntity(
    bump: 'revision' | 'version',
    baselineContentSeq: number,
 ) {
-   await withRLS(user, (tx) => {
-      return saveEntityContent(tx, {
+   await withTestContext(user, (context) => {
+      return saveEntityContent(context, {
          id,
          baselineContentSeq,
          bump,
          displayName: 'Saved',
-         actor: { kind: 'human', id: user },
       });
    });
 }

@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2026-12-31
 kind: log
-version: 1.24.0
+version: 1.25.0
 tags:
    - decision
 ---
@@ -16,6 +16,7 @@ The ID column links to each decision's line in its page. A rule that a session w
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | [[D335]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | A function that writes, or whose answer depends on the caller, takes the context first; a function that only reads rows takes `tx`; a pure decision takes `EntityAccess` (D335). |
 | 2026-12-30 | [[D333]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every endpoint is a definition: `defineEndpoint` (core) or `defineEntityEndpoint` (Synergy, for entities in any package) names its schemas, status and ETag; `handle` gets parsed input and the context and returns JSON; the lock follows the method; `withApiGuard` takes nothing else (D333). |
 | 2026-12-30 | [[D334]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | An expected failure is thrown, from any depth, as an `ApiError` (`SynergyError` in Synergy); the guard rolls back and answers with it; anything else thrown is a 500 (D334). |
 | 2026-12-30 | [[D268]] | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | A request that fails changes nothing: whatever an endpoint throws rolls its transaction back, an `ApiError` too, and only a success commits (D268 revised: an endpoint no longer returns an error response). |

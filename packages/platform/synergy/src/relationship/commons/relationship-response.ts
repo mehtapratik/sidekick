@@ -1,7 +1,5 @@
-import type { RlsTx } from '@sidekick/core/db';
-
+import type { SynergyContext } from '../../commons/context';
 import { decideEntityAvailability } from '../../commons/entities';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import type {
    MemberRelationshipRow,
    RelationshipRow,
@@ -113,23 +111,17 @@ export function toTargetedRelationship(
  * decides the availability of a row's target to this caller.
  */
 async function createTargetAvailabilityDecider(
-   tx: RlsTx,
+   context: SynergyContext,
    rows: ReadonlyArray<TargetedRelationshipRow>,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<TargetAvailabilityDecider> {
    const targets = await listEntitiesByIds(
-      tx,
+      context.tx,
       rows.map(({ toId }) => toId),
    );
    const targetsById = new Map(targets.map((target) => [target.id, target]));
 
    return ({ toId }) =>
-      decideEntityAvailability(
-         targetsById.get(toId),
-         linkableTypes,
-         enabledFeatures,
-      );
+      decideEntityAvailability(targetsById.get(toId), context);
 }
 
 /**
@@ -137,16 +129,12 @@ async function createTargetAvailabilityDecider(
  * its target, or the targets of all members of a list.
  */
 export async function readRelationshipBody(
-   tx: RlsTx,
+   context: SynergyContext,
    detail: RelationshipDetailRows,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<Relationship> {
    const decideTargetAvailability = await createTargetAvailabilityDecider(
-      tx,
+      context,
       detail.role === 'list' ? detail.members : [detail],
-      linkableTypes,
-      enabledFeatures,
    );
 
    return detail.role === 'list'

@@ -6,12 +6,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import type { Actor } from '../../src/commons/actor';
 import { getEntity } from '../../src/commons/entities';
 import { entityIndex } from '../../src/entity/db-schema/entity-index';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { versionLog } from '../../src/version-history/db-schema/version-log';
+import { withTestContext } from '../helpers';
 
 // Proves Synergy's entity functions, RLS and triggers on entity_index and version_log,
 // as app_runtime through withRLS: the path a provider takes. Runs inside
@@ -26,7 +26,6 @@ const testAdminDb = createTestAdminDb();
 
 const userA = randomUUID();
 const userB = randomUUID();
-const actorA: Actor = { kind: 'human', id: userA };
 
 beforeAll(async () => {
    await testAuthDb`INSERT INTO auth.users
@@ -55,13 +54,12 @@ function databaseError(message: string) {
 // Registers a fresh entity for userA and returns its id
 async function newEntity(): Promise<string> {
    const id = randomUUID();
-   await withRLS(userA, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(userA, (context) =>
+      registerEntity(context, {
          id,
          provider: 'sandbox-notes',
          type: 'note',
          displayName: 'A note',
-         actor: actorA,
       }),
    );
    return id;
@@ -71,22 +69,20 @@ describe('registerEntity and saveEntityContent', () => {
    it('registers an entity and saves it twice', async () => {
       const id = await newEntity();
 
-      const first = await withRLS(userA, (tx) =>
-         saveEntityContent(tx, {
+      const first = await withTestContext(userA, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: 0,
             bump: 'revision',
             displayName: 'A note',
-            actor: actorA,
          }),
       );
-      const second = await withRLS(userA, (tx) =>
-         saveEntityContent(tx, {
+      const second = await withTestContext(userA, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: first.contentSeq,
             bump: 'revision',
             displayName: 'A note, renamed',
-            actor: actorA,
          }),
       );
 
@@ -101,13 +97,12 @@ describe('registerEntity and saveEntityContent', () => {
    it('refuses a save from a stale content_seq with stale_content', async () => {
       const id = await newEntity();
       const save = (baselineContentSeq: number) =>
-         withRLS(userA, (tx) =>
-            saveEntityContent(tx, {
+         withTestContext(userA, (context) =>
+            saveEntityContent(context, {
                id,
                baselineContentSeq,
                bump: 'revision',
                displayName: 'A note',
-               actor: actorA,
             }),
          );
 
@@ -120,14 +115,13 @@ describe('registerEntity and saveEntityContent', () => {
    it('logs a version save and leaves revision alone', async () => {
       const id = await newEntity();
 
-      const saved = await withRLS(userA, (tx) =>
-         saveEntityContent(tx, {
+      const saved = await withTestContext(userA, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: 0,
             bump: 'version',
             changeNote: 'Reworded the rule',
             displayName: 'A note',
-            actor: actorA,
          }),
       );
       const log = await withRLS(userA, (tx) =>
@@ -151,13 +145,12 @@ describe('registerEntity and saveEntityContent', () => {
 
 describe('registerEntity with a taken id', () => {
    function register(userId: string, id: string, displayName: string) {
-      return withRLS(userId, (tx) =>
-         registerEntity(tx, {
+      return withTestContext(userId, (context) =>
+         registerEntity(context, {
             id,
             provider: 'sandbox-notes',
             type: 'note',
             displayName,
-            actor: { kind: 'human', id: userId },
          }),
       );
    }
@@ -209,13 +202,12 @@ describe('RLS', () => {
       const seenByB = await withRLS(userB, (tx) =>
          getEntity(tx, id, { includeDeleted: true }),
       );
-      const savedByB = withRLS(userB, (tx) =>
-         saveEntityContent(tx, {
+      const savedByB = withTestContext(userB, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: 0,
             bump: 'revision',
             displayName: 'Taken over',
-            actor: { kind: 'human', id: userB },
          }),
       );
 
@@ -302,13 +294,12 @@ describe('soft delete', () => {
       await softDelete(id);
 
       await expect(
-         withRLS(userA, (tx) =>
-            saveEntityContent(tx, {
+         withTestContext(userA, (context) =>
+            saveEntityContent(context, {
                id,
                baselineContentSeq: 0,
                bump: 'revision',
                displayName: 'A note',
-               actor: actorA,
             }),
          ),
       ).rejects.toMatchObject({ code: 'not_found' });
@@ -318,14 +309,13 @@ describe('version_log is append-only', () => {
    // A version save writes one log row; returns that row's id
    async function newLogRow(): Promise<string> {
       const entityId = await newEntity();
-      await withRLS(userA, (tx) =>
-         saveEntityContent(tx, {
+      await withTestContext(userA, (context) =>
+         saveEntityContent(context, {
             id: entityId,
             baselineContentSeq: 0,
             bump: 'version',
             changeNote: 'Reworded the rule',
             displayName: 'A note',
-            actor: actorA,
          }),
       );
       const row = requireRow(

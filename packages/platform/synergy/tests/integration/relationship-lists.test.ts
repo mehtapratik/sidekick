@@ -19,7 +19,7 @@ import { createRelationshipList } from '../../src/relationship/create-relationsh
 import { deleteRelationship } from '../../src/relationship/delete-relationship';
 import { getLiveRelationshipDetail } from '../../src/relationship/read-relationship';
 import { updateRelationship } from '../../src/relationship/update-relationship';
-import { LINKABLE_TYPES, NOTES, TASKS } from '../helpers';
+import { NOTES, TASKS, withTestContext } from '../helpers';
 
 // Proves Synergy's list functions as a provider's route calls them:
 // through withRLS as app_runtime, with no HTTP layer in between. A thrown
@@ -29,17 +29,15 @@ const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
 const owner = randomUUID();
-const actor = { kind: 'human', id: owner } as const;
 
 async function newEntity(provider = NOTES, type = 'note'): Promise<string> {
    const id = randomUUID();
-   await withRLS(owner, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(owner, (context) =>
+      registerEntity(context, {
          id,
          provider,
          type,
          displayName: 'An entity',
-         actor,
       }),
    );
    return id;
@@ -57,19 +55,19 @@ function createList(
    } = {},
 ) {
    const { id = randomUUID(), type = 'cites', memberIds = [] } = options;
-   return withRLS(owner, (tx) =>
-      createRelationshipList(tx, {
-         id,
-         fromId,
-         type,
-         members: toIds.map((toId, index) => ({
-            id: memberIds[index] ?? randomUUID(),
-            toId,
-         })),
-         actor,
-         linkableTypes: LINKABLE_TYPES,
-         enabledFeatures: options.enabledFeatures ?? [NOTES, TASKS],
-      }),
+   return withTestContext(
+      owner,
+      (context) =>
+         createRelationshipList(context, {
+            id,
+            fromId,
+            type,
+            members: toIds.map((toId, index) => ({
+               id: memberIds[index] ?? randomUUID(),
+               toId,
+            })),
+         }),
+      options.enabledFeatures,
    );
 }
 
@@ -83,16 +81,16 @@ function addMember(
       enabledFeatures?: string[];
    } = {},
 ) {
-   return withRLS(owner, (tx) =>
-      addListMember(tx, {
-         id: options.id ?? randomUUID(),
-         parentId,
-         toId,
-         after: options.after,
-         actor,
-         linkableTypes: LINKABLE_TYPES,
-         enabledFeatures: options.enabledFeatures ?? [NOTES, TASKS],
-      }),
+   return withTestContext(
+      owner,
+      (context) =>
+         addListMember(context, {
+            id: options.id ?? randomUUID(),
+            parentId,
+            toId,
+            after: options.after,
+         }),
+      options.enabledFeatures,
    );
 }
 
@@ -171,16 +169,13 @@ describe('createRelationshipList', () => {
       const a = await newEntity();
       const b = await newEntity();
       // b already points at a, so a -> b would close a loop
-      await withRLS(owner, (tx) =>
-         createRelationship(tx, {
+      await withTestContext(owner, (context) =>
+         createRelationship(context, {
             id: randomUUID(),
             fromId: b,
             toId: a,
             type: 'cites',
             holder: 'attached',
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: [NOTES, TASKS],
          }),
       );
       const id = randomUUID();
@@ -199,16 +194,13 @@ describe('createRelationshipList', () => {
    it('lets an association list loop: only a reference closes one', async () => {
       const a = await newEntity();
       const b = await newEntity();
-      await withRLS(owner, (tx) =>
-         createRelationship(tx, {
+      await withTestContext(owner, (context) =>
+         createRelationship(context, {
             id: randomUUID(),
             fromId: b,
             toId: a,
             type: 'related-to',
             holder: 'attached',
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: [NOTES, TASKS],
          }),
       );
 
@@ -363,16 +355,13 @@ describe('addListMember', () => {
    it('answers cycle for a target that would close a loop', async () => {
       const { note, listId } = await newList();
       const loopTarget = await newEntity();
-      await withRLS(owner, (tx) =>
-         createRelationship(tx, {
+      await withTestContext(owner, (context) =>
+         createRelationship(context, {
             id: randomUUID(),
             fromId: loopTarget,
             toId: note,
             type: 'cites',
             holder: 'attached',
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: [NOTES, TASKS],
          }),
       );
 
@@ -414,14 +403,14 @@ describe('updateRelationship on the members of a list', () => {
       changes: UpdateRelationshipRequest,
       enabledFeatures: string[] = [NOTES, TASKS],
    ) {
-      return withRLS(owner, (tx) =>
-         updateRelationship(tx, {
-            relationshipId,
-            changes,
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures,
-         }),
+      return withTestContext(
+         owner,
+         (context) =>
+            updateRelationship(context, {
+               relationshipId,
+               changes,
+            }),
+         enabledFeatures,
       );
    }
 
@@ -510,16 +499,13 @@ describe('updateRelationship on the members of a list', () => {
    it('answers not_a_member for an `after` outside the list, or on a row that is no member', async () => {
       const { note, created, listId } = await newList();
       const other = await newList();
-      const solo = await withRLS(owner, (tx) =>
-         createRelationship(tx, {
+      const solo = await withTestContext(owner, (context) =>
+         createRelationship(context, {
             id: randomUUID(),
             fromId: note,
             toId: other.targets[0] ?? '',
             type: 'cites',
             holder: 'attached',
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: [NOTES, TASKS],
          }),
       );
       const member = created.members[0]?.id ?? '';
@@ -571,8 +557,8 @@ describe('deleting a list and its members', () => {
 
    // Deletes one relationship as the owner
    function deleteAsOwner(relationshipId: string) {
-      return withRLS(owner, (tx) =>
-         deleteRelationship(tx, { relationshipId, actor }),
+      return withTestContext(owner, (context) =>
+         deleteRelationship(context, relationshipId),
       );
    }
 
@@ -669,13 +655,10 @@ describe('deleting a list and its members', () => {
    it('takes the members too when a PATCH detaches the list', async () => {
       const { created, listId } = await newList();
 
-      const detached = await withRLS(owner, (tx) =>
-         updateRelationship(tx, {
+      const detached = await withTestContext(owner, (context) =>
+         updateRelationship(context, {
             relationshipId: listId,
             changes: { attached: false },
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: [NOTES, TASKS],
          }),
       );
 

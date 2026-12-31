@@ -5,10 +5,11 @@ import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
 import type { EntityStatus } from '../entity/commons/contracts/entity';
 import type { EntityAvailability } from '../entity/commons/contracts/entity-availability';
 import { entityIndex } from '../entity/db-schema/entity-index';
-import { toActorColumns, type Actor } from './actor';
+import { toActorColumns } from './actor';
+import type { EntityAccess, SynergyContext } from './context';
 import { SYNERGY_ERROR_CODE } from './contracts/errors';
 import { SynergyError } from './errors';
-import { buildLinkableTypeKey, type LinkableTypes } from './linkable-type';
+import { buildLinkableTypeKey } from './linkable-type';
 import { recordEvent } from './outbox';
 
 /** The fields of an entity's index row that `decideEntityAvailability` reads */
@@ -29,13 +30,11 @@ export interface LinkableEntity extends Pick<
  * `unknown` shows as little as `locked` does. Writes refuse it (requireLiveEntity);
  * reads must not throw on it, or one leftover row would break a whole list.
  * @param entity The entity's index row, or undefined when it has none
- * @param linkableTypes The registry's map of linkable types
- * @param enabledFeatures The caller's enabled feature keys
+ * @param access The registered types and the caller's enabled features
  */
 export function decideEntityAvailability(
    entity: LinkableEntity | undefined,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
+   { linkableTypes, enabledFeatures }: EntityAccess,
 ): EntityAvailability {
    // No row the caller can read: missing, erased or another user's
    if (!entity) {
@@ -65,8 +64,6 @@ interface EntityStatusWrite {
    current: EntityIndexRow;
    /** The status it moves to */
    status: EntityStatus;
-   /** Who is changing it */
-   actor: Actor;
 }
 
 /**
@@ -75,9 +72,11 @@ interface EntityStatusWrite {
  * records nothing.
  */
 export const writeEntityStatus = withUserLock(async function writeEntityStatus(
-   tx: RlsTx,
-   { current, status, actor }: EntityStatusWrite,
+   context: SynergyContext,
+   { current, status }: EntityStatusWrite,
 ): Promise<EntityIndexRow> {
+   const { tx, actor } = context;
+
    if (current.status === status) {
       return current;
    }
@@ -95,10 +94,9 @@ export const writeEntityStatus = withUserLock(async function writeEntityStatus(
          .returning(),
    );
 
-   await recordEvent(tx, {
+   await recordEvent(context, {
       kind: 'entity.status_changed',
       subjectId: current.id,
-      actor,
       payload: { from: current.status, to: status },
    });
 
@@ -138,17 +136,11 @@ export async function getEntity(
  * deleted or of a type nobody registered.
  */
 export async function requireLiveEntity(
-   tx: RlsTx,
+   context: SynergyContext,
    id: string,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
 ): Promise<EntityIndexRow> {
-   const entity = await getEntity(tx, id, { includeDeleted: true });
-   const availability = decideEntityAvailability(
-      entity,
-      linkableTypes,
-      enabledFeatures,
-   );
+   const entity = await getEntity(context.tx, id, { includeDeleted: true });
+   const availability = decideEntityAvailability(entity, context);
 
    if (availability === 'locked') {
       throw new SynergyError(SYNERGY_ERROR_CODE.LOCKED);

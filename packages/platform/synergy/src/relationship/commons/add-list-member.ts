@@ -1,10 +1,10 @@
-import { withUserLock, type RlsTx } from '@sidekick/core/db';
+import { withUserLock } from '@sidekick/core/db';
 
-import { currentUserId, toActorColumns, type Actor } from '../../commons/actor';
+import { currentUserId, toActorColumns } from '../../commons/actor';
+import type { SynergyContext } from '../../commons/context';
 import { SYNERGY_ERROR_CODE } from '../../commons/contracts/errors';
 import { requireLiveEntity } from '../../commons/entities';
 import { SynergyError } from '../../commons/errors';
-import type { LinkableTypes } from '../../commons/linkable-type';
 import { recordEvent } from '../../commons/outbox';
 import {
    requireRelationshipRole,
@@ -34,12 +34,6 @@ interface AddListMemberPayload {
    anchoredText?: string;
    /** Where to put it: left out, last; `null`, first; a member's id, right after it */
    after?: string | null;
-   /** Who is adding the member */
-   actor: Actor;
-   /** The registry's map of linkable types */
-   linkableTypes: LinkableTypes;
-   /** The caller's enabled feature keys */
-   enabledFeatures: ReadonlyArray<string>;
 }
 
 /**
@@ -55,19 +49,11 @@ interface AddListMemberPayload {
  * whether a repeated create is a replay.
  */
 export const addListMember = withUserLock(async function addListMember(
-   tx: RlsTx,
+   context: SynergyContext,
    payload: AddListMemberPayload,
 ): Promise<MemberRelationshipRow> {
-   const {
-      id,
-      parentId,
-      toId,
-      anchoredText,
-      after,
-      actor,
-      linkableTypes,
-      enabledFeatures,
-   } = payload;
+   const { tx, actor } = context;
+   const { id, parentId, toId, anchoredText, after } = payload;
 
    const list = await requireLiveRelationship(tx, parentId);
    if (list.role !== 'list') {
@@ -75,14 +61,12 @@ export const addListMember = withUserLock(async function addListMember(
    }
 
    const { fromId, type } = list;
-   await requireLiveEntity(tx, fromId, linkableTypes, enabledFeatures);
+   await requireLiveEntity(context, fromId);
    const relationshipType = await requireActiveRelationshipType(tx, type);
    const target = await requireLinkableTarget(
-      tx,
+      context,
       { fromId, toId },
       relationshipType,
-      linkableTypes,
-      enabledFeatures,
    );
 
    const neighbours = findRelationshipNeighbourPositions(
@@ -121,9 +105,8 @@ export const addListMember = withUserLock(async function addListMember(
       throw new SynergyError(SYNERGY_ERROR_CODE.ID_IN_USE);
    }
 
-   await recordEvent(tx, {
+   await recordEvent(context, {
       subjectId: id,
-      actor,
       kind: 'relationship.created',
       payload: { ...toRelationshipEnds(row), type },
    });

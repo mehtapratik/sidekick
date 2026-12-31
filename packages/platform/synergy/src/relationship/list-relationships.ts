@@ -4,13 +4,13 @@ import { z } from 'zod';
 import { idParamsSchema } from '@sidekick/core/api';
 import type { RlsTx } from '@sidekick/core/db';
 
+import type { EntityAccess } from '../commons/context';
 import {
    decideEntityAvailability,
    requireLiveEntity,
    type EntityIndexRow,
 } from '../commons/entities';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
-import type { LinkableTypes } from '../commons/linkable-type';
 import {
    createPage,
    decodeCursor,
@@ -75,17 +75,11 @@ export const listRelationshipsEndpoint = defineEntityEndpoint({
       params: { id },
       query: { direction, type, cursor },
    }): Promise<RelationshipsPage> {
-      const { tx, linkableTypes, enabledFeatures } = context;
       const after = decodeCursor(cursor, relationshipCursorSchema);
 
-      const entity = await requireLiveEntity(
-         tx,
-         id,
-         linkableTypes,
-         enabledFeatures,
-      );
+      const entity = await requireLiveEntity(context, id);
 
-      const rows = await getEntityRelationships(tx, {
+      const rows = await getEntityRelationships(context.tx, {
          entityId: id,
          direction,
          type,
@@ -103,12 +97,7 @@ export const listRelationshipsEndpoint = defineEntityEndpoint({
          relationships: page.items.map((row) => {
             // The marks describe the target: the listed entity for backlinks
             const target = direction === 'out' ? row.relatedEntity : entity;
-            return toEntityRelationship(
-               row,
-               target,
-               linkableTypes,
-               enabledFeatures,
-            );
+            return toEntityRelationship(row, target, context);
          }),
          nextCursor: page.nextCursor,
       };
@@ -203,15 +192,10 @@ async function getEntityRelationships(
 function toEntityRelationship(
    { relationship, relatedEntity, kind }: EntityRelationshipRow,
    target: EntityIndexRow,
-   linkableTypes: LinkableTypes,
-   enabledFeatures: ReadonlyArray<string>,
+   access: EntityAccess,
 ): EntityRelationship {
    // Decided for the target, which for `direction=in` is not the related entity
-   const targetAvailability = decideEntityAvailability(
-      target,
-      linkableTypes,
-      enabledFeatures,
-   );
+   const targetAvailability = decideEntityAvailability(target, access);
    const staleness = decideRelationshipStaleness({
       kind,
       targetAvailability,
@@ -231,11 +215,7 @@ function toEntityRelationship(
          type: relatedEntity.type,
          displayName: relatedEntity.displayName,
          status: relatedEntity.status,
-         availability: decideEntityAvailability(
-            relatedEntity,
-            linkableTypes,
-            enabledFeatures,
-         ),
+         availability: decideEntityAvailability(relatedEntity, access),
       },
    };
 }

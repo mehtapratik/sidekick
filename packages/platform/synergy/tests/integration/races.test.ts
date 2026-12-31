@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import type { Actor } from '../../src/commons/actor';
+import type { SynergyContext } from '../../src/commons/context';
 import { getEntity } from '../../src/commons/entities';
 import { SynergyError } from '../../src/commons/errors';
 import { deleteEntity } from '../../src/entity/delete-entity';
@@ -13,31 +13,27 @@ import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
 import { saveEntityRefs } from '../../src/relationship/save-entity-refs/save-entity-refs';
-import { LINKABLE_TYPES, NOTES, TASKS } from '../helpers';
+import { NOTES, TASKS, withTestContext } from '../helpers';
 import { holdTransaction, runRace, type RaceOutcome } from '../race';
 
 // Races need two transactions open at the same time, so these tests call
-// Synergy's functions inside withRLS directly. A request through the guard holds
+// Synergy's functions inside their own transactions directly. A request through the guard holds
 // its transaction from start to finish and gives a test no way to pause it.
 // See tests/race.ts for how an order is forced.
 
 const testAuthDb = createTestAuthDb();
 const testAdminDb = createTestAdminDb();
 
-const ENABLED_FEATURES = [NOTES, TASKS];
-
 const owner = randomUUID();
-const actor: Actor = { kind: 'human', id: owner };
 
 async function newEntity(provider: string, type: string): Promise<string> {
    const id = randomUUID();
-   await withRLS(owner, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(owner, (context) =>
+      registerEntity(context, {
          id,
          provider,
          type,
          displayName: 'An entity',
-         actor,
       }),
    );
    return id;
@@ -56,16 +52,13 @@ function cite(fromId: string, toId: string, type = 'cites') {
    const id = randomUUID();
    return {
       id,
-      run: (tx: Parameters<typeof createRelationship>[0]) =>
-         createRelationship(tx, {
+      run: (context: SynergyContext) =>
+         createRelationship(context, {
             id,
             fromId,
             toId,
             type,
             holder: 'attached',
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: ENABLED_FEATURES,
          }),
    };
 }
@@ -104,15 +97,14 @@ describe('a save on an old copy (D301)', () => {
       baselineContentSeq: number,
       link: { id: string; fromId: string },
    ) {
-      return withRLS(owner, async (tx) => {
-         await saveEntityContent(tx, {
+      return withTestContext(owner, async (context) => {
+         await saveEntityContent(context, {
             id: noteId,
             baselineContentSeq,
             bump: 'revision',
             displayName: 'A note',
-            actor,
          });
-         await saveEntityRefs(tx, {
+         await saveEntityRefs(context, {
             entityId: noteId,
             refs: {
                mentions: [],
@@ -130,9 +122,6 @@ describe('a save on an old copy (D301)', () => {
                   type: 'cites',
                },
             ],
-            actor,
-            linkableTypes: LINKABLE_TYPES,
-            enabledFeatures: ENABLED_FEATURES,
          });
       });
    }
@@ -174,13 +163,12 @@ describe('a save on an old copy (D301)', () => {
          testAdminDb,
          owner,
          // B (the first mover here) saves and holds its lock
-         (tx) =>
-            saveEntityContent(tx, {
+         (context) =>
+            saveEntityContent(context, {
                id: note,
                baselineContentSeq: baseline,
                bump: 'revision',
                displayName: 'B saved',
-               actor,
             }),
          // A, on the old copy, has to wait for B and then sees B's save
          async () =>
@@ -194,13 +182,12 @@ describe('a save on an old copy (D301)', () => {
 
    // A plain save by "B": the content_seq moves by one
    async function saveInAnotherTab(noteId: string, baselineContentSeq: number) {
-      await withRLS(owner, (tx) =>
-         saveEntityContent(tx, {
+      await withTestContext(owner, (context) =>
+         saveEntityContent(context, {
             id: noteId,
             baselineContentSeq,
             bump: 'revision',
             displayName: 'B saved',
-            actor,
          }),
       );
    }
@@ -215,12 +202,11 @@ describe('a delete racing a new reference (D325)', () => {
       const { a, b } = await runRace(
          testAdminDb,
          owner,
-         (tx) =>
-            deleteEntity(tx, {
+         (context) =>
+            deleteEntity(context, {
                id: task,
                provider: TASKS,
                type: 'task',
-               actor,
             }),
          reference.run,
       );
@@ -235,8 +221,12 @@ describe('a delete racing a new reference (D325)', () => {
       const note = await newEntity(NOTES, 'note');
       const reference = cite(note, task);
 
-      const { a, b } = await runRace(testAdminDb, owner, reference.run, (tx) =>
-         deleteEntity(tx, { id: task, provider: TASKS, type: 'task', actor }),
+      const { a, b } = await runRace(
+         testAdminDb,
+         owner,
+         reference.run,
+         (context) =>
+            deleteEntity(context, { id: task, provider: TASKS, type: 'task' }),
       );
 
       expect(a.committed).toBe(true);
@@ -249,8 +239,8 @@ describe('a delete racing a new reference (D325)', () => {
       const note = await newEntity(NOTES, 'note');
       const reference = cite(note, task);
 
-      const deleting = holdTransaction(owner, (tx) =>
-         deleteEntity(tx, { id: task, provider: TASKS, type: 'task', actor }),
+      const deleting = holdTransaction(owner, (context) =>
+         deleteEntity(context, { id: task, provider: TASKS, type: 'task' }),
       );
       const linking = holdTransaction(owner, reference.run);
       deleting.release();

@@ -18,14 +18,8 @@ export const readEntityEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    etag: true,
    async handle({ context, params: { id } }): Promise<EntityRead> {
-      const { tx, linkableTypes, enabledFeatures } = context;
-      const row = await requireLiveEntity(
-         tx,
-         id,
-         linkableTypes,
-         enabledFeatures,
-      );
+      const row = await requireLiveEntity(context, id);
 
-      return readEntityWithDetails(tx, row, linkableTypes, enabledFeatures);
+      return readEntityWithDetails(context, row);
    },
 });

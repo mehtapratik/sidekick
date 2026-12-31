@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
 import { changeEntityStatusEndpoint } from '../../src/entity/change-entity-status';
@@ -14,7 +13,12 @@ import {
    markEntityActive,
    markEntitySuperseded,
 } from '../../src/relationship/commons/entities';
-import { NOTES, signInAs, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves PATCH /api/synergy/entities/:id/status end to end: the real guard,
 // handler and database, with only the Supabase session faked (see signInAs).
@@ -54,15 +58,11 @@ function read(id: string, ifNoneMatch?: string) {
 
 // Move the status the way a superseded-by link will, without a link
 async function markSuperseded(id: string) {
-   await withRLS(owner, (tx) =>
-      markEntitySuperseded(tx, { id, actor: { kind: 'human', id: owner } }),
-   );
+   await withTestContext(owner, (context) => markEntitySuperseded(context, id));
 }
 
 async function markActive(id: string) {
-   await withRLS(owner, (tx) =>
-      markEntityActive(tx, { id, actor: { kind: 'human', id: owner } }),
-   );
+   await withTestContext(owner, (context) => markEntityActive(context, id));
 }
 
 async function statusEvents(id: string) {
@@ -75,13 +75,12 @@ async function statusEvents(id: string) {
 
 async function newEntity(): Promise<string> {
    const id = randomUUID();
-   await withRLS(owner, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(owner, (context) =>
+      registerEntity(context, {
          id,
          provider: 'sandbox-notes',
          type: 'note',
          displayName: 'A note',
-         actor: { kind: 'human', id: owner },
       }),
    );
    return id;

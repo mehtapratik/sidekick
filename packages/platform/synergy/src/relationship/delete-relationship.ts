@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 
 import { idParamsSchema } from '@sidekick/core/api';
-import { requireRow, withUserLock, type RlsTx } from '@sidekick/core/db';
+import { requireRow, withUserLock } from '@sidekick/core/db';
 
-import { toActorColumns, type Actor } from '../commons/actor';
+import { toActorColumns } from '../commons/actor';
+import type { SynergyContext } from '../commons/context';
 import { SYNERGY_ERROR_CODE } from '../commons/contracts/errors';
 import { defineEntityEndpoint } from '../commons/entity-endpoint';
 import { SynergyError } from '../commons/errors';
@@ -29,20 +30,9 @@ import { relationships } from './db-schema/relationships';
 export const deleteRelationshipEndpoint = defineEntityEndpoint({
    params: idParamsSchema,
    async handle({ context, params: { id } }): Promise<void> {
-      await deleteRelationship(context.tx, {
-         relationshipId: id,
-         actor: context.actor,
-      });
+      await deleteRelationship(context, id);
    },
 });
-
-/** What deleteRelationship needs to delete a relationship */
-interface DeleteRelationshipPayload {
-   /** The id of the relationship */
-   relationshipId: string;
-   /** Who is deleting the relationship */
-   actor: Actor;
-}
 
 /**
  * Deletes a relationship: it becomes a tombstone, with `attached` and `mentioned` as they were,
@@ -56,10 +46,10 @@ interface DeleteRelationshipPayload {
  */
 export const deleteRelationship = withUserLock(
    async function deleteRelationship(
-      tx: RlsTx,
-      payload: DeleteRelationshipPayload,
+      context: SynergyContext,
+      relationshipId: string,
    ): Promise<RelationshipRow> {
-      const { relationshipId, actor } = payload;
+      const { tx, actor } = context;
 
       const current = await getRelationship(tx, relationshipId);
       if (!current) {
@@ -85,14 +75,13 @@ export const deleteRelationship = withUserLock(
       );
       const deleted = toRelationshipRow(deletedRow);
 
-      await recordEvent(tx, {
+      await recordEvent(context, {
          subjectId: relationshipId,
          kind: 'relationship.deleted',
-         actor,
          payload: toRelationshipEnds(deleted),
       });
 
-      await completeRelationshipRemoval(tx, { removed: deleted, actor });
+      await completeRelationshipRemoval(context, deleted);
 
       return deleted;
    },

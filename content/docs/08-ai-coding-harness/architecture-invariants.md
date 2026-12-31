@@ -5,7 +5,7 @@ title: Architecture Invariants
 created: 2026-09-19
 updated: 2026-12-31
 kind: guidance
-version: 1.9.0
+version: 1.10.0
 tags:
    - ai-coding
    - architecture
@@ -102,9 +102,12 @@ packages/platform/synergy/src/
 
 **D334** `rule` #api #typescript: An expected failure is thrown, from any depth, as an `ApiError`: a code, its status, and facts that a client can act on (Pratik, 2026-12-30). `SynergyError` is Synergy's `ApiError`, and its code gives the status. The guard rolls the transaction back ([[D268]]) and answers with it. Anything else that is thrown is a bug: the guard logs it and answers 500. So an endpoint has no `try`/`catch` for a failure, and no function returns a result with an `ok` field.
 
+**D335** `rule` #typescript #architecture: A function that writes, or whose answer depends on the caller, takes the context as its first argument; a function that only reads rows takes `tx` (Pratik, 2026-12-30). `SynergyContext` holds the transaction, the user, the actor, the linkable types and the caller's enabled features. A pure decision takes only the part it reads (`EntityAccess`). The context is an argument and not an `AsyncLocalStorage`, so a signature shows what a function needs, and a test or a job passes its own.
+
 - **Copy `tag/rename-tag.ts`** for an endpoint with entities, and `apps/app/src/app/api/health/route.ts` for one without. [[03-system-design/non-functional/security/with-api-guard|With API Guard]] teaches both, with the route file and a test.
 - **The lock follows the method.** Every method except `GET` and `HEAD` takes the user's lock first. There is no option to turn it off, and none to turn it on for a read.
 - **`handle` never returns a `Response`.** It returns data, and the definition's `status` and `etag` decide the answer.
+- **Below the endpoint, pass the context, not its parts** ([[D335]]). `registerEntity(context, { id, provider, type, displayName })`, not `registerEntity(tx, { ..., actor })`. No payload type of Synergy holds `actor`, `linkableTypes` or `enabledFeatures`. `withUserLock` wraps work whose first argument is the context.
 - **A new feature adds no wrapper.** Its endpoints use `defineEntityEndpoint`, and its route files use the registry's `withSynergyContext` and its own `feature` key.
 - **Not yet decided:** a stream or a file upload. The first one needs a decision, because a stream must not hold the transaction open.
 

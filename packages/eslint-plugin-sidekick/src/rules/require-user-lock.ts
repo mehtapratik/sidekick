@@ -9,16 +9,16 @@ import type * as ESTree from 'estree';
  * can both commit. withUserLock takes the lock; this rule checks that each
  * write call sits inside the function passed to it.
  *
- * Allowed:
- *   export const saveX = withUserLock(async (tx, payload) => {
+ * Allowed (the wrapped function takes the context first, D335):
+ *   export const saveX = withUserLock(async ({ tx, actor }: SynergyContext, payload) => {
  *      await tx.update(table).set(...);
  *   });
  *   (withUserLock must be an imported binding, not a local look-alike)
  *
  * Reported:
- *   export async function saveX(tx) { await tx.update(table)... }
- *   async function helper(tx) { await tx.insert(table)... }   also helpers
- *   export const saveX = otherWrapper(async (tx) => { tx.delete(table) })
+ *   export async function saveX({ tx }) { await tx.update(table)... }
+ *   async function helper({ tx }) { await tx.insert(table)... }   also helpers
+ *   export const saveX = otherWrapper(async ({ tx }) => { tx.delete(table) })
  *
  * A write is any call to a method named insert, update or delete. The rule
  * can't see types, so it can't tell tx.delete from map.delete, and it doesn't
@@ -67,7 +67,7 @@ export const requireUserLock: Rule.RuleModule = {
          description: `Require every Synergy write to run inside ${LOCK_NAME}(...).`,
       },
       messages: {
-         notLocked: `.{{method}}() writes outside ${LOCK_NAME}. Every Synergy write must take the user lock first (D202): wrap the function that contains it, as \`export const name = ${LOCK_NAME}(async (tx, ...) => { ... })\`, with ${LOCK_NAME} imported.`,
+         notLocked: `.{{method}}() writes outside ${LOCK_NAME}. Every Synergy write must take the user lock first (D202): wrap the function that contains it, as \`export const name = ${LOCK_NAME}(async (context: SynergyContext, payload) => { ... })\`, with ${LOCK_NAME} imported.`,
       },
       schema: [],
    },

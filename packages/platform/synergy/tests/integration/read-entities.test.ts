@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createETag, withApiGuard } from '@sidekick/core/api';
-import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
@@ -13,7 +12,13 @@ import { readEntityEndpoint } from '../../src/entity/read-entity';
 import { registerEntity } from '../../src/entity/register-entity';
 import { saveEntityContent } from '../../src/entity/save-entity-content';
 import { createRelationshipEndpoint } from '../../src/relationship/create-relationship/create-relationship';
-import { NOTES, signInAs, TASKS, withSynergyContext } from '../helpers';
+import {
+   NOTES,
+   signInAs,
+   TASKS,
+   withSynergyContext,
+   withTestContext,
+} from '../helpers';
 
 // Proves GET /api/synergy/entities/:id end to end: the real guard, handler
 // and database, with only the Supabase session faked (see signInAs).
@@ -50,13 +55,12 @@ async function newEntity(
    provider: typeof NOTES | typeof TASKS = NOTES,
 ): Promise<string> {
    const id = randomUUID();
-   await withRLS(user, (tx) =>
-      registerEntity(tx, {
+   await withTestContext(user, (context) =>
+      registerEntity(context, {
          id,
          provider,
          type: provider === NOTES ? 'note' : 'task',
          displayName: provider === NOTES ? 'A note' : 'A task',
-         actor: { kind: 'human', id: user },
       }),
    );
    return id;
@@ -89,13 +93,12 @@ function saveOnce(
    bump: 'revision' | 'version',
    user: string = owner,
 ) {
-   return withRLS(user, (tx) =>
-      saveEntityContent(tx, {
+   return withTestContext(user, (context) =>
+      saveEntityContent(context, {
          id,
          baselineContentSeq: 0,
          bump,
          displayName: 'Saved',
-         actor: { kind: 'human', id: user },
       }),
    );
 }
@@ -167,13 +170,12 @@ describe('GET /api/synergy/entities/:id', () => {
       signInAs(owner);
       const id = await newEntity();
       const etag = (await read(id)).headers.get('ETag') ?? '';
-      await withRLS(owner, (tx) =>
-         saveEntityContent(tx, {
+      await withTestContext(owner, (context) =>
+         saveEntityContent(context, {
             id,
             baselineContentSeq: 0,
             bump: 'revision',
             displayName: 'Edited',
-            actor: { kind: 'human', id: owner },
          }),
       );
 
@@ -245,11 +247,10 @@ describe('GET /api/synergy/entities/:id: the roll-up', () => {
       [
          'is deprecated',
          (id: string) =>
-            withRLS(owner, (tx) =>
-               setEntityStatus(tx, {
+            withTestContext(owner, (context) =>
+               setEntityStatus(context, {
                   id,
                   status: 'deprecated',
-                  actor: { kind: 'human', id: owner },
                }),
             ),
       ],
