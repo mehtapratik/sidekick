@@ -5,26 +5,26 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { SYNERGY_ERROR_CODE } from '../../src/contracts/errors';
-import type { UpdateRelationshipRequest } from '../../src/contracts/relationship';
+import { SYNERGY_ERROR_CODE } from '../../src/commons/contracts/errors';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+} from '../../src/commons/linkable-type';
+import { listOutgoingReferences } from '../../src/entity/commons/roll-up';
+import { registerEntity } from '../../src/entity/register-entity';
+import { addListMember } from '../../src/relationship/commons/add-list-member';
+import type { UpdateRelationshipRequest } from '../../src/relationship/commons/contracts/relationship';
+import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
 import {
-   addListMember,
-   createRelationship,
-   createRelationshipList,
-   deleteRelationship,
-   getLiveRelationshipDetail,
    getRelationship,
    listMembers,
-   listOutgoingReferences,
-   updateRelationship,
-} from '../../src/repository/relationships';
+} from '../../src/relationship/commons/relationships';
+import { createRelationshipList } from '../../src/relationship/create-relationship/create-relationship-list';
+import { deleteRelationship } from '../../src/relationship/delete-relationship';
+import { getLiveRelationshipDetail } from '../../src/relationship/read-relationship';
+import { updateRelationship } from '../../src/relationship/update-relationship';
 
-// Proves the repository's list functions as a provider's route calls them:
+// Proves Synergy's list functions as a provider's route calls them:
 // through withRLS as app_runtime, with no HTTP layer in between. A thrown
 // error rolls the transaction back (D268), so "nothing is written" is read
 // back with a second transaction.

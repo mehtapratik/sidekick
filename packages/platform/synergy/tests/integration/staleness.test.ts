@@ -7,22 +7,20 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { createMoveRelationshipSnapshotHandler } from '../../src/api/move-relationship-snapshot';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
-import { entityReadSchema } from '../../src/contracts/entity';
-import { relationshipsPageSchema } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import {
-   registerEntity,
-   saveEntityContent,
-} from '../../src/repository/entities';
+} from '../../src/commons/linkable-type';
+import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
+import { relationshipsPageSchema } from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
+import { createMoveRelationshipSnapshotHandler } from '../../src/relationship/move-relationship-snapshot';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
 import { signInAs } from '../helpers';
 
 // The lesson's rules from a reader's view: a note cites a task, the task

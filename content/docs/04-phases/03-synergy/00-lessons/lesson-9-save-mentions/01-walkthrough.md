@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-9
 title: "Synergy Lesson 9 Walkthrough: Save Call, Mentions"
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-30
 kind: guidance
-version: 1.0.0
+version: 1.0.1
 tags:
    - build
    - walkthrough
@@ -19,6 +19,8 @@ applies_to:
 ---
 
 > **Post note (2026-12-25):** [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] dropped the `entity_mentions` table ([[D314]]; migration `0022`), because no application code read it. `relationships.mentioned` stays and works as described here. The code below shows the lesson as it was merged.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 # Synergy Lesson 9 Walkthrough — Save Call, Mentions
 

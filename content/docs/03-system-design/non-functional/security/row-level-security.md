@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.row-level-security
 title: Row-Level Security
 created: 2026-09-19
-updated: 2026-12-25
+updated: 2026-12-30
 kind: spec
-version: 2.5.0
+version: 2.5.1
 tags:
    - system-design
    - security
@@ -35,7 +35,7 @@ USING (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid)
 WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-Synergy writes this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/platform/synergy/src/db/schema/policies.ts`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
+Synergy writes this policy through a Drizzle helper (`createOwnRowsPolicy` in `packages/platform/synergy/src/commons/db-schema/policies.ts`), so drizzle-kit generates it for every table and regenerates every copy when the helper changes. `FORCE` has no Drizzle equivalent and goes in a custom migration.
 
 ## Tombstones hidden
 

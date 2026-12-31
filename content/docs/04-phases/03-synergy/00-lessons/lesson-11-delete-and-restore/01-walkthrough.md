@@ -5,7 +5,7 @@ title: "Synergy Lesson 11 Walkthrough: Delete"
 created: 2026-12-25
 updated: 2026-12-30
 kind: guidance
-version: 1.0.1
+version: 1.0.2
 tags:
    - build
    - walkthrough
@@ -31,6 +31,8 @@ It shipped as [sidekick#107](https://github.com/mehtapratik/sidekick/pull/107), 
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
 
 > **Post note (2026-12-30):** [sidekick#115](https://github.com/mehtapratik/sidekick/pull/115) made `Relationship` a union on `role` ([[D331]]). `toRelationship` is now one function for each role, and `readRelationshipBody` also maps a list with its members, so `createRelationshipMapper` is gone. `PATCH /relationships/:id` now answers a list with its `members`; the rest of the JSON is the same. The code in this page shows the lesson as it was merged.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 ## How to read this page
 

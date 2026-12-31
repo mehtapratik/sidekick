@@ -6,23 +6,23 @@ import { withApiGuard } from '@sidekick/core/api';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { createChangeEntityStatusHandler } from '../../src/api/change-entity-status';
-import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { createListEntityVersionsHandler } from '../../src/api/list-versions';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { createReadRelationshipHandler } from '../../src/api/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
-import {
-   relationshipSchema,
-   relationshipsPageSchema,
-} from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
-import { deleteEntity } from '../../src/repository/entity-deletion';
-import { createRelationship } from '../../src/repository/relationships';
+} from '../../src/commons/linkable-type';
+import { createChangeEntityStatusHandler } from '../../src/entity/change-entity-status';
+import { deleteEntity } from '../../src/entity/delete-entity';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import {
+   relationshipSchema,
+   relationshipsPageSchema,
+} from '../../src/relationship/commons/contracts/relationship';
+import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
+import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
+import { createListEntityVersionsHandler } from '../../src/version-history/list-versions';
 import { signInAs } from '../helpers';
 
 // A module that is off gives no answer about its own entities (D324). The real

@@ -7,22 +7,22 @@ import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { deleteRelationshipHandler } from '../../src/api/delete-relationship';
-import { createListRelationshipsHandler } from '../../src/api/list-relationships';
-import { createReadEntityHandler } from '../../src/api/read-entity';
-import { createReadRelationshipHandler } from '../../src/api/read-relationship';
-import { createUpdateRelationshipHandler } from '../../src/api/update-relationship';
-import { entityReadSchema } from '../../src/contracts/entity';
-import {
-   relationshipSchema,
-   relationshipsPageSchema,
-} from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+} from '../../src/commons/linkable-type';
+import { entityReadSchema } from '../../src/entity/commons/contracts/entity';
+import { createReadEntityHandler } from '../../src/entity/read-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import {
+   relationshipSchema,
+   relationshipsPageSchema,
+} from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { deleteRelationshipHandler } from '../../src/relationship/delete-relationship';
+import { createListRelationshipsHandler } from '../../src/relationship/list-relationships';
+import { createReadRelationshipHandler } from '../../src/relationship/read-relationship';
+import { createUpdateRelationshipHandler } from '../../src/relationship/update-relationship';
 import { signInAs } from '../helpers';
 
 // The lesson's rules from a reader's view: a note keeps an ordered list of

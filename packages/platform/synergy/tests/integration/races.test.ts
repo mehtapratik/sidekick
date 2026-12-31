@@ -5,25 +5,23 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 
+import type { Actor } from '../../src/commons/actor';
+import { getEntity } from '../../src/commons/entities';
+import { SynergyError } from '../../src/commons/errors';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import type { Actor } from '../../src/repository/actor';
-import {
-   getEntity,
-   registerEntity,
-   saveEntityContent,
-} from '../../src/repository/entities';
-import { deleteEntity } from '../../src/repository/entity-deletion';
-import { saveEntityRefs } from '../../src/repository/entity-refs';
-import { SynergyError } from '../../src/repository/errors';
-import { createRelationship } from '../../src/repository/relationships';
+} from '../../src/commons/linkable-type';
+import { deleteEntity } from '../../src/entity/delete-entity';
+import { registerEntity } from '../../src/entity/register-entity';
+import { saveEntityContent } from '../../src/entity/save-entity-content';
+import { createRelationship } from '../../src/relationship/commons/create-solo-relationship';
+import { saveEntityRefs } from '../../src/relationship/save-entity-refs/save-entity-refs';
 import { holdTransaction, runRace, type RaceOutcome } from '../race';
 
-// Races need two transactions open at the same time, so these tests call the
-// repository inside withRLS directly. A request through the guard holds its
-// transaction from start to finish and gives a test no way to pause it.
+// Races need two transactions open at the same time, so these tests call
+// Synergy's functions inside withRLS directly. A request through the guard holds
+// its transaction from start to finish and gives a test no way to pause it.
 // See tests/race.ts for how an order is forced.
 
 const testAuthDb = createTestAuthDb();

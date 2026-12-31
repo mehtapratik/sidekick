@@ -6,8 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withRLS } from '@sidekick/core/db';
 import { createTestAuthDb } from '@sidekick/test-utils/db';
 
-import { relationships } from '../../src/db/schema/relationships';
-import { registerEntity } from '../../src/repository/entities';
+import { registerEntity } from '../../src/entity/register-entity';
+import { relationships } from '../../src/relationship/db-schema/relationships';
 
 // The database alone refuses a bad list row: these tests write rows as
 // app_runtime, with no API in between, and read the constraint's name off the

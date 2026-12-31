@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-30
 kind: spec
-version: 1.26.0
+version: 1.27.0
 tags:
    - system-design
    - synergy
@@ -44,6 +44,8 @@ Synergy ships three entry points, so a browser bundle can never pull in database
 - `@sidekick/synergy/contracts`: zod schemas and types shared by both, the content helpers (`extractRefs`, the quote re-matcher) and the error codes.
 
 Built in lesson 4: `/server` exports the repository, `createReadEntityHandler` (the `GET` route's handler; a plain `readEntity` until lesson 7), `createSynergyErrorResponse`, `identifyActor` and `toEntity`; `/contracts` exports `entitySchema` and `Entity`, `ENTITY_STATUSES`, and `SYNERGY_ERROR_CODE` with `SYNERGY_ERROR_STATUS`, its code-to-status map; `/react` is empty until 3b. `withUserLock` moved to `@sidekick/core/db` so write routes can take the same lock first, and the repository imports it from there.
+
+Inside the package each noun has its own folder: `entity/`, `relationship/`, `tag/` and `version-history/`. Each operation (an endpoint, or a function a provider calls) has its own file in its noun's folder, with everything it needs: contract, handler, queries and mappers. What two operations of a noun use sits in the noun's `commons/`, and what two nouns use sits in `src/commons/` ([[D332]]). The entry points sit at the root of `src/`.
 
 See [[03-system-design/non-functional/monorepo/dependency-flow|Platform layer]] and [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]].
 
@@ -183,7 +185,7 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 
 **Every Synergy write takes the per-user lock first**: `pg_advisory_xact_lock(hashtextextended(current_setting('app.current_user_id'), 0))`, keyed on the user `withRLS` set, before it reads or writes anything. That covers the delete block and the cycle check against each other (a delete and a new reference into the same target can't both commit), and one fixed lock order means no deadlocks between a save and a link create. For one user the contention is negligible.
 
-**D265** `rule` #synergy #concurrency #lint: Every write in Synergy's repository runs inside `withUserLock(...)`, which takes the user lock before the write function runs; the lint rule `sidekick/require-user-lock` fails any insert, update or delete in `src/repository/` outside it. derived-from [[D202]]
+**D265** `rule` #synergy #concurrency #lint: Every write in Synergy runs inside `withUserLock(...)`, which takes the user lock before the write function runs; the lint rule `sidekick/require-user-lock` fails any insert, update or delete in Synergy's `src/` (tests excluded) outside it. derived-from [[D202]]
 
 `withUserLock` lives in `@sidekick/core/db` since lesson 4, and the lock statement itself is only reachable through it or through `withRLS`'s `lockUser`. The rule checks every write call, so a helper that writes must be wrapped too; taking the lock twice in one transaction is free. It can't see raw SQL through `tx.execute`. Every write route takes the lock at the start of its transaction (lesson 4), so no transaction holds a provider row lock before the user lock, and two tabs can't deadlock.
 
@@ -377,6 +379,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 ## Decision History
 
 - 2026-12-25 · accepted · Tags are added by name and removed by id ([[D328]]), only tags in use are listed ([[D329]]), the format ([[D330]]); `POST /tags`, `/tags/:id/applications` and `invalid_tag` are gone (planning of Synergy lesson 12)
+- 2026-12-30 · accepted · One folder for each noun and one file for each operation, code in the smallest folder that holds all its users ([[D332]]); the entry points and the API are the same (review before 3b)
 - 2026-12-30 · revised · What the caller may see of an entity is its `availability`, a field of `relatedEntity`; it was `state`, a field of the link (review before 3b)
 - 2026-12-30 · accepted · The relationship that the API returns is a union on `role` ([[D331]]); the JSON is the same, except that `PATCH /relationships/:id` answers a list with its `members` (review before 3b)
 - 2026-12-25 · accepted · Delete, `save_conflict` and the entitlement check on every named entity built; a write refuses an unknown entity and a read shows it ([[D327]]); corrected: only links get a deletion batch id, not the entity (Synergy lesson 11)

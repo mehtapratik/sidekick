@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-10
 title: "Synergy Lesson 10 Walkthrough: Save Call, Anchors"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-30
 kind: guidance
-version: 1.0.0
+version: 1.0.1
 tags:
    - build
    - walkthrough
@@ -29,6 +29,8 @@ It implements [[03-system-design/functional-design/04-synergy/anchors-in-content
 It shipped as [sidekick#101](https://github.com/mehtapratik/sidekick/pull/101), one squash-merged PR from the branch `feat/synergy/save-anchors`, built in one session of nine commits. What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/02-notes|the notes]].
 
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
+
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
 
 ## How to read this page
 

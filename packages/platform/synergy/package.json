@@ -6,7 +6,7 @@
    "type": "module",
    "exports": {
       "./server": "./src/server.ts",
-      "./contracts": "./src/contracts/index.ts",
+      "./contracts": "./src/contracts.ts",
       "./react": "./src/react.ts"
    },
    "scripts": {

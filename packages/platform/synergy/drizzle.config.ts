@@ -7,7 +7,7 @@ if (!directUrl) {
 }
 
 export default defineConfig({
-   schema: './src/db/schema/index.ts',
+   schema: './src/db/schema.ts',
    out: './src/db/migrations',
    dialect: 'postgresql',
    // Each package records its applied migrations in its own table:

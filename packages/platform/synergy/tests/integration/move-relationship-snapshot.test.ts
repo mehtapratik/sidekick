@@ -7,14 +7,14 @@ import { requireRow, withRLS } from '@sidekick/core/db';
 import { createTestAdminDb, createTestAuthDb } from '@sidekick/test-utils/db';
 import { NO_ROUTE_CONTEXT } from '@sidekick/test-utils/http';
 
-import { createCreateRelationshipHandler } from '../../src/api/create-relationship';
-import { createMoveRelationshipSnapshotHandler } from '../../src/api/move-relationship-snapshot';
-import { relationshipSchema } from '../../src/contracts/relationship';
 import {
    buildLinkableTypeKey,
    type LinkableTypes,
-} from '../../src/registration/linkable-type';
-import { registerEntity } from '../../src/repository/entities';
+} from '../../src/commons/linkable-type';
+import { registerEntity } from '../../src/entity/register-entity';
+import { relationshipSchema } from '../../src/relationship/commons/contracts/relationship';
+import { createCreateRelationshipHandler } from '../../src/relationship/create-relationship/create-relationship';
+import { createMoveRelationshipSnapshotHandler } from '../../src/relationship/move-relationship-snapshot';
 import { signInAs } from '../helpers';
 
 // Proves PATCH /api/synergy/relationships/:id/snapshot end to end: the real guard,
