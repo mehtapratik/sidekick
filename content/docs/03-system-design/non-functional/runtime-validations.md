@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.runtime-validations
 title: Runtime Validations
 created: 2026-09-19
-updated: 2026-11-21
+updated: 2026-12-31
 kind: spec
-version: 1.3.0
+version: 1.4.0
 tags:
    - system-design
    - typescript
@@ -72,12 +72,16 @@ z.config({
 - `z.config` changes zod for the whole process. That is safe because it sets keys, never words, so it is the same for every request and every locale.
 - Not used: zod 4's own translated messages. They are zod's wording, outside Sidekick's catalogs and the catalog check, and translated on the server.
 
-Every API route validates its input before it uses it, with `parseRequestBody(req, schema)` from `@sidekick/core/api` (Synergy lesson 4). It reads the JSON body, returns the typed data, or a ready 400 in the shape above; a body that isn't JSON is a 400 too, never a 500. The key prefix is `common.validation.<code>`. Request and response schemas live in each package's `/contracts` entry, and each response type is inferred from its schema, so a client can parse a response instead of trusting it.
+Every API route validates its input before it uses it: the endpoint's definition names a schema for the route's segments, the query and the body, and the wrapper parses them in that order before `handle` runs ([[D333]]). A body that does not match, or isn't JSON, answers 400 in the shape above, never a 500; a query that does not match answers 400; route segments that do not match answer 404 ([[D282]]). The key prefix is `common.validation.<code>`. Request and response schemas live in each package's `/contracts` entry, and each response type is inferred from its schema, so a client can parse a response instead of trusting it.
 
 ```ts
-const parsed = await parseRequestBody(req, createNoteRequestSchema);
-if (!parsed.ok) return parsed.response;
-// parsed.data is typed and valid
+export const createNoteEndpoint = defineEntityEndpoint({
+   body: createNoteRequestSchema,
+   status: HTTP_STATUS.CREATED,
+   async handle({ context, body }): Promise<Note> {
+      // body is typed and valid
+   },
+});
 ```
 
 ## Environment variables
@@ -88,3 +92,4 @@ Validate required environment variables at startup (when the server boots), not 
 
 - 2026-09-19 · accepted · Runtime Validations
 - 2026-11-06 · accepted · Errors are keys ([[D252]])
+- 2026-12-30 · accepted · The endpoint's definition names its schemas and the wrapper parses them ([[D333]]); `parseRequestBody` is no longer called by an endpoint

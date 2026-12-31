@@ -3,9 +3,9 @@ publish: true
 id: harness.architecture-invariants
 title: Architecture Invariants
 created: 2026-09-19
-updated: 2026-12-30
+updated: 2026-12-31
 kind: guidance
-version: 1.8.0
+version: 1.9.0
 tags:
    - ai-coding
    - architecture
@@ -25,7 +25,7 @@ Before changing code, use the relevant system-design note as the source of truth
 
 ## Function names
 
-**D273** `rule` #naming #typescript: Every function name is a verb phrase (Pratik, 2026-12-02): `create*` builds a value (`createErrorResponse`, `createOwnRowCondition`), `to*` converts one shape into another (`toEntity`, `toUtcTimestamp`), and `is*`, `get*`, `list*`, `with*`, `require*` and `match*` keep their usual meaning. Use `add*` only when the function changes what you pass in. Names a framework fixes (`proxy`, `register`, `getStaticPaths`) are exempt. No lint rule enforces it: a rule cannot tell a noun from a verb without an allowlist that costs more than it saves.
+**D273** `rule` #naming #typescript: Every function name is a verb phrase (Pratik, 2026-12-02): `create*` builds a value (`createETag`, `createOwnRowCondition`), `to*` converts one shape into another (`toEntity`, `toUtcTimestamp`), and `is*`, `get*`, `list*`, `with*`, `require*` and `match*` keep their usual meaning. Use `add*` only when the function changes what you pass in. Names a framework fixes (`proxy`, `register`, `getStaticPaths`) are exempt. No lint rule enforces it: a rule cannot tell a noun from a verb without an allowlist that costs more than it saves.
 
 ## Indexed access
 
@@ -85,7 +85,7 @@ packages/platform/synergy/src/
 | two or more nouns                  | `src/commons/`                                                  |
 | two or more packages               | `@sidekick/synergy` if it knows entities, else `@sidekick/core` |
 
-- **An operation is an endpoint, or a function that a feature calls.** In Synergy, `createApplyTagHandler` is one, and so is `registerEntity`, which a provider calls. Its file holds everything it needs: the contract, the handler, the queries and the mappers. It reads from the top: its contract if it has one, then its constants and schemas, then the handler or the exported function, then what it calls, in the order of the calls. `tag/list-tags.ts` holds `PAGE_SIZE` and `tagCursorSchema`, then `listTagsHandler`, then `listTagsInUse`.
+- **An operation is an endpoint, or a function that a feature calls.** In Synergy, `applyTagEndpoint` is one, and so is `registerEntity`, which a provider calls. Its file holds everything it needs: the contract, the endpoint, the queries and the mappers. It reads from the top: its contract if it has one, then its constants and schemas, then the endpoint or the exported function, then what it calls, in the order of the calls. `tag/list-tags.ts` holds `PAGE_SIZE` and `tagCursorSchema`, then `listTagsEndpoint`, then `listTagsInUse`.
 - **Only an entry point imports an operation:** `server.ts`, and `react.ts` for components. No operation imports another one, and no `commons/` file imports one. `contracts.ts` imports contracts only. When `list-tags.ts` and `rename-tag.ts` both needed `selectLiveTagUses`, it moved to `tag/commons/tags.ts`.
 - **A noun does not import the code of another noun.** An entity's delete tombstones its outgoing links, so `createTombstone` sits in `src/commons/relationships.ts`, not in `relationship/commons/`. So the folder shows who uses the code: a change in `tag/commons/` can affect only tags, and `src/commons/` never imports the code of a noun.
 - **Tables and contracts are shapes, and stay with their noun.** They sit in `<noun>/db-schema/` (one file for each table) and `<noun>/commons/contracts/`, and any noun may import them. `relationship/db-schema/relationships.ts` imports `entityIndex` from `entity/db-schema/` for its foreign keys. `src/db/schema.ts` re-exports every table for drizzle-kit only, so code imports a table from its `db-schema/` file.
@@ -95,6 +95,18 @@ packages/platform/synergy/src/
 - **Before you write a helper, search the package.** If another operation has it, move it up to the `commons/` that holds both users. Do not copy it.
 - **A unit test sits beside the file it tests**, as `<file>.test.ts`. Integration tests stay in `tests/integration/`.
 - **Synergy is the model.** The two sandbox packages have one noun each, and keep one `server.ts`.
+
+## Endpoints and errors
+
+**D333** `rule` #api #architecture: Every endpoint is a definition, not a function: `defineEndpoint` from `@sidekick/core/api` makes it, or `defineEntityEndpoint` from `@sidekick/synergy/server` when it works with entities, in any package (Pratik, 2026-12-30). The definition names the schemas of the route's segments, the query and the body, the status of a success, and whether the answer has an ETag. `handle` does the work: it gets the parsed input and the context, never the request, and returns the JSON of the answer, or nothing. So no endpoint can parse its input in its own way or in another order, and `withApiGuard` takes nothing else. The wrapper runs a check only when the check needs no knowledge of the operation: a replay ([[D272]]) and a confirmation stay in `handle`.
+
+**D334** `rule` #api #typescript: An expected failure is thrown, from any depth, as an `ApiError`: a code, its status, and facts that a client can act on (Pratik, 2026-12-30). `SynergyError` is Synergy's `ApiError`, and its code gives the status. The guard rolls the transaction back ([[D268]]) and answers with it. Anything else that is thrown is a bug: the guard logs it and answers 500. So an endpoint has no `try`/`catch` for a failure, and no function returns a result with an `ok` field.
+
+- **Copy `tag/rename-tag.ts`** for an endpoint with entities, and `apps/app/src/app/api/health/route.ts` for one without. [[03-system-design/non-functional/security/with-api-guard|With API Guard]] teaches both, with the route file and a test.
+- **The lock follows the method.** Every method except `GET` and `HEAD` takes the user's lock first. There is no option to turn it off, and none to turn it on for a read.
+- **`handle` never returns a `Response`.** It returns data, and the definition's `status` and `etag` decide the answer.
+- **A new feature adds no wrapper.** Its endpoints use `defineEntityEndpoint`, and its route files use the registry's `withSynergyContext` and its own `feature` key.
+- **Not yet decided:** a stream or a file upload. The first one needs a decision, because a stream must not hold the transaction open.
 
 ## File names inside a package
 

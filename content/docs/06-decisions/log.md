@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-30
+updated: 2026-12-31
 kind: log
-version: 1.23.0
+version: 1.24.0
 tags:
    - decision
 ---
@@ -16,6 +16,9 @@ The ID column links to each decision's line in its page. A rule that a session w
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | [[D333]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Every endpoint is a definition: `defineEndpoint` (core) or `defineEntityEndpoint` (Synergy, for entities in any package) names its schemas, status and ETag; `handle` gets parsed input and the context and returns JSON; the lock follows the method; `withApiGuard` takes nothing else (D333). |
+| 2026-12-30 | [[D334]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | An expected failure is thrown, from any depth, as an `ApiError` (`SynergyError` in Synergy); the guard rolls back and answers with it; anything else thrown is a 500 (D334). |
+| 2026-12-30 | [[D268]] | [[03-system-design/non-functional/security/with-api-guard\|With API Guard]] | accepted | A request that fails changes nothing: whatever an endpoint throws rolls its transaction back, an `ApiError` too, and only a success commits (D268 revised: an endpoint no longer returns an error response). |
 | 2026-12-30 | [[D332]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | Code lives in the smallest folder that holds all its users: the file of its operation, then `commons/` of its noun, then `src/commons/`, then `@sidekick/synergy` (if it knows entities) or `@sidekick/core`; one folder for each noun, one file for each operation, no layer folders; Synergy is the model (D332). |
 | 2026-12-30 | [[D331]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]] | accepted | When the rows of one table have different shapes, the row type, the contract and the mapper are a union on the column that names the shape; `Relationship` on `role` is the model (D331). |
 | 2026-12-25 | [[D330]] | [[02-prd/03-features/01-synergy/03.prd.features.synergy.tags\|Tags]] | accepted | A tag name is words with single dashes between them, one optional `:`, at most 64 characters (D330). |

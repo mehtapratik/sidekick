@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3-graph-store-metadata-service
 title: Synergy
 created: 2026-09-19
-updated: 2026-12-30
+updated: 2026-12-31
 kind: plan
-version: 2.18.0
+version: 2.19.0
 tags:
    - plan
    - living-plan
@@ -85,7 +85,7 @@ The lesson pages show each file at the path it had when the lesson merged. On 20
 | `api/actor.ts`, `repository/actor.ts`             | `commons/actor.ts`                                                                                                                                                                                                                                                                 |
 | `api/error-response.ts`, `repository/errors.ts`   | `commons/errors.ts`                                                                                                                                                                                                                                                                |
 | `api/paging.ts`                                   | `commons/paging.ts`                                                                                                                                                                                                                                                                |
-| `api/entity.ts`                                   | `entity/commons/entity-response.ts`, and `EntityRouteParams` in `commons/entities.ts`                                                                                                                                                                                              |
+| `api/entity.ts`                                   | `entity/commons/entity-response.ts`; `EntityRouteParams` is gone (the endpoint's `params` schema)                                                                                                                                                                                              |
 | `api/entity-availability.ts`                      | `commons/entities.ts`                                                                                                                                                                                                                                                              |
 | `api/idempotency.ts`, `repository/idempotency.ts` | `relationship/create-relationship/idempotency.ts`                                                                                                                                                                                                                                  |
 | `api/relationship.ts`                             | `relationship/commons/relationship-response.ts`; `toEntityRelationship` in `relationship/list-relationships.ts`, `toRollUpItem` in `entity/commons/roll-up.ts`                                                                                                                     |
@@ -109,6 +109,8 @@ The lesson pages show each file at the path it had when the lesson merged. On 20
 | `repository/versions.ts`                          | `version-history/list-versions.ts`                                                                                                                                                                                                                                                 |
 
 Older paths: `api/relationship-state.ts` is `commons/entities.ts` (`decideEntityAvailability`), and `contracts/index.ts` is `contracts.ts`. A unit test moved with the function it tests, as `<file>.test.ts` beside it. The integration tests stay in `tests/integration/`.
+
+Since 2026-12-30 a handler is an endpoint, made by `defineEntityEndpoint` ([[D333]]): `createApplyTagHandler` is now `applyTagEndpoint`, and `renameTagHandler` is `renameTagEndpoint`. `createSynergyErrorResponse` is gone: an operation throws `SynergyError` ([[D334]]).
 
 ## Exit criteria
 

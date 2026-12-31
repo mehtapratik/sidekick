@@ -3,9 +3,9 @@ publish: true
 id: harness.agent-guide
 title: Agent Guide
 created: 2026-09-19
-updated: 2026-12-30
+updated: 2026-12-31
 kind: guidance
-version: 1.23.0
+version: 1.24.0
 tags:
    - ai-coding
    - agent
@@ -75,8 +75,10 @@ pnpm ops:entitlements:grant --email <email> --all [--apply]
 - User-data queries go through `withRLS`, the only public database entry point. Raw Drizzle and admin Supabase clients are server-only and lint-restricted to the wrappers that need them. The one privileged path is `packages/ops`'s `withPrivilegedDb` (`DATABASE_DIRECT_URL`, bypasses RLS), for dev seeds, provisioning and break-glass scripts only.
 - **Inside a package, import the defining file, never a barrel** ([[08-ai-coding-harness/architecture-invariants|Imports inside a package]], D275): `from '../contracts/entity'`, not `from '../contracts'`. Lint (`sidekick/no-barrel-imports`) enforces it.
 - **Code lives in the smallest folder that holds all its users** ([[08-ai-coding-harness/architecture-invariants#Where code lives in a package|Where code lives in a package]], D332): it starts in the file of its operation, such as `tag/apply-tag.ts`, and moves to `commons/` of its noun, then to `src/commons/`, only when a second user needs it. One folder for each noun, one file for each operation, no layer folders, and only an entry point (`server.ts`, `react.ts`) imports an operation. Lint (`sidekick/no-cross-slice-imports`) enforces it. Copy Synergy's layout.
+- **Every endpoint is a definition** ([[08-ai-coding-harness/architecture-invariants#Endpoints and errors|Endpoints and errors]], D333): `defineEntityEndpoint` when it works with entities, else `defineEndpoint`. It names its schemas, its status and its ETag; `handle` gets parsed input and the context, never the request, and returns JSON. The user lock follows the method. Copy `tag/rename-tag.ts`.
+- **An expected failure is a thrown `ApiError`**, from any depth (D334): `SynergyError` in Synergy. The guard rolls back and answers with it. No `try`/`catch` for a failure, and no result with an `ok` field.
 - **Decide in a pure function, act in a thin shell** (D276); a generic helper only on the third case. **One noun, "relationship"** (D277). **Read every `jsonb` column through one mapper that parses with the contracts schema** (D278). **Never cache authorization across requests** (D279). **Never regenerate or squash migration history** (D280). **A write that adds or changes a relationship needs both ends unlocked; a removal does not** (D281). All in [[08-ai-coding-harness/architecture-invariants|Architecture Invariants]] and the pages they name.
-- **A malformed path id answers 404 `not_found`**, the same as a missing or foreign id, in every handler ([[03-system-design/functional-design/04-synergy/00-overview|D282]]). The handler checks the id with `z.uuid()` before it queries.
+- **A malformed path id answers 404 `not_found`**, the same as a missing or foreign id, in every endpoint ([[03-system-design/functional-design/04-synergy/00-overview|D282]]). The endpoint's `params` schema (`idParamsSchema`) checks the id, and the wrapper runs it before `handle` queries.
 - **Status codes** ([[03-system-design/functional-design/04-synergy/00-overview|D287]]): 400 for a request of the wrong shape, 422 for a well-formed request a rule refuses, 409 for a conflict with a row's state. Each 422 refusal gets its own code; `validation_failed` stays a 400 with `issues`.
 - **A database-tied type ends in `Row` or `Rows`**, composites included; a contract type has no suffix ([[08-ai-coding-harness/architecture-invariants|D284]]). **Rows with different shapes are a union on the column that names the shape**, in the row type, the contract and the mapper, never one type with optional fields ([[08-ai-coding-harness/architecture-invariants|D331]]).
 - **Every function name is a verb phrase** (D273, [[08-ai-coding-harness/architecture-invariants|Function names]]): `create*` builds a value, `to*` converts, `add*` only when it changes its argument.

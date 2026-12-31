@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-30
+updated: 2026-12-31
 kind: spec
-version: 1.27.0
+version: 1.28.0
 tags:
    - system-design
    - synergy
@@ -43,9 +43,11 @@ Synergy ships three entry points, so a browser bundle can never pull in database
 - `@sidekick/synergy/react`: the Sneak Peek Link component and the renderers' contract. No database code, so it runs on the server and in the browser.
 - `@sidekick/synergy/contracts`: zod schemas and types shared by both, the content helpers (`extractRefs`, the quote re-matcher) and the error codes.
 
-Built in lesson 4: `/server` exports the repository, `createReadEntityHandler` (the `GET` route's handler; a plain `readEntity` until lesson 7), `createSynergyErrorResponse`, `identifyActor` and `toEntity`; `/contracts` exports `entitySchema` and `Entity`, `ENTITY_STATUSES`, and `SYNERGY_ERROR_CODE` with `SYNERGY_ERROR_STATUS`, its code-to-status map; `/react` is empty until 3b. `withUserLock` moved to `@sidekick/core/db` so write routes can take the same lock first, and the repository imports it from there.
+Built in lesson 4: `/server` exports the repository, `createReadEntityHandler` (the `GET` route's handler; a plain `readEntity` until lesson 7), `createSynergyErrorResponse`, `identifyActor` and `toEntity`; `/contracts` exports `entitySchema` and `Entity`, `ENTITY_STATUSES`, and `SYNERGY_ERROR_CODE` with `SYNERGY_ERROR_STATUS`, its code-to-status map; `/react` is empty until 3b. `withUserLock` moved to `@sidekick/core/db` so write routes can take the same lock first, and the repository imports it from there. Since [[D333]] (2026-12-30), `/server` exports one endpoint per route (`readEntityEndpoint`, `renameTagEndpoint`, ...) instead of the handlers, and `SynergyError`, an `ApiError` ([[D334]]), instead of `createSynergyErrorResponse`.
 
-Inside the package each noun has its own folder: `entity/`, `relationship/`, `tag/` and `version-history/`. Each operation (an endpoint, or a function a provider calls) has its own file in its noun's folder, with everything it needs: contract, handler, queries and mappers. What two operations of a noun use sits in the noun's `commons/`, and what two nouns use sits in `src/commons/` ([[D332]]). The entry points sit at the root of `src/`.
+Inside the package each noun has its own folder: `entity/`, `relationship/`, `tag/` and `version-history/`. Each operation (an endpoint, or a function a provider calls) has its own file in its noun's folder, with everything it needs: contract, endpoint, queries and mappers. What two operations of a noun use sits in the noun's `commons/`, and what two nouns use sits in `src/commons/` ([[D332]]). The entry points sit at the root of `src/`.
+
+An endpoint that works with entities, in Synergy or in a feature, is made with `defineEntityEndpoint` ([[D333]]). Its `handle` gets a `SynergyContext`: the transaction, the user, the actor, the linkable types and the caller's enabled features. The features registry makes `withSynergyContext` once, with every package's linkable types, and each route file uses it: `withApiGuard(withSynergyContext(renameTagEndpoint))`. An expected failure is a thrown `SynergyError` ([[D334]]). See [[03-system-design/non-functional/security/with-api-guard|With API Guard]].
 
 See [[03-system-design/non-functional/monorepo/dependency-flow|Platform layer]] and [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]].
 
@@ -177,7 +179,7 @@ Synergy must see its own tombstones: a deleted target still shows its name, "No 
 
 ## Write path
 
-A provider saves inside one transaction that `withApiGuard` opens with `lockUser: true`, so the user lock comes first: its handler calls Synergy and writes its own row in the same transaction, in either order, because an error response or a throw rolls back both ([[D268]], lesson 4).
+A provider saves inside one transaction that `withApiGuard` opens with the user lock first, because a save is not a `GET`: its endpoint calls Synergy and writes its own row in the same transaction, in either order, because a throw rolls back both ([[D268]], lesson 4).
 
 ![[synergy-save.svg|360]]
 
@@ -187,7 +189,7 @@ A provider saves inside one transaction that `withApiGuard` opens with `lockUser
 
 **D265** `rule` #synergy #concurrency #lint: Every write in Synergy runs inside `withUserLock(...)`, which takes the user lock before the write function runs; the lint rule `sidekick/require-user-lock` fails any insert, update or delete in Synergy's `src/` (tests excluded) outside it. derived-from [[D202]]
 
-`withUserLock` lives in `@sidekick/core/db` since lesson 4, and the lock statement itself is only reachable through it or through `withRLS`'s `lockUser`. The rule checks every write call, so a helper that writes must be wrapped too; taking the lock twice in one transaction is free. It can't see raw SQL through `tx.execute`. Every write route takes the lock at the start of its transaction (lesson 4), so no transaction holds a provider row lock before the user lock, and two tabs can't deadlock.
+`withUserLock` lives in `@sidekick/core/db` since lesson 4, and the lock statement itself is only reachable through it or through `withRLS`'s `lockUser`, which `withApiGuard` sets for every method except `GET` and `HEAD`. The rule checks every write call, so a helper that writes must be wrapped too; taking the lock twice in one transaction is free. It can't see raw SQL through `tx.execute`. Every write route takes the lock at the start of its transaction (lesson 4; since [[D333]] the method decides it), so no transaction holds a provider row lock before the user lock, and two tabs can't deadlock.
 
 - **Create:** register the entity's index row (id, provider, type, display name).
 - **Save content:** the provider sends the base `content_seq`, revision or version, the optional change note, and the **current sets** it extracts from the new content with `extractRefs`: every relationship id the content mentions, and every anchor with its quote. It also declares the links this save creates (below). Synergy then:
@@ -314,7 +316,7 @@ A page someone is viewing or editing can learn that the entity changed elsewhere
 
 **D209** `decision` #synergy #api #security: Another user's ids answer `not_found`, the same as ids that never existed, so a response never reveals whether an id exists. derived-from [[D172]]
 
-**D282** `rule` #synergy #api #security: A malformed path id (not a UUID) answers `not_found` with status 404, the same as a missing, deleted or foreign id, in every handler (Pratik, 2026-12-12 and 2026-12-13, Synergy lesson 7). The handler checks the id with `z.uuid()` before any query, so Postgres never throws on the cast, and the three cases give one answer. 400 was considered and rejected: it would tell a caller which ids are well-formed. derived-from [[D209]]
+**D282** `rule` #synergy #api #security: A malformed path id (not a UUID) answers `not_found` with status 404, the same as a missing, deleted or foreign id, in every endpoint (Pratik, 2026-12-12 and 2026-12-13, Synergy lesson 7). The endpoint's `params` schema checks the id with `z.uuid()` (`idParamsSchema`), and the wrapper runs it before any query ([[D333]]), so Postgres never throws on the cast, and the three cases give one answer. 400 was considered and rejected: it would tell a caller which ids are well-formed. derived-from [[D209]]
 
 | Error code                                                                                                    | HTTP |
 | ------------------------------------------------------------------------------------------------------------- | ---- |

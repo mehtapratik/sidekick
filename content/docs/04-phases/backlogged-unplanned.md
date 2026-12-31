@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-30
+updated: 2026-12-31
 kind: plan
-version: 1.20.0
+version: 1.21.0
 status: deferred
 tags:
    - plan
@@ -159,7 +159,9 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B15 — One style for every error response
 
-**What:** `withApiGuard`'s own errors are `{ error, code }` with an English `error` and an UPPER_CASE code (`FEATURE_DISABLED`), while every other error is `{ code }` in snake_case (`stale_content`, `validation_failed`). Core's codes also have no inventory like Synergy's `SYNERGY_ERROR_CODE`. Also discussed: an `HttpErrorStatus` type (statuses of 400 and above) so `createErrorResponse` can't be given a 200.
+**What:** `withApiGuard`'s own errors are `{ error, code }` with an English `error` and an UPPER_CASE code (`FEATURE_DISABLED`), while every other error is `{ code }` in snake_case (`stale_content`, `validation_failed`). Also discussed: an `HttpErrorStatus` type (statuses of 400 and above) so an error can't be given a 200.
+
+**Done in part (2026-12-30, [[D334]]):** `HttpErrorStatus` exists, and an `ApiError` takes only it. Core's own codes have an inventory, `API_ERROR_CODE`. Still open: the guard's `{ error, code }` with UPPER_CASE codes.
 
 **Why deferred:** Raised in Synergy lesson 4 (2026-11-20). No client reads error codes yet, and changing the guard's codes changes a contract Phase 2 documented.
 
@@ -167,7 +169,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B16 — Writes that survive an error response
 
-**What:** An explicit opt-in for a handler write that must commit even though the response is an error: a failed-attempt counter behind a 429, or an audit row for a denied request. Since [[D268]], any response of 400 or above rolls back the whole transaction.
+**What:** An explicit opt-in for an endpoint write that must commit even though the response is an error: a failed-attempt counter behind a 429, or an audit row for a denied request. Since [[D268]], any error the endpoint throws rolls back the whole transaction.
 
 **Why deferred:** Nothing needs it yet (Synergy lesson 4, 2026-11-19). The default must stay "an error changed nothing".
 
@@ -199,7 +201,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B20 — Validate large request bodies before the transaction
 
-**What:** `parseRequestBody` runs inside the guard's transaction, under the user lock, so a slow or large body holds up the user's other writes. A route that accepts large bodies (uploads) should validate before the transaction opens.
+**What:** The guard reads the body as text before the transaction opens ([[D333]], 2026-12-30), so a slow client holds no pooled connection and no lock. Only the parse stays inside the transaction, under the user lock: a large body (an upload) still holds up the user's other writes while it parses. A route that accepts large bodies should parse, or stream, before the transaction opens.
 
 **Why deferred:** Small JSON bodies parse in microseconds (Synergy lesson 4, 2026-11-18).
 
@@ -207,7 +209,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 ### B21 — Test plumbing repeated per package
 
-**What:** `signInAs` is copied into each package's `tests/helpers.ts` (the two sandbox providers and Synergy), because it is typed against core's Supabase client and `@sidekick/test-utils` imports no workspace package ([[D261]]). Route tests also rebuild each route's guard options by hand, which can drift from the route file.
+**What:** `signInAs` is copied into each package's `tests/helpers.ts` (the two sandbox providers and Synergy), because it is typed against core's Supabase client and `@sidekick/test-utils` imports no workspace package ([[D261]]). Route tests also rebuild each route's `feature` option by hand, which can drift from the route file. (Since [[D333]] the lock follows the method, so a test no longer rebuilds `lockUser`.)
 
 **Why deferred:** Three small copies are cheaper than a new rule for test-utils (Synergy lesson 4, 2026-11-22).
 
