@@ -72,8 +72,7 @@ describe('withApiGuard', () => {
 
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({
-         error: 'Unauthorized',
-         code: 'UNAUTHENTICATED',
+         code: 'unauthenticated',
       });
       expect(withRLS).not.toHaveBeenCalled();
       expect(mockHandler).not.toHaveBeenCalled();
@@ -88,8 +87,7 @@ describe('withApiGuard', () => {
 
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
-         error: 'Forbidden',
-         code: 'SCOPE_MISSING',
+         code: 'scope_missing',
       });
       expect(withRLS).not.toHaveBeenCalled();
       expect(mockHandler).not.toHaveBeenCalled();
@@ -122,8 +120,7 @@ describe('withApiGuard', () => {
 
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
-         error: 'Feature disabled',
-         code: 'FEATURE_DISABLED',
+         code: 'feature_disabled',
       });
       expect(getEnabledFeatures).toHaveBeenCalledWith(MOCK_RLS_TX);
       expect(mockHandler).not.toHaveBeenCalled();
@@ -321,8 +318,7 @@ describe('withApiGuard', () => {
          expect(response.status).toBe(500);
          // Exactly the generic body: no message, stack or SQL reaches the client
          expect(await response.json()).toEqual({
-            error: 'Internal error',
-            code: 'INTERNAL',
+            code: 'internal',
          });
 
          // The details go to the server log instead
@@ -368,7 +364,7 @@ describe('withApiGuard', () => {
                event: 'api.denied',
                ...MOCK_REQUEST_FIELDS,
                userId: null,
-               code: 'UNAUTHENTICATED',
+               code: 'unauthenticated',
             },
             expect.objectContaining({
                event: 'api.request',
@@ -389,7 +385,7 @@ describe('withApiGuard', () => {
             event: 'api.denied',
             ...MOCK_REQUEST_FIELDS,
             userId: MOCK_KEY_CALLER.userId,
-            code: 'SCOPE_MISSING',
+            code: 'scope_missing',
             scope: 'notes:write',
          });
       });
@@ -404,7 +400,7 @@ describe('withApiGuard', () => {
             event: 'api.denied',
             ...MOCK_REQUEST_FIELDS,
             userId: MOCK_SESSION_CALLER.userId,
-            code: 'FEATURE_DISABLED',
+            code: 'feature_disabled',
             feature: 'taxila',
          });
       });

@@ -111,14 +111,14 @@ export const withSynergyContext: (endpoint: Endpoint<SynergyContext>) => Endpoin
 
 Cheapest first; a request stops at the first failure.
 
-1. `resolveApiCaller(req)`. No caller (no session, or any `Authorization` header until Phase 9) → 401 `UNAUTHENTICATED`.
-2. `requireScope` set and a key caller without it → 403 `SCOPE_MISSING`. Needs no database, so it runs before a transaction takes a pooled connection.
+1. `resolveApiCaller(req)`. No caller (no session, or any `Authorization` header until Phase 9) → 401 `unauthenticated`.
+2. `requireScope` set and a key caller without it → 403 `scope_missing`. Needs no database, so it runs before a transaction takes a pooled connection.
 3. The guard awaits the route's segments and, for every method except `GET` and `HEAD`, reads the body as text. Both happen before the transaction, so a slow client holds no pooled connection and no lock. Nothing is parsed yet.
 4. `withRLS(caller.userId, …, options)` opens one transaction with `app.current_user_id` set. For `GET` and `HEAD` the options are `{ readOnly: true }`: the transaction is `REPEATABLE READ` and `READ ONLY` ([[D336]]), and reads never wait. For every other method they are `{ lockUser: true }`: the transaction takes the user's advisory lock before anything else, so every row lock comes after it and two of the user's writes can't deadlock (Synergy lesson 4).
-5. `feature` set and `readEnabledFeatures()` doesn't include it → 403 `FEATURE_DISABLED`. Entitlements are RLS-protected, so they're read inside the transaction. A refused caller learns nothing about the input: 403 comes before 400 ([[D324]]).
+5. `feature` set and `readEnabledFeatures()` doesn't include it → 403 `feature_disabled`. Entitlements are RLS-protected, so they're read inside the transaction. A refused caller learns nothing about the input: 403 comes before 400 ([[D324]]).
 6. The endpoint: a context wrapper such as `withSynergyContext` makes its context, then it parses the route's segments (404), the query (400) and the body (400), runs `handle`, and answers.
 7. A thrown `ApiError` → the transaction rolls back ([[D268]]) and the guard answers with the error's status and body.
-8. Anything else thrown → rolled back, logged, and 500 `INTERNAL`. No details reach the client.
+8. Anything else thrown → rolled back, logged, and 500 `internal`. No details reach the client.
 
 ## A failure changes nothing
 
@@ -150,17 +150,16 @@ export class ApiError<Code extends string = string> extends Error {
 
 - `status` is an `HttpErrorStatus`: 400 or above, so an error cannot claim a success.
 - The body is `{ code }`, plus the facts in `details` (such as `{ code: 'confirmation_required', referencedBy: 3 }`). The client looks up the words for the code (D201).
-- Core throws three codes itself (`API_ERROR_CODE` in `@sidekick/core/http`): `validation_failed` 400 with `issues` ([[03-system-design/non-functional/runtime-validations|Runtime validations]]), `not_found` 404 for route segments that do not match (D282), and `id_in_use` 409 from `createOrReplay` ([[D272]]).
+- Core's own codes are in `API_ERROR_CODE` (`@sidekick/core/http`). The endpoint throws three of them: `validation_failed` 400 with `issues` ([[03-system-design/non-functional/runtime-validations|Runtime validations]]), `not_found` 404 for route segments that do not match (D282), and `id_in_use` 409 from `createOrReplay` ([[D272]]). The guard answers the other four itself, with the same `{ code }` body:
+
+| Status | `code`             | When                                                  |
+| ------ | ------------------ | ----------------------------------------------------- |
+| 401    | `unauthenticated`  | no signed-in caller                                   |
+| 403    | `scope_missing`    | an API-key caller lacks the route's `requireScope`    |
+| 403    | `feature_disabled` | the caller does not have the route's `feature` (D324) |
+| 500    | `internal`         | anything thrown that is not an `ApiError`             |
+
 - `SynergyError` extends `ApiError`. Its code alone gives its status, from `SYNERGY_ERROR_STATUS`.
-
-The guard's own errors predate this and still carry an English `error` field next to the code ([[error-handling]]):
-
-| Status | `code`             | `error`              |
-| ------ | ------------------ | -------------------- |
-| 401    | `UNAUTHENTICATED`  | `"Unauthorized"`     |
-| 403    | `SCOPE_MISSING`    | `"Forbidden"`        |
-| 403    | `FEATURE_DISABLED` | `"Feature disabled"` |
-| 500    | `INTERNAL`         | `"Internal error"`   |
 
 ## Logs
 
@@ -392,3 +391,4 @@ export const GET = withApiGuard(healthEndpoint);
 - 2026-11-19 · accepted · An error response rolls back ([[D268]]), Synergy lesson 4. Retires the Phase 2 rule that a handler which writes and then returns an error response commits, and with it "handlers validate before they write".
 - 2026-12-30 · accepted · Every endpoint is a definition ([[D333]]) and an expected failure is a thrown `ApiError` ([[D334]]), Synergy review rows 14 and 16. Removes `ApiHandler`, the `lockUser` option (the lock follows the method), `createErrorResponse` and `ErrorResponseRollback`. [[D268]] now reads "whatever an endpoint throws rolls back".
 - 2026-12-31 · accepted · A read sees one moment and cannot write ([[D336]]), Synergy review row 18.
+- 2026-12-31 · accepted · The guard's own errors are `{ code }` in snake_case, like every other error (backlog B15).

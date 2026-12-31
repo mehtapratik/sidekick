@@ -97,8 +97,7 @@ describe('withApiGuard on a real database', () => {
       const response = await guarded(createMockHttpRequest(), NO_ROUTE_CONTEXT);
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
-         error: 'Feature disabled',
-         code: 'FEATURE_DISABLED',
+         code: 'feature_disabled',
       });
       expect(mockHandler).not.toHaveBeenCalled();
    });

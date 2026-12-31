@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-2.contracts
 title: Gatekeeper Build Rules and Target Design
 created: 2026-10-18
-updated: 2026-12-24
+updated: 2026-12-31
 kind: plan
-version: 2.8.3
+version: 2.8.4
 tags:
    - plan
    - phase-2
@@ -211,6 +211,8 @@ Decided in lesson 4:
 - Shared test helpers live in `packages/core/tests/helpers/` ([sidekick#18](https://github.com/mehtapratik/sidekick/pull/18)) until a second package needs them.
 
 ### Error shape
+
+> **Post note (2026-12-31):** the guard now answers `{ code }` with a snake_case code (`unauthenticated`, `scope_missing`, `feature_disabled`, `internal`), like every other error, and the `error` field is gone. The client looks up the words for a code ([[D201]]). [[03-system-design/non-functional/security/with-api-guard#Errors|With API Guard]] has the current table. This page keeps the shape Phase 2 built.
 
 All guard errors use `{ error: string, code: string }` ([[error-handling]]):
 

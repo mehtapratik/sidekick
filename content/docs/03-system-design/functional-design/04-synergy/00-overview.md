@@ -5,7 +5,7 @@ title: "Synergy: System Design"
 created: 2026-10-30
 updated: 2026-12-31
 kind: spec
-version: 1.29.0
+version: 1.29.1
 tags:
    - system-design
    - synergy
@@ -243,7 +243,7 @@ export const deleteNoteEndpoint = defineEntityEndpoint({
 
 **D281** `rule` #synergy #security: A write that adds or changes a relationship needs both ends live and unlocked (`locked` is 403); a write that only removes (`DELETE`, or `PATCH` with only `attached: false`) needs no entitlement and reads no end (Pratik, 2026-12-04, revised; Synergy lesson 6). The reason for the free removal: a user who turns off a module can still unlink its entities from their notes, and can still delete the notes. A mention added by a save is an add and checks. A read of the side the user can open stays open and reports the other end as `locked`; a route that names a locked entity itself does not answer ([[D324]]). The check lives only in Synergy (`requireLiveEntity`); a feature package only registers its `LINKABLE_TYPES`. A malformed path id answers `not_found`. derived-from [[D209]]
 
-**D324** `rule` #synergy #security #entitlements: A module that the caller does not have never answers. Every route that names an entity checks that entity's entitlement and refuses with 403: `locked` from Synergy's routes, `FEATURE_DISABLED` from a provider's own (Pratik, 2026-12-24, scope review). Example: Tasks is off, so `GET /entities/<task id>` answers 403. A link seen from a side the user can open still shows the locked target's name, type and status ([[D113]]), but never its words, so `anchoredText` is left out. Every new module (Taxila, Zinsser, Alter Ego and later) follows this rule and has a test that turns the module off. The interface may offer all modules or none, but the API never relies on that. derived-from [[D113]] derived-from [[D279]]
+**D324** `rule` #synergy #security #entitlements: A module that the caller does not have never answers. Every route that names an entity checks that entity's entitlement and refuses with 403: `locked` from Synergy's routes, `feature_disabled` from a provider's own (Pratik, 2026-12-24, scope review). Example: Tasks is off, so `GET /entities/<task id>` answers 403. A link seen from a side the user can open still shows the locked target's name, type and status ([[D113]]), but never its words, so `anchoredText` is left out. Every new module (Taxila, Zinsser, Alter Ego and later) follows this rule and has a test that turns the module off. The interface may offer all modules or none, but the API never relies on that. derived-from [[D113]] derived-from [[D279]]
 
 Lesson 11 built it for the four `/entities/:id` routes and for `anchoredText`. One helper, `requireLiveEntity`, serves those routes and every write that names an end. It reads tombstones and asks "locked?" before "deleted?", so an entity that is locked and deleted answers `locked`, and the answer does not tell that it was deleted.
 

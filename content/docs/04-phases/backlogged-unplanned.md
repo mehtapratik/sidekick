@@ -157,16 +157,6 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When an ownership rule must change across most tables at once, or the same change is about to be made to three or more tables' policies.
 
-### B15 — One style for every error response
-
-**What:** `withApiGuard`'s own errors are `{ error, code }` with an English `error` and an UPPER_CASE code (`FEATURE_DISABLED`), while every other error is `{ code }` in snake_case (`stale_content`, `validation_failed`). Also discussed: an `HttpErrorStatus` type (statuses of 400 and above) so an error can't be given a 200.
-
-**Done in part (2026-12-30, [[D334]]):** `HttpErrorStatus` exists, and an `ApiError` takes only it. Core's own codes have an inventory, `API_ERROR_CODE`. Still open: the guard's `{ error, code }` with UPPER_CASE codes.
-
-**Why deferred:** Raised in Synergy lesson 4 (2026-11-20). No client reads error codes yet, and changing the guard's codes changes a contract Phase 2 documented.
-
-**When to implement:** Before the first client reads error codes (the 3b playground or lesson I1, whichever comes first), as one decision for every package.
-
 ### B16 — Writes that survive an error response
 
 **What:** An explicit opt-in for an endpoint write that must commit even though the response is an error: a failed-attempt counter behind a 429, or an audit row for a denied request. Since [[D268]], any error the endpoint throws rolls back the whole transaction.

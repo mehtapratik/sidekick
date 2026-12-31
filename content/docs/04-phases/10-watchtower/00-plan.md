@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-10-observability-hardening
 title: Watchtower
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2026-12-31
 kind: plan
-version: 1.0.1
+version: 1.0.2
 tags:
    - plan
    - living-plan
@@ -32,7 +32,7 @@ depends_on:
 | 10.2  | Add auth failure logging — track 401/403 patterns (shipped in Phase 2, task 2.5)                                        | 🟡         | 🔐       |
 | 10.3  | Add failed embedding logging with enough context to retry                                | 🟡         | 🤖       |
 | 10.4  | Add Next.js error boundaries to all main UI sections                                     | 🟡         | 🧩       |
-| 10.5  | Audit API error responses — every error is `{ code }` with any details beside it, never words ([[D201]]). Endpoints already answer that way; the guard's own `{ error, code }` is brought in line earlier, by backlog B15 | 🟡         | 🧩       |
+| 10.5  | Audit API error responses — every error is `{ code }` with any details beside it, never words ([[D201]]). Endpoints and the guard already answer that way (the guard since 2026-12-31, Synergy review backlog B15) | 🟡         | 🧩       |
 | 10.6  | Review and audit all API routes — confirm every route uses `withApiGuard`                | 🟢         | 🔐       |
 | 10.7  | Audit all queries — confirm `where(isNull(table.deletedAt))` on soft-delete tables, unless a query asks for tombstones on purpose ([[D11]])          | 🟢         | 🗄️       |
 | 10.8  | Add basic rate limiting on auth routes, the AI chat endpoint, and creates refused because the id is taken, the defence against probing ids ([[03-system-design/non-functional/api/idempotent-api\|Idempotent API]]) | 🟡         | 🔐       |
