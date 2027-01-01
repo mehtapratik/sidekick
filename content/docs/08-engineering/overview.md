@@ -5,7 +5,7 @@ title: Engineering Overview
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.3.0
+version: 1.4.0
 tags:
    - guidance
    - agent-guidance
@@ -42,7 +42,7 @@ Use the rows that match your task. Combine them when a change crosses boundaries
 
 Use [[08-engineering/reference/technology-stack|Technology Stack]], [[08-engineering/reference/commands|Commands]], [[08-engineering/reference/environment|Environment]] or [[08-engineering/reference/tag-taxonomy|Tag Taxonomy]]. Search this folder and its subfolders if a task is missing.
 
-Keep actionable rules here. Link to System Design for rationale and the [[06-decisions/log|Decisions Log]] for history. Define each term on its own page in `07-glossary/`. Never create `CONTEXT.md`. See the [[08-engineering/agent-guide|Agent Guide]] for session and delivery rules.
+Keep actionable rules here. Link to System Design for rationale and the [[06-decisions/log|Decisions Log]] for history. If engineering guidance conflicts with its linked System Design note, follow System Design and correct the engineering note in the same pull request. Define each term on its own page in `07-glossary/`. Never create `CONTEXT.md`. See the [[08-engineering/agent-guide|Agent Guide]] for session and delivery rules.
 
 ## Scope decisions
 
