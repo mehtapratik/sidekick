@@ -19,7 +19,7 @@ New product work begins with its PRD and plan phase. Create an isolated feature 
 - [[04-phases/living-plan|Living plan]]
 - [[03-system-design/functional-design/00-feature-system/registry|Feature registry]]
 - [[03-system-design/functional-design/00-feature-system/isolation|Feature isolation]]
-- [[08-ai-coding-harness/architecture-invariants#Where code lives in a package|Where code lives in a package]] and its file names ([[D332]])
+- [[08-engineering/architecture-invariants#Where code lives in a package|Where code lives in a package]] and its file names ([[D332]])
 
 ## Add a package
 

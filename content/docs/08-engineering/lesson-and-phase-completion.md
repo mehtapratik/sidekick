@@ -1,0 +1,33 @@
+---
+publish: true
+id: harness.lesson-and-phase-completion
+title: Lesson and Phase Completion
+created: 2027-01-01
+updated: 2027-01-01
+kind: guidance
+version: 1.2.0
+tags:
+   - ai-coding
+   - agent-guidance
+---
+
+Keep each phase in its numbered folder under `content/docs/04-phases/`, for example `03-synergy/`. Number prefixes control the site’s folder order and drop out of URLs. Check the phase plan for additional requirements.
+
+## At the end of a lesson
+
+1. Open the lesson’s `00-brief.md` in `00-lessons/lesson-N-slug/` (`lessons/` in Phase 2). Verify the result against the brief.
+2. Write `01-walkthrough.md` using the checklist below. Follow the [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/01-walkthrough|Synergy Lesson 3 walkthrough]] as a model.
+3. Record what you learned in `02-notes.md` with `publish: false`.
+4. Mark the lesson complete in the phase’s `00-plan.md`. Leave the phase open until its objectives are met.
+
+## At the end of a phase
+
+1. Verify all objectives in `00-plan.md` and review the [[04-phases/living-plan#Architectural Invariants to Review After Every Phase|architectural invariants]].
+2. Write the phase walkthrough in `02-walkthrough.md`. Record lessons learned in `03-notes.md` with `publish: false`.
+3. Record outstanding work and deferred decisions. Mark the phase complete in its plan and update the [[04-phases/living-plan|Living Implementation Plan]].
+
+## Check every walkthrough
+
+Use the reproducibility checklist in `.agents/skills/zinser/references/technical-writing.md` under “Write a reproducible walkthrough”. Check each step against the merged Sidekick code. A reader must be able to repeat the lesson from the page alone.
+
+Link each walkthrough in [[09-guides/02-building-sidekick|Building Sidekick]]. Check that the label matches the walkthrough and its prerequisites appear first.

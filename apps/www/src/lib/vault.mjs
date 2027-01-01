@@ -30,7 +30,7 @@ export const SECTIONS = [
    { dir: '04-phases', slug: 'phases', label: 'Phases' },
    { dir: '06-decisions', slug: 'decisions', label: 'Decisions' },
    { dir: '07-glossary', slug: 'glossary', label: 'Glossary' },
-   { dir: '08-ai-coding-harness', slug: 'harness', label: 'AI coding harness' },
+   { dir: '08-engineering', slug: 'harness', label: 'Engineering' },
    { dir: '09-guides', slug: 'guides', label: 'Guides' },
 ];
 

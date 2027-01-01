@@ -244,7 +244,7 @@ git mv apps/www/CLAUDE.md apps/www/AGENTS.md && git rm apps/www/.claude/launch.j
 Update `apps/www/AGENTS.md` for pnpm (`pnpm --filter @sidekick/www dev`, `pnpm turbo run build --filter=@sidekick/www`, `pnpm --filter @sidekick/www preview`), `content/` paths and Node 24. Arkive hashes it quotes no longer exist in Sidekick: find the same commit by its message (`c91121d` became `28ec684`).
 
 ```bash
-ln -sfn content/docs/08-ai-coding-harness/agent-guide.md AGENTS.md && git rm docs scripts/setup-docs.mjs
+ln -sfn content/docs/08-engineering/agent-guide.md AGENTS.md && git rm docs scripts/setup-docs.mjs
 ```
 
 Delete the `docs:setup` and `postinstall` scripts from the root `package.json`, then check the link resolves:

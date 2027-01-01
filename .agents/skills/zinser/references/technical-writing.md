@@ -1,5 +1,7 @@
 # Technical documentation
 
+Use ASD-STE100 Simplified Technical English for technical prose. Give each term one meaning. Use the same term for the same thing throughout. Write instructions in the imperative. Put the condition before the action. Give one action per step. Keep commands, identifiers and error messages exact.
+
 ## Decide what belongs
 
 Give each fact one authoritative home. Keep essential instructions where readers need them. Link to details only after checking the destination. Flag gaps and contradictions. Preserve unique guidance and existing rules unless the brief authorizes a change. Check discrepancies against the implementation and flag unresolved conflicts separately.
@@ -9,6 +11,12 @@ Give each fact one authoritative home. Keep essential instructions where readers
 - **Orientation.** Explain the layout, vocabulary and where to find answers. Keep installation and step-by-step lessons in their own guides.
 - **Setup and walkthroughs.** Put prerequisites before commands. Say where to run each command, what it changes and how to verify success. Link to official instructions for changing third-party interfaces. Keep project-specific settings and safety warnings close to the action.
 - **Design and decisions.** Preserve the problem, decision, constraints and trade-offs needed to understand it. Separate current rules from their history.
+
+## Write a reproducible walkthrough
+
+The reader must be able to repeat the lesson from the page alone. For each step, include the exact path of each file you change. Copy the final code from the lesson’s merge commit. Show the whole file or the exact edit for a small change. Explain the code below it.
+
+Include every command in order. Give the working directory for each command or group of commands. End each step with the verification procedure and the expected result. Never replace code or commands with a prose summary. If the merged source is unavailable, flag the gap instead of reconstructing the code from memory.
 
 ## Edit for precision
 
