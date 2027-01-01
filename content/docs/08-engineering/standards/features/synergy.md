@@ -5,7 +5,7 @@ title: Synergy
 created: 2027-01-01
 updated: 2027-01-01
 kind: guidance
-version: 1.0.0
+version: 1.1.0
 tags:
    - guidance
    - synergy
@@ -23,7 +23,14 @@ Use `defineEntityEndpoint` for entity operations. Follow `tag/rename-tag.ts`. A 
 
 Pass the context first, as in `deleteEntity(context, { id, provider, type })`. Keep `actor`, `linkableTypes` and `enabledFeatures` out of payloads. Wrap every repository write in `withUserLock` from `@sidekick/core/db` (`sidekick/require-user-lock`, [[D265]]). The guard already takes the lock before row locks for writes.
 
-Read [[03-system-design/functional-design/04-synergy/tombstone-visibility|visible tombstones]] only through the repository. State whether each query requires live rows. Hard-delete outbox rows and idempotency keys.
+Read [[03-system-design/functional-design/04-synergy/tombstone-visibility|visible tombstones]] only through the repository. State whether each query requires live rows. The [[03-system-design/non-functional/database/delete-models|delete model]] for `outbox` and `idempotency_keys` is hard delete. Leave deletion to future pruning jobs. The `app_runtime` role can only insert into `outbox`.
+
+## Writes
+
+- Use `recordEvent` for each entity event in the same transaction as the write.
+- Adding or changing a relationship requires two live, unlocked ends. Removal alone (`DELETE` or a `PATCH` with only `attached: false`) reads neither end and needs no module entitlement for either end ([[D281]]).
+- When adding or changing a reference, check for cycles among live links. Check `superseded-by` separately from all other references. A loop that mixes the two groups is allowed ([[D295]]).
+- Throw `SynergyError` for expected failures ([[D334]]).
 
 ## One noun for a stored connection
 

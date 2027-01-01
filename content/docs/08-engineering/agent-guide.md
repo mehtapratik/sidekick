@@ -5,7 +5,7 @@ title: Agent Guide
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.32.0
+version: 1.33.0
 tags:
    - guidance
    - agent-guidance
@@ -36,6 +36,14 @@ The user is building Sidekick to learn full-stack development. Follow the mentor
 The user chooses who implements each piece and can change their mind at any time. Follow the rules for paired and unattended sessions in `kitarp`. You have standing approval to implement `@sidekick/ui` components for review.
 
 Load `zinser` to write or review documentation. For `apps/www`, read `apps/www/AGENTS.md` first, then the [[03-system-design/functional-design/05-public-site/00-overview|public site design]]. The temporary site has separate rules.
+
+## Keep project memory shared
+
+Save project state, preferences and decisions only in `content/docs/`. Never store them in a coding tool’s memory, settings, user profile, hidden folders or local instruction files.
+
+Update the smallest relevant note. Put shared preferences in this guide, implementation rules in their engineering standard and decisions in the document they affect. For unfinished work, record the last verified result, open question and next step in the current lesson notes or phase plan. When resuming, check the handoff against the current branch.
+
+The repository is public. `publish: false` keeps a note off the site, but anyone can read it on GitHub. Keep secrets, personal data, private preferences and chat transcripts out of the repository. Keep unfinished lesson notes unpublished.
 
 ## Ground rules
 

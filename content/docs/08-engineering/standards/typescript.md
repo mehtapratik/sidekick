@@ -5,7 +5,7 @@ title: TypeScript
 created: 2026-10-20
 updated: 2027-01-01
 kind: guidance
-version: 1.10.0
+version: 1.11.0
 tags:
    - guidance
    - typescript
@@ -16,6 +16,28 @@ Write declarative code for current requirements. Give exported members explicit 
 
 - Name an inferred type as an interface (`export interface EntityIndexRow extends InferSelectModel<typeof entityIndex> {}`), so editors show its name instead of every field. Lint allows an empty interface that extends exactly one type. A union cannot be an interface, so it stays a `type`.
 - Take the whole type as a parameter (`RelationshipRow`), not a cut of it (`Pick<RelationshipRow, 'fromId' | 'toId'>`). A cut adds one more type to read, and it helps no caller that has the whole row. Use `Pick` only when the whole value does not exist at that point, such as a partial `select` or the columns of a row that is not inserted yet.
+
+## Name the condition
+
+Write code that reads like an English sentence. Before adding a comment to explain a condition, try naming the decision.
+
+```ts
+const canSendShipmentEmail = !inFlight && !error && !invalid;
+if (canSendShipmentEmail) sendShipmentEmail();
+```
+
+When several rules interact, give the decision a function name. For example, an order qualifies for rush delivery if the customer paid for it or qualifies for free expedited delivery.
+
+```ts
+function isRushOrder(cart: Cart, user: User) {
+   const minimum = MIN_AMOUNT_FOR_EXPEDITED_ORDER[user.homeCountry];
+   const qualifiesForFreeRush =
+      user.isActive && user.isPrimeMember && minimum !== undefined &&
+      Number.isFinite(cart.amount) && cart.amount > minimum;
+
+   return cart.isPaidToExpedite || qualifiesForFreeRush;
+}
+```
 
 ## Make invalid states hard to represent
 

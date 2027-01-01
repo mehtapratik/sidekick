@@ -20,3 +20,13 @@
 /docs/principles/principle.cost-to-add-later/   /docs/principles/sidekick/principle.cost-to-add-later/   301
 /docs/principles/principle.individual-first/   /docs/principles/sidekick/principle.individual-first/   301
 /docs/principles/principle.one-interface/   /docs/principles/sidekick/principle.one-interface/   301
+# Engineering handbook reorganization (2027-01-01).
+/docs/harness/architecture-invariants/       /docs/harness/standards/package-structure/       301
+/docs/harness/best-practices/                /docs/harness/overview/                          301
+/docs/harness/commands-and-environment/      /docs/harness/reference/commands/                301
+/docs/harness/database-and-security/         /docs/harness/standards/database/                301
+/docs/harness/feature-package-work/          /docs/harness/workflows/adding-a-package/        301
+/docs/harness/lesson-and-phase-completion/   /docs/harness/workflows/running-lessons/         301
+/docs/harness/notes/                         /docs/harness/standards/dependencies/            301
+/docs/harness/tag-taxonomy/                  /docs/harness/reference/tag-taxonomy/            301
+/docs/system-design/technology-stack/        /docs/harness/reference/technology-stack/        301

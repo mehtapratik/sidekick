@@ -5,7 +5,7 @@ title: Package Structure
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.12.0
+version: 1.13.0
 tags:
    - guidance
    - monorepo
@@ -64,3 +64,7 @@ packages/platform/synergy/src/
 - **Synergy is the model.** The two sandbox packages have one noun each, and keep one `server.ts`.
 
 See [[08-engineering/standards/naming#File names inside a package|File names]] and [[08-engineering/workflows/adding-a-package|Adding a Package]].
+
+## Decision History
+
+- 2027-01-01 · revised · [[D21]] prohibits barrel exports in apps. Packages may re-export symbols through explicit public entry points. Internal imports still follow [[D275]].

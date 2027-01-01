@@ -5,7 +5,7 @@ title: API
 created: 2027-01-01
 updated: 2027-01-01
 kind: guidance
-version: 1.0.0
+version: 1.1.0
 tags:
    - guidance
    - api
@@ -18,6 +18,13 @@ tags:
 **D32** `rule` #api: Build REST route handlers that return JSON. No GraphQL and no `/api/v1` prefix until the deferred decisions change. derived-from [[D44]] derived-from [[D46]]
 
 Wrap every route with `withApiGuard`. Apply the [[08-engineering/standards/security|security checks]] to all referenced entities. For a route without entities, follow `apps/app/src/app/api/health/route.ts`. For entities, follow [[08-engineering/standards/features/synergy|Synergy]]. See the [[03-system-design/non-functional/security/with-api-guard|guard examples]] for route wiring and tests.
+
+## Route boundaries
+
+- Use App Router route handlers only. Do not use [[03-system-design/non-functional/nextjs/server-actions|Server Actions]], the Pages Router or custom `pageExtensions`.
+- The UI calls the API. In `apps/app`, only `src/app/api/**/route.ts` files may import `@sidekick/core/db`, `@sidekick/core/api` or a package’s `/server` entry point ([[D269]]).
+- Never write in a `GET` or `HEAD` endpoint. The guard runs each in a `REPEATABLE READ`, `READ ONLY` transaction ([[D336]]).
+- Keep the API in `apps/app` until Phase 9. Revisit the split earlier only if the API must deploy or scale independently ([[D270]]).
 
 ## Endpoints and errors
 

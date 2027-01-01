@@ -3,9 +3,9 @@ publish: true
 id: decisions.log
 title: Decisions Log
 created: 2026-11-01
-updated: 2026-12-31
+updated: 2027-01-01
 kind: log
-version: 1.28.0
+version: 1.29.0
 tags:
    - decision
 ---
@@ -16,6 +16,7 @@ The ID column links to each decision's line in its page. A rule that a session w
 
 | Date       | ID   | Decision                                                                                                                     | Status   | Summary                                                                                                                                                                                                                                                                       |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2027-01-01 | [[D21]] | [[08-engineering/standards/package-structure\|Package Structure]] | revised | The barrel export ban applies to apps. Packages may re-export through explicit public entry points. |
 | 2026-12-31 | [[D338]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | An editor never saves a note that it could not read: the shared editor checks the content, stops each save after an error and asks for a reload (D338). |
 | 2026-12-31 | [[D337]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A feature creates an entity with `createEntity` and saves it with `saveEntity`; each requires `refs` (the content's refs and the relationships the save creates, or `'none'`), so a feature cannot store a text and forget its links (D337). |
 | 2026-12-31 | [[D332]] | [[08-engineering/standards/package-structure\|Package Structure]] | revised | An operation that combines two nouns is a top-level file of `src/` (D332, with D337). |
