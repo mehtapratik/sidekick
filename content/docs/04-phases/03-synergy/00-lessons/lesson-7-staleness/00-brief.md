@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-7-staleness
 title: "Synergy Lesson 7: Staleness Dots and the Roll-Up"
 created: 2026-11-01
-updated: 2026-12-13
+updated: 2027-01-01
 kind: plan
-version: 1.9.0
+version: 1.9.1
 tags:
    - plan
    - phase-3
@@ -17,7 +17,7 @@ status: completed
 
 > **Post note (2026-12-13):** this lesson shipped in five segments as [sidekick#84](https://github.com/mehtapratik/sidekick/pull/84). Where this brief says "red", the code says `urgent`; where it says `null`, the field is left out ([[D283]]). The snapshot route is `PATCH /api/synergy/relationships/:id/snapshot` with `{ toVersion, toRevision }`, not `POST`; it answers 409 `snapshot_outdated` when the target moved on and 422 `not_a_reference` for an association. The roll-up ids hold only the strongest level, and the status `PATCH` answers the same body as the `GET`. A malformed id answers 404 ([[D282]]). The segment handovers below hold the details; the [[04-phases/03-synergy/00-lessons/lesson-7-staleness/01-walkthrough|walkthrough]] is the reproducible record.
 
-> **Lesson 7 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-6-relationships/00-brief|lesson 6]]. Next: [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief|lesson 8]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 7 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-6-relationships/00-brief|lesson 6]]. Next: [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief|lesson 8]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** the dots that tell a reader a link's target moved on. Each reference compares its snapshot with the target's current version and revision and status, and gets its marks (edited, changed) on every read. The referencer can confirm "still holds" to move the snapshot. An entity's read response carries the roll-up of its outgoing references that need attention.
 

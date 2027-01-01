@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-8-lists-and-supersede
 title: "Synergy Lesson 8: Lists and Supersede"
 created: 2026-11-01
-updated: 2026-12-19
+updated: 2027-01-01
 kind: plan
-version: 1.3.0
+version: 1.3.1
 tags:
    - plan
    - phase-3
@@ -18,7 +18,7 @@ status: completed
 
 > **Post note (2026-12-19):** this lesson shipped in six segments as [sidekick#90](https://github.com/mehtapratik/sidekick/pull/90). The decisions below replaced the Steps (no `/links` routes; `POST /relationships` takes a `role`). The segments changed more: `parent_role` is a generated column; the 422 refusals have their own codes (`not_a_list`, `not_a_member`, `type_fixed`), never `validation_failed` ([[D287]]); a retype to or from `superseded-by` is `type_fixed`; `PATCH { attached: false }` also takes a list's members and also ends a supersede. The segment handovers below hold the details; the [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/01-walkthrough|walkthrough]] is the reproducible record.
 
-> **Lesson 8 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief|lesson 7]]. Next: [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 8 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief|lesson 7]]. Next: [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** list links (one source, an ordered list of targets, each member a complete edge with its own type) and supersede (an old entity points to each replacement, and the first replacement marks it superseded after the user confirms).
 

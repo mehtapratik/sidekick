@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-1-layer-folders
 title: "Synergy Lesson 1: Layer Folders and Lint"
 created: 2026-11-01
-updated: 2026-11-11
+updated: 2027-01-01
 kind: plan
-version: 1.2.0
+version: 1.2.1
 tags:
    - plan
    - phase-3
@@ -17,7 +17,7 @@ status: completed
 
 > **Complete** ([sidekick#48](https://github.com/mehtapratik/sidekick/pull/48)). Steps as built, and where they differ from the plan below, are in [[04-phases/03-synergy/00-lessons/lesson-1-layer-folders/01-walkthrough|the walkthrough]].
 
-> **Lesson 1 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|lesson 0]]. Next: [[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/00-brief|lesson 2]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 1 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|lesson 0]]. Next: [[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/00-brief|lesson 2]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** every layer gets its own folder. `core`, `ui` and `copy` move into `packages/foundation/`, an empty `packages/platform/synergy` (`@sidekick/synergy`) appears, and lint fails on a package that sits in no layer. The public site becomes its own `site` element that may import only foundation, with a minimal lint of its own.
 

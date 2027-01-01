@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-3
 title: "Synergy Lesson 3 Walkthrough: Entity Index and Version Log"
 created: 2026-11-14
-updated: 2026-12-30
+updated: 2027-01-01
 kind: guidance
-version: 1.1.1
+version: 1.1.2
 tags:
    - build
    - walkthrough
@@ -21,7 +21,7 @@ applies_to:
 
 > **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `sqlList`, `ownRow`, `ownRowsPolicy` and `provenanceChecks` are now `toUtcTimestamp`, `toSqlList`, `createOwnRowCondition`, `createOwnRowsPolicy` and `createProvenanceChecks`; Synergy also gained `createInListCheck(column, values)` for the repeated `IN (...)` checks. The code below shows the names as they were when this lesson was written.
 
-> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
 # Synergy Lesson 3 Walkthrough — Entity Index and Version Log
 

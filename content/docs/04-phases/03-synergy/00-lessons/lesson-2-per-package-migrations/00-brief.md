@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-2-per-package-migrations
 title: "Synergy Lesson 2: Per-Package Migrations"
 created: 2026-11-01
-updated: 2026-11-11
+updated: 2027-01-01
 kind: plan
-version: 1.1.0
+version: 1.1.1
 tags:
    - plan
    - phase-3
@@ -16,7 +16,7 @@ tags:
 status: completed
 ---
 
-> **Lesson 2 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-1-layer-folders/00-brief|lesson 1]]. Next: [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief|lesson 3]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 2 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-1-layer-folders/00-brief|lesson 1]]. Next: [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief|lesson 3]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** each package that owns tables gets its own Drizzle config, its own migrations folder and its own migrations table. `pnpm db:migrate` runs them in dependency order (foundation, then platform, then features), and the throwaway test database is built the same way, so Synergy's integration tests in lesson 3 run against every migration.
 

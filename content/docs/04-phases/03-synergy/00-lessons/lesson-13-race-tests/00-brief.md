@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-13-race-tests
 title: "Synergy Lesson 13: Race Tests"
 created: 2026-11-01
-updated: 2026-12-26
+updated: 2027-01-01
 kind: plan
-version: 2.1.0
+version: 2.2.0
 tags:
    - plan
    - phase-3
@@ -16,7 +16,7 @@ tags:
 status: completed
 ---
 
-> **Lesson 13 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. Next: [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 13 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. Next: [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief|lesson 14]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** tests that prove the lock-first rule and the stale-write check under real concurrency, with two database connections interleaved on purpose, and a measurement of the cycle check on a large synthetic graph.
 
@@ -57,7 +57,7 @@ Lesson 12 ([[04-phases/03-synergy/00-lessons/lesson-12-tags/01-walkthrough|walkt
 
 ## As built
 
-An agent-driven lesson (Pratik, 2026-12-26): the coach wrote everything, so there is no walkthrough and no notes page. The code is [sidekick#112](https://github.com/mehtapratik/sidekick/pull/112).
+An agent-driven lesson (Pratik, 2026-12-26): the coach wrote everything. The [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/01-walkthrough|walkthrough]] was added on 2027-01-01, and there is no notes page. The code is [sidekick#112](https://github.com/mehtapratik/sidekick/pull/112).
 
 - **Harness (step 1):** `packages/platform/synergy/tests/race.ts`. `holdTransaction` runs a write in `withRLS` and keeps the transaction open until `release()`. `runRace` starts A, waits for A's work, starts B, then waits until B is queued behind the user lock (it reads `pg_locks` from a second connection; no sleeps), lets A commit, and returns both outcomes. If B is never queued because its write takes no lock, the wait ends when B's work ends, so a missing lock shows up as a failed assertion and not a timeout. The races call the repository inside `withRLS` and not the HTTP handlers, because the guard owns its transaction and a test cannot pause it.
 - **Races (steps 2 to 4):** `tests/integration/races.test.ts`. A save on an old copy answers `stale_content` and creates no link, both when B committed first and when A waits on B's lock. A delete against a new reference gives `not_found` when the delete is first and `delete_blocked` when the reference is first; a third test releases both at once and never sees two commits. Two `cites` references that close a loop commit one and answer `cycle` to the other; two `related-to` associations both ways commit both.

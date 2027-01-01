@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-11-delete-and-restore
 title: "Synergy Lesson 11: Delete"
 created: 2026-11-01
-updated: 2026-12-25
+updated: 2027-01-01
 kind: plan
-version: 3.1.0
+version: 3.1.1
 tags:
    - plan
    - phase-3
@@ -16,7 +16,7 @@ tags:
 status: completed
 ---
 
-> **Lesson 11 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]]. Next: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 11 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]]. Next: [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** three things, after one cleanup (the table `entity_mentions` goes). A plain mention stops acting like a dependency. A user without a module gets no answer about that module's entities. And an entity can be deleted, unless a live reference points at it.
 

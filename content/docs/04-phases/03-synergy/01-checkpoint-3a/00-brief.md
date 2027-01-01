@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.checkpoint-3a
 title: "Synergy Checkpoint 3a: Prove the Store, Plan 3b"
 created: 2026-11-01
-updated: 2026-12-31
+updated: 2027-01-01
 kind: plan
-version: 1.3.5
+version: 1.4.0
 tags:
    - plan
    - phase-3
@@ -14,17 +14,21 @@ tags:
 status: planned
 ---
 
-> **Checkpoint after lesson 13.** Before this: [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]]. Next: the [[04-phases/03-synergy/00-plan#Native UI lesson|native UI lesson M1]], then the [[04-phases/03-synergy/00-plan#i18n lessons|i18n lessons I1 and I2]], then the [[04-phases/03-synergy/00-plan#Site lessons (the redesign)|site lessons]], then the first 3b lesson, planned here. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Checkpoint after lesson 14.** Before this: [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief|lesson 14]]. Next: the [[04-phases/03-synergy/00-plan#Native UI lesson|native UI lesson M1]], then the [[04-phases/03-synergy/00-plan#i18n lessons|i18n lessons I1 and I2]], then the [[04-phases/03-synergy/00-plan#Site lessons (the redesign)|site lessons]], then the first 3b lesson, planned here. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** no code. 3a is proven on `main`, and 3b is planned from what 3a actually built (Pratik, 2026-11-01: what 3b needs depends on how 3a gets built and the decisions made on the way).
 
-**Learning payoff:** reading thirteen lessons as one system (the save path from a provider route to an outbox row); planning from what was built rather than from the design; deciding what to carry forward versus fix now.
+**Learning payoff:** reading fourteen lessons as one system (the save path from a provider route to an outbox row); planning from what was built rather than from the design; deciding what to carry forward versus fix now.
 
 ## Handover from lesson 13
 
-Lesson 13 ([[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief#As built|brief, "As built"]], [sidekick#112](https://github.com/mehtapratik/sidekick/pull/112)) was agent-driven, so it has no walkthrough. The races for the lock-first rule and the stale-write check are green, the lock was seen to matter, and the cycle check needs no closure table for the MVP (numbers in [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]]). **Pratik pauses after lesson 13 to review everything built so far,** before M1, I1 and I2, the site lessons and 3b: this checkpoint is that review's home. Open: the walk that visits each entity once, and a tags race if Pratik asks.
+Lesson 13 ([[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief#As built|brief, "As built"]], [sidekick#112](https://github.com/mehtapratik/sidekick/pull/112)) was agent-driven. The races for the lock-first rule and the stale-write check are green, the lock was seen to matter, and the cycle check needs no closure table for the MVP (numbers in [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]]). Open: the walk that visits each entity once, and a tags race if Pratik asks.
 
-**Coach reads first:** [[04-phases/03-synergy/00-plan|the Phase 3 plan]] (exit criteria, decisions, the 3b candidate list), the walkthroughs of lessons 0 to 12 and lesson 13's "As built" in each lesson's folder under `04-phases/03-synergy/00-lessons/`, the Synergy overview at its current version, and every change it went through in 3a.
+## Handover from lesson 14
+
+Pratik reviewed everything built so far, and decided 27 ideas one by one. [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief|Lesson 14]] has the list, the results and the rules that came out of it ([[D331]] to [[D338]]). Synergy has one folder for each noun and one file for each operation, each endpoint is a definition, and a feature makes four calls: `createEntity`, `saveEntity`, `deleteEntity` and `getEntity`. Two things are due before the first real note: Taxila stores the text of each version, and a backup exists (B42). Open: Pratik's final look at Synergy, and the pull request that can come from it.
+
+**Coach reads first:** [[04-phases/03-synergy/00-plan|the Phase 3 plan]] (exit criteria, decisions, the 3b candidate list), the walkthroughs of lessons 0 to 14 in each lesson's folder under `04-phases/03-synergy/00-lessons/`, the Synergy overview at its current version, and every change it went through in 3a.
 
 ## Steps
 
