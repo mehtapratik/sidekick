@@ -5,7 +5,7 @@ title: Decisions Log
 created: 2026-11-01
 updated: 2027-01-01
 kind: log
-version: 1.29.0
+version: 1.30.0
 tags:
    - decision
 ---
@@ -38,6 +38,7 @@ The ID column links to each decision's line in its page. A rule that a session w
 | 2026-12-24 | [[D323]] | [[03-system-design/functional-design/04-synergy/tombstone-visibility\|Tombstone Visibility]] | accepted | The MVP has no restore and no undo of an unlink; the design waits in backlog B36 (D323). |
 | 2026-12-24 | [[D320]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | accepted | A save that declares a link it can't create answers 409 `save_conflict` and names each link (D320). |
 | 2026-12-24 | [[D319]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | superseded | An `untyped` link does not block its target's delete and shows no attention for it (D319). |
+| 2026-12-23 | [[D339]] | [[08-engineering/standards/react\|React and Interface Copy]] | accepted | Show a notification only for an error, or for something the user cannot see in the UI (D339, written down 2027-01-01). |
 | 2026-12-23 | [[D318]] | [[03-system-design/functional-design/04-synergy/anchors-in-content\|Anchors in Content]] | deferred | A restored reference whose anchor is gone shows `anchor_removed`; an association does not come back (D318). |
 | 2026-12-23 | [[D317]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | deferred | A restore keeps the status; it never supersedes an entity without the confirmation (D317). |
 | 2026-12-23 | [[D316]] | [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime\|Mentions and Link Lifetime]] | deferred | A restored link with no mark in the source becomes attached (D316). |

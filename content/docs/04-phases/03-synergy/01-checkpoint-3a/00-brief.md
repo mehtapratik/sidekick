@@ -5,7 +5,7 @@ title: "Synergy Checkpoint 3a: Prove the Store, Plan 3b"
 created: 2026-11-01
 updated: 2027-01-01
 kind: plan
-version: 1.4.0
+version: 1.4.1
 tags:
    - plan
    - phase-3
@@ -43,6 +43,6 @@ One document or decision at a time: the coach drafts or recommends, Pratik edits
    - **What a delete dialog says.** While erasure (B1) is open, a deleted row and its content stay in the database, so no dialog may say "permanently" ([[D311]]). Give this rule to the first 3b or editor lesson that has a delete button.
 4. **Plan 3b.** First ask of each candidate the three questions in [[00-principles/sidekick/principle.smallest-useful-mvp|Smallest Useful MVP]], and drop what fails. 3b ships the inline and minimal display types only ([[D326]]). Then turn the plan's 3b candidate list into Lessons-table rows and one brief per lesson in this folder, in the same format as 3a's briefs, ending with a Phase 3 close-out lesson like [[04-phases/02-gatekeeper/lessons/lesson-8-close-out/00-brief|Phase 2's lesson 8]].
 5. **Brief lesson M1** from the plan's native UI table, [[03-system-design/non-functional/css/native-ui|Native UI]] and [[03-system-design/non-functional/css/design-tokens|Design tokens]], since it runs next ([[D255]]); I1, I2 and the site lessons are briefed as each one starts.
-6. **Update the project memory** with M1 and 3b's first lesson, so a new thread can begin without asking.
+6. **Update "Current state" in the [[04-phases/03-synergy/00-plan#Current state|Phase 3 plan]]** with M1 and 3b's first lesson, so a new thread can begin without asking.
 
 **Done when:** one docs PR carries the filled exit-criteria table, the answers to the deferred questions, the 3b Lessons table and briefs, and Pratik has approved it. `pnpm turbo run build --filter=@sidekick/www` passes.

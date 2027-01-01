@@ -5,7 +5,7 @@ title: Agent Guide
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.33.0
+version: 1.34.0
 tags:
    - guidance
    - agent-guidance
@@ -61,3 +61,5 @@ The repository is public. `publish: false` keeps a note off the site, but anyone
 - Name branches `<type>/<scope>/<description>` in lowercase kebab-case, as in `docs/synergy/lesson-3-close-out`. Omit the scope when none applies. Use this form even when a tool assigns another name.
 - Use Conventional Commits for pull request titles, as in `docs(synergy): close out lesson 3`. Match the branch type and scope. Omit the parentheses when there is no scope. Start the summary in lowercase. The title becomes the squash commit subject on `main`.
 - Submit changes to `main` through a pull request. Wait for the CI `checks` job to pass and use squash merge only.
+- When you review a docs pull request the user opened, post your findings as comments on it. Do not push to its branch. The user’s Codex agent makes the fixes, then the user asks for a second review.
+- Merge only when the user approves that pull request. Approval for one does not cover the next.
