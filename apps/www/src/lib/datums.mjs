@@ -53,6 +53,23 @@ const REL = new RegExp(
    'g',
 );
 
+/**
+ * Tells, line by line, whether a line is part of a code fence. A fence ends only at a marker at least
+ * as long as the one that opened it, so a page can show Markdown that has fences of its own.
+ */
+function createFenceTracker() {
+   let open = '';
+   return (line) => {
+      const marker = line.match(/^`{3,}/)?.[0] ?? '';
+      if (!open) {
+         open = marker;
+         return marker !== '';
+      }
+      if (marker.length >= open.length && line.trim() === marker) open = '';
+      return true;
+   };
+}
+
 /** Every datum in every non-excluded doc, in file then line order. `published` follows the file. */
 export function scanDatums() {
    const out = [];
@@ -63,10 +80,9 @@ export function scanDatums() {
          .readFileSync(f.abs, 'utf8')
          .replace(/^---\n[\s\S]*?\n---\n/, '')
          .split('\n');
-      let fence = false;
+      const isInFence = createFenceTracker();
       for (const [i, line] of lines.entries()) {
-         if (line.startsWith('```')) fence = !fence;
-         if (fence) continue;
+         if (isInFence(line)) continue;
          const m = line.match(MARKER);
          if (!m) continue;
          const [, id, kind, rest] = m;
@@ -140,13 +156,12 @@ export function datumProblems(datums = scanDatums()) {
    for (const f of scanVault().filter(
       (f) => f.collection === 'docs' && !f.excluded,
    )) {
-      let fence = false;
+      const isInFence = createFenceTracker();
       for (const [i, line] of fs
          .readFileSync(f.abs, 'utf8')
          .split('\n')
          .entries()) {
-         if (line.startsWith('```')) fence = !fence;
-         if (fence) continue;
+         if (isInFence(line)) continue;
          for (const m of line.matchAll(/\[\[\s*(D\d+)\s*[\]|#]/g))
             if (!byId.has(m[1]))
                problems.push(
