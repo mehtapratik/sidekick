@@ -3,20 +3,19 @@ publish: true
 id: system-design.technology-stack
 title: Technology Stack
 created: 2026-09-19
-updated: 2026-11-06
-kind: spec
-version: 1.1.0
+updated: 2027-01-01
+kind: guidance
+version: 1.2.0
 tags:
-   - system-design
-   - supabase
+   - guidance
+   - typescript
+   - nextjs
    - drizzle
    - postgresql
-   - nextjs
-   - typescript
-   - turborepo
    - pnpm
-   - vercel
 ---
+
+This inventory includes planned choices. Check the [[04-phases/living-plan|living plan]] for rollout and package manifests for installed versions.
 
 | Layer        | Choice                                                        |
 | ------------ | ------------------------------------------------------------- |
@@ -34,3 +33,5 @@ tags:
 | Hosting      | Vercel (App), Cloudflare Workers (public site)                |
 | Public site  | Astro, static, temporary                                      |
 | Native Shell | Capacitor                                                     |
+
+See [[03-system-design/non-functional/monorepo/dependency-flow|Dependency Flow]], [[03-system-design/non-functional/css/native-ui|Native UI]] and [[03-system-design/non-functional/content/internationalization|Internationalization]] for design decisions.

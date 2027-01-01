@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.synergy.overview
 title: "Synergy: System Design"
 created: 2026-10-30
-updated: 2026-12-31
+updated: 2027-01-01
 kind: spec
-version: 1.31.0
+version: 1.31.1
 tags:
    - system-design
    - synergy
@@ -288,6 +288,8 @@ A restore does not check whether the relationship's type was deprecated since: a
 **D208** `decision` #synergy #cache: The render cache holds render data only; status, availability and marks are read fresh on every request, including for links inside a live preview. derived-from [[D177]] derived-from [[D175]]
 
 ## API
+
+For implementation rules, see the [[08-engineering/standards/features/synergy|Synergy engineering standard]].
 
 **D337** `rule` #synergy #api: A feature creates an entity with `createEntity` and saves it with `saveEntity`, and each call requires `refs`: what the content refers to, with the relationships that this save creates, or `'none'` for an entity without rich text (Pratik, 2026-12-31). So a feature cannot store a text and forget its links. `createEntity` also decides between a create and a replay ([[D272]]).
 

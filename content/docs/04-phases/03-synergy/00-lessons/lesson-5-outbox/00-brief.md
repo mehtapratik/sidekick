@@ -16,7 +16,7 @@ tags:
 status: completed
 ---
 
-> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/architecture-invariants|Function names]], D273). `errorResponse` is now `createErrorResponse`. The code below shows the names as they were when this lesson was written.
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/standards/naming|Function names]], D273). `errorResponse` is now `createErrorResponse`. The code below shows the names as they were when this lesson was written.
 
 > **Lesson 5 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-4-sandbox-providers/00-brief|lesson 4]]. Next: [[04-phases/03-synergy/00-lessons/lesson-6-relationships/00-brief|lesson 6]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 

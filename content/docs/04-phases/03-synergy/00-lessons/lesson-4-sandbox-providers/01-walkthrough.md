@@ -20,7 +20,7 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-4-sandbox-providers/00-brief]]"
 ---
 
-> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/architecture-invariants|Function names]], D273). `utcTimestamp`, `errorResponse` and `synergyErrorResponse` are now `toUtcTimestamp`, `createErrorResponse` and `createSynergyErrorResponse`. The code below shows the names as they were when this lesson was written.
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/standards/naming|Function names]], D273). `utcTimestamp`, `errorResponse` and `synergyErrorResponse` are now `toUtcTimestamp`, `createErrorResponse` and `createSynergyErrorResponse`. The code below shows the names as they were when this lesson was written.
 
 > **Post note (2026-12-25):** the policies `sandbox_notes_own_live_rows` and `sandbox_tasks_own_live_rows` below refuse the soft delete itself. [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/01-walkthrough|Lesson 11]] replaced them with `…_own_rows`, which have no `deleted_at` term, and the queries ask for live rows. `createTask` and `saveTask` are now `createTaskHandler` and `saveTaskHandler`.
 

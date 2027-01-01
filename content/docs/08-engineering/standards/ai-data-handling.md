@@ -1,16 +1,16 @@
 ---
+publish: true
 id: harness.model-selection.ai-data-handling
 title: AI Data Handling
 created: 2026-09-19
+updated: 2027-01-01
 kind: guidance
-version: 1.0.0
+version: 1.1.0
 tags:
-   - ai-coding
+   - guidance
    - privacy
    - security
-   - core-drive
-   - alter-ego
-   - private
+   - ai
 ---
 
 Never send personal Core Drive or Alter Ego data to a free-tier model that may train on prompts.

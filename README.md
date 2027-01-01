@@ -58,7 +58,7 @@ Run these commands from the repository root.
 | `pnpm format`           | Format code with Prettier                |
 | `pnpm prettier:check`   | Check formatting without modifying files |
 
-See [Commands and Environment](content/docs/08-engineering/commands-and-environment.md) for database commands, test options and environment settings.
+See [Commands](content/docs/08-engineering/reference/commands.md) for database commands, test options and environment settings. Find coding standards and workflows in the [Engineering Overview](content/docs/08-engineering/overview.md).
 
 ## Documentation
 

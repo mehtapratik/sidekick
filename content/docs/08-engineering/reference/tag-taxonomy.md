@@ -3,12 +3,11 @@ publish: true
 id: harness.tag-taxonomy
 title: Tag Taxonomy
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2027-01-01
 kind: guidance
-version: 1.1.1
+version: 1.2.0
 tags:
-   - ai-coding
-   - agent-guidance
+   - guidance
    - taxonomy
    - discovery
 ---

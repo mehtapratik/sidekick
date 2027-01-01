@@ -82,5 +82,5 @@ Run over Remote Control from 2026-11-08 to 2026-11-11 and recorded. The coach ga
 
 - Keep squash merges as the default; a rebase merge only for a PR whose separate commits should stay on `main`.
 - `.vscode/` stays off GitHub: untracked and ignored (#41), since #37 and #38 had committed it.
-- A coding standard: camelCase for variables and functions, as for CSS class names; SCREAMING_SNAKE_CASE only for configuration constants (rule 7 in [[08-engineering/coding-standards|coding standards]]).
+- A coding standard: camelCase for variables and functions, as for CSS class names; SCREAMING_SNAKE_CASE only for configuration constants (see [[08-engineering/standards/naming|Naming]]).
 - `apps/app/src/app` has too many `app`s; revisit later (backlog B12). Next.js fixes the `app` folder name.

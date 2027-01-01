@@ -3,15 +3,17 @@ publish: true
 id: system-design.non-functional.testing.testing-layers
 title: Testing Layers
 created: 2026-10-30
-updated: 2026-12-24
+updated: 2027-01-01
 kind: spec
-version: 1.4.1
+version: 1.4.2
 tags:
    - system-design
    - testing
    - vitest
    - playwright
 ---
+
+For implementation rules, see [[08-engineering/standards/testing|Testing]].
 
 **D60** `decision` #testing: Tests run at four layers, and a behaviour is proven at the cheapest layer that can observe it.
 

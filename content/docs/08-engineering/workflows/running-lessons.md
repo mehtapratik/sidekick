@@ -1,15 +1,26 @@
 ---
 publish: true
 id: harness.lesson-and-phase-completion
-title: Lesson and Phase Completion
+title: Running Lessons
 created: 2027-01-01
 updated: 2027-01-01
 kind: guidance
-version: 1.3.0
+version: 1.4.0
 tags:
-   - ai-coding
+   - guidance
    - agent-guidance
+   - plan
 ---
+
+## Before the lesson
+
+Find the current phase in the [[04-phases/living-plan|Living Implementation Plan]]. Read its `00-plan.md`, the relevant product requirements and the lesson’s `00-brief.md`, including the previous handover. Identify the expected result and checks. Use the [[08-engineering/overview|engineering overview]] to select standards, including the feature’s own rules.
+
+## During the lesson
+
+Follow `kitarp` and the phase’s teaching instructions. In a paired session, agree on who implements each piece. Explain one concept, work through the change and verify it before continuing. For unattended work, follow the agreed scope and record unresolved decisions for review.
+
+Run the brief’s checks and the relevant [[08-engineering/workflows/running-tests|tests]]. Follow the [[08-engineering/agent-guide#Verification and delivery|delivery rules]]. Update affected contracts with the code. If work pauses, record the last verified result and next step in the lesson notes.
 
 Keep each phase in its numbered folder under `content/docs/04-phases/`, for example `03-synergy/`. Number prefixes control the site’s folder order and drop out of URLs. Check the phase plan for additional requirements.
 
