@@ -5,9 +5,9 @@ title: Building Sidekick
 created: 2026-12-31
 updated: 2027-01-01
 kind: guidance
-version: 1.1.0
+version: 1.1.1
 tags:
-   - guides
+   - guidance
 ---
 
 Start with an empty folder and follow the walkthroughs in order. Each one builds on the previous one. Run the checks at the end of each step before moving on.
@@ -23,9 +23,9 @@ The walkthroughs use the file paths and tools in place at the time. Read the not
 
 ## Phase 1 · Front Door
 
-- [[04-phases/01-front-door/01-row-level-security/01-walkthrough|Set up Supabase and authentication]]
-- [[04-phases/01-front-door/02-hardening/01-walkthrough|Isolate user data with row-level security]]
-- [[04-phases/01-front-door/02-walkthrough|Restrict database access and verify permissions]]
+- [[04-phases/01-front-door/02-walkthrough|Set up Supabase and authentication]]
+- [[04-phases/01-front-door/01-row-level-security/01-walkthrough|Isolate user data with row-level security]]
+- [[04-phases/01-front-door/02-hardening/01-walkthrough|Restrict database access and verify permissions]]
 
 ## Phase 2 · Gatekeeper
 

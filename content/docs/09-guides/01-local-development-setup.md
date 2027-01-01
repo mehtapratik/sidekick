@@ -5,9 +5,9 @@ title: Local Development Setup
 created: 2026-12-31
 updated: 2027-01-01
 kind: guidance
-version: 1.1.0
+version: 1.1.1
 tags:
-   - guides
+   - guidance
 ---
 
 You need Git, Node.js 24 and Corepack. Only the web app needs Supabase.
@@ -27,7 +27,7 @@ Corepack reads the pnpm version from `package.json`. Run the remaining commands 
 
 ## Create a Supabase development project
 
-[Sign up for Supabase](https://supabase.com/dashboard/sign-up) or sign in. [Create a project](https://database.new) for local development and save the database password. Keep the database empty. Sidekick’s migrations create the tables.
+[Sign up for Supabase](https://supabase.com/dashboard/sign-up) or sign in. [Create a project](https://database.new) for local development and save the database password. Disable the [Data API](https://supabase.com/docs/guides/api/securing-your-api) for this project. Sidekick connects directly to PostgreSQL through the pooler. Keep the database empty. Sidekick’s migrations create the tables.
 
 ## Configure the web app
 
@@ -82,6 +82,6 @@ Open [the health endpoint](http://localhost:3000/api/health) in the same browser
 
 ## Run tests
 
-Run `pnpm test` for unit tests. For integration tests, install the PostgreSQL 17 command-line tools and run `pnpm test:integration`. The script creates a temporary local database.
+Run `pnpm test` for unit tests. For integration tests, install the PostgreSQL 17 command-line tools (on macOS, run `brew install postgresql@17`). Then run `pnpm test:integration`. The script creates a temporary local database.
 
 See [[08-ai-coding-harness/commands-and-environment|Commands and Environment]] for package-specific tests and feature access.

@@ -5,7 +5,7 @@ title: Agent Guide
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.27.1
+version: 1.27.2
 tags:
    - ai-coding
    - agent
@@ -106,6 +106,8 @@ pnpm ops:entitlements:grant --email <email> --all [--apply]
 - Prove a guard by watching it fail. The RLS proof caught `max_pipeline: 0` breaking every transaction; only `prepare: false` stays in the pooler config.
 
 ## At the end of a phase
+
+When you add a walkthrough, link it in [[09-guides/02-building-sidekick|Building Sidekick]]. Check that the label matches the lesson and its prerequisites come first.
 
 Everything about a phase lives in its folder under `04-phases/`, named by number and nickname (`03-synergy/`): `00-plan.md`, `02-walkthrough.md`, `03-notes.md`, and one `00-lessons/lesson-N-slug/` folder per lesson (`lessons/` in Phase 2) holding `00-brief.md`, `01-walkthrough.md` and `02-notes.md`. The number prefixes set the order in the site's folder view and don't appear in URLs. Write the step-by-step walkthrough, mark the plan note complete, and record learnings in `notes.md` (private, `publish: false`).
 

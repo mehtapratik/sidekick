@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.hosting-and-domains
 title: Hosting and Domains
 created: 2026-11-06
-updated: 2026-11-11
+updated: 2027-01-01
 kind: spec
-version: 1.1.0
+version: 1.1.1
 tags:
    - system-design
    - deployment
@@ -23,6 +23,8 @@ Where each surface runs and which address it answers on. One page, so that when 
 | The public site, `apps/www` | Cloudflare Worker `sidekick-www` ([[D220]]) | arkive.blog                   | ossidekick.com, with `www` redirecting to the apex |
 
 ## The App on Vercel
+
+Set `NEXT_PUBLIC_*` variables before building the App. Next.js includes their values in the browser bundle at build time. Keep `DATABASE_DIRECT_URL` out of Vercel. Run migrations locally.
 
 **D54** `decision` #deployment: Vercel hosts the App, with `apps/app` as its root directory and Skip deployment on, so a commit that touches only `content/` leaves the App unbuilt.
 

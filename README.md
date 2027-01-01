@@ -4,18 +4,21 @@
 
 Sidekick is an AI-assisted personal operating system designed to help you understand yourself, pursue your goals and improve through experience.
 
-- **Understands you.** At the heart of Sidekick is Core Drive, a model of your beliefs, values and personality traits. Sidekick builds and refines this model through everyday interactions with you.
-- **Learns from experience.** Sidekick compares your intentions with your actions and their outcomes. It works with you to refine how you pursue your goals.
-- **Adapts to your needs.** You can build your own apps and extend Sidekick to support your interests and aspirations.
-- **Planned apps** include Taxila for knowledge management, Factory for automation, War Room for planning and Zinsser for writing. Alter Ego is the AI assistant.
+The design centers on three ideas.
+
+- **Core Drive.** Sidekick would use everyday interactions to build and refine a model of your beliefs, values and personality.
+- **Learning from experience.** Sidekick would help you compare your intentions, actions and results so you can adjust your approach.
+- **Extensibility.** Letting you build your own apps is a longer-term goal beyond the first release.
+
+Planned modules include Taxila for knowledge management, Factory for automation, War Room for planning and Zinsser for writing. Alter Ego is the planned AI assistant.
 
 ## Project Status
 
 Sidekick is in early development. Public sign-ups are closed.
 
 - **Completed:** Authentication, access control and API infrastructure.
-- **In progress:** Synergy, the foundation of Sidekick’s extensible platform. It allows apps to reference each other’s data and work together as a single personal operating system.
-- **Up next:** Taxila, a knowledge management app.
+- **In progress:** Synergy, the foundation that lets modules reference each other’s data.
+- **Up next:** Taxila, the knowledge management module.
 
 See the [implementation plan](content/docs/04-phases/living-plan.md) for the complete roadmap.
 
@@ -55,7 +58,7 @@ Run these commands from the repository root.
 | `pnpm format`           | Format code with Prettier                |
 | `pnpm prettier:check`   | Check formatting without modifying files |
 
-See [Commands and Environment](content/docs/08-ai-coding-harness/commands-and-environment.md) for more commands and configuration details.
+See [Commands and Environment](content/docs/08-ai-coding-harness/commands-and-environment.md) for database commands, test options and environment settings.
 
 ## Documentation
 
