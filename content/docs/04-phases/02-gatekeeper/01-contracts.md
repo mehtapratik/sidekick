@@ -18,7 +18,7 @@ tags:
 status: completed
 ---
 
-Phase 2 is built piece by piece, with Pratik learning as it goes. The general rules are in the agent guide's [[agent-guide#Working with Pratik|Working with Pratik]]: build fast, never vibe-code. This note adds what's specific to Phase 2. The lessons run one at a time, in the order in [[04-phases/02-gatekeeper/00-plan|the Phase 2 plan]], and each lesson is its own thread.
+Phase 2 is built piece by piece, with Pratik learning as it goes. The general rules are in the agent guide's [[agent-guide#How to work with the user|How to work with the user]]: build fast, never vibe-code. This note adds what's specific to Phase 2. The lessons run one at a time, in the order in [[04-phases/02-gatekeeper/00-plan|the Phase 2 plan]], and each lesson is its own thread.
 
 ## How we build
 

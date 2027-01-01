@@ -323,7 +323,7 @@ A story with no prefix is the owner's. [Reader] is anyone reading the public sit
 - `src/lib/vault.mjs` resolves `content/docs` and `content/writings` from the repo root. New code that scans content goes through `vault.mjs`'s helpers, so the `.md` extension stays in one place.
 - The site inherits the root `.gitignore` and `.prettierrc` (plus `prettier-plugin-astro`); `.prettierignore` lists `content/` and the files the site ships as given. One format commit is listed in `.git-blame-ignore-revs`.
 - Node 24 (`engines` `24.x`, the root `.nvmrc`) and pnpm from `packageManager`, as for every package. The site's dependency ranges become `^major.minor.patch`. Renovate needs no new rules: its recommended config groups `astro` with `@astrojs/*` and gives every major a reviewed PR. `@astrojs/check` accepts TypeScript 5 or 6, so a TypeScript 7 bump waits on it.
-- Agent notes: `apps/www/AGENTS.md` (was the site's `CLAUDE.md`); the root `AGENTS.md` symlink points at `content/docs/08-ai-coding-harness/agent-guide.md`. No `CONTEXT.md` anywhere; its seven terms are glossary pages (D226).
+- Agent notes: `apps/www/AGENTS.md` (was the site's `CLAUDE.md`); the root `AGENTS.md` symlink points at `content/docs/08-engineering/agent-guide.md`. No `CONTEXT.md` anywhere; its seven terms are glossary pages (D226).
 - A small `actions/labeler` workflow adds the `content` label when every file in a PR is under `content/`. Content PRs use `docs(<area>):` titles.
 
 **Hosting**

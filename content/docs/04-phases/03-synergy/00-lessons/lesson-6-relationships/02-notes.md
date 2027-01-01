@@ -100,14 +100,14 @@ These notes record what lesson 6 taught: the mental models, Pratik's questions a
 | Id     | Where                                                                                    | Decision                                                                                  |
 | ------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [[D272]] | [[03-system-design/non-functional/api/idempotent-api\|Idempotent API]]                   | Every mutation is safe to repeat (creates by id or key, updates as end state, delete 200) |
-| [[D276]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]]               | Decide in a pure function, act in a thin shell; a generic helper by the rule of three     |
-| [[D277]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]]               | One noun: relationship, relationship type; `live` is not `active`; `get*` one, `list*` a page |
-| [[D278]] | [[08-ai-coding-harness/architecture-invariants\|Architecture Invariants]]               | Read every jsonb column through one mapper that parses with the contracts schema          |
+| [[D276]] | [[08-engineering/architecture-invariants\|Architecture Invariants]]               | Decide in a pure function, act in a thin shell; a generic helper by the rule of three     |
+| [[D277]] | [[08-engineering/architecture-invariants\|Architecture Invariants]]               | One noun: relationship, relationship type; `live` is not `active`; `get*` one, `list*` a page |
+| [[D278]] | [[08-engineering/architecture-invariants\|Architecture Invariants]]               | Read every jsonb column through one mapper that parses with the contracts schema          |
 | [[D279]] | [[03-system-design/non-functional/security/with-api-guard\|withApiGuard]]               | Never cache an authorization decision across requests                                     |
 | [[D280]] | [[03-system-design/non-functional/database/migration\|Migration]]                       | Never regenerate, squash or edit applied migration history                                |
 | [[D281]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]]         | A write that adds or changes a relationship needs both ends unlocked; a removal does not  |
 
-Smaller rules went into [[08-ai-coding-harness/coding-standards|coding standards]] (items 12 and 13): comments only where they help and say why; a test earns its place by failing for a mistake no other test catches. The lesson also produced [[D273]] (verb function names, renamed in PR #74 before it), [[D274]] (`requireRow`) and [[D275]] (import the defining file).
+Smaller rules went into [[08-engineering/coding-standards|coding standards]] (items 12 and 13): comments only where they help and say why; a test earns its place by failing for a mistake no other test catches. The lesson also produced [[D273]] (verb function names, renamed in PR #74 before it), [[D274]] (`requireRow`) and [[D275]] (import the defining file).
 
 Smaller choices without an id: page size 20, newest first, ties by `id` (each list keeps its own page size); `direction` is an enum without `both`; `label: null` clears a label; a malformed path id answers 404; the cursor compares milliseconds.
 

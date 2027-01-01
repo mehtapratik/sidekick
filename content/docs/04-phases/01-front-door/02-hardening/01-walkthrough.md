@@ -1843,4 +1843,4 @@ Without the element, `packages/ops` would match `packages/*` as `foundation`, wh
 
 ## Post note — `setup-docs` Removed in Synergy Lesson 0 (added 2026-11-08)
 
-Synergy [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|Lesson 0]] moved the vault into this repo as `content/docs/`. Task Pre-2.10's `docs` symlink, `scripts/setup-docs.mjs` and the `docs:setup` and `postinstall` scripts are gone, and `AGENTS.md` links to `content/docs/08-ai-coding-harness/agent-guide.md`. Skip Task Pre-2.10.
+Synergy [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|Lesson 0]] moved the vault into this repo as `content/docs/`. Task Pre-2.10's `docs` symlink, `scripts/setup-docs.mjs` and the `docs:setup` and `postinstall` scripts are gone, and `AGENTS.md` links to `content/docs/08-engineering/agent-guide.md`. Skip Task Pre-2.10.

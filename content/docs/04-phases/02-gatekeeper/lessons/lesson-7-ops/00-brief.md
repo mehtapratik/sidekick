@@ -24,7 +24,7 @@ status: completed
 
 **Concepts:** Node scripts in a monorepo, environment files, privileged vs. runtime database roles, idempotent inserts (`ON CONFLICT DO NOTHING`), dry runs, and clear failure messages.
 
-**Coach reads first:** [[04-phases/02-gatekeeper/01-contracts]], [[08-ai-coding-harness/commands-and-environment|commands and environment]], `.env.example`, Pratik's lesson 1 and lesson 3 code.
+**Coach reads first:** [[04-phases/02-gatekeeper/01-contracts]], [[08-engineering/commands-and-environment|commands and environment]], `.env.example`, Pratik's lesson 1 and lesson 3 code.
 
 ## Handover from lesson 6
 

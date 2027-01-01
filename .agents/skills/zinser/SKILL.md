@@ -14,7 +14,7 @@ If you’re reviewing my writing, start with the issue that matters most. Show m
 - **When we’re working together**, ask about anything unclear before drafting. If I haven’t specified the structure, ask “Should we get straight to the point or build up to it?” For a discussion, take one decision at a time. For a complete draft, deliver the whole piece once the brief is clear.
 - **When working unattended**, follow the brief and make the choices needed to finish. Keep a separate handoff summary listing every assumption and decision, including the structure you chose. Flag unresolved questions there. Keep that summary out of the published prose.
 
-For technical documentation, also read [Technical writing](references/technical-writing.md). For instructions, let the reader’s task determine the order.
+For technical documentation, tutorials and walkthroughs, read [Technical writing](references/technical-writing.md) and follow its ASD-STE100 rules. Let the reader’s task determine the order of instructions. For essays, reflections and literary interpretations, preserve the author’s voice and rhythm.
 
 ## How should the piece unfold?
 

@@ -17,7 +17,7 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief]]"
 ---
 
-> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp` and `sqlList` are now `toUtcTimestamp` and `toSqlList`. The code below shows the names as they were when this lesson was written.
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/architecture-invariants|Function names]], D273). `utcTimestamp` and `sqlList` are now `toUtcTimestamp` and `toSqlList`. The code below shows the names as they were when this lesson was written.
 
 These notes record what lesson 3 taught: the mental models, Pratik's questions and their answers, the surprises and the corrections. The steps to reproduce it are in [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/01-walkthrough|the walkthrough]].
 
@@ -57,7 +57,7 @@ These notes record what lesson 3 taught: the mental models, Pratik's questions a
 - **`withUserLock`** as a wrapper, and **`sidekick/require-user-lock`** to enforce it (the coach wrote the rule at Pratik's request).
 - **Interfaces over inferred type aliases** (`EntityIndexRow`, `RlsTx`, `GetEntityOptions`) for compact tooltips, with the lint option that allows them.
 - **Strict restore**, on the coach's recommendation.
-- **Naming across layers**: a database row is `<Table>Row`, the contract keeps the plain noun (lesson 4's zod schemas), UI types are `<Component>Props`, and a mapper sits between row and contract. In [[08-ai-coding-harness/coding-standards|Coding standards]].
+- **Naming across layers**: a database row is `<Table>Row`, the contract keeps the plain noun (lesson 4's zod schemas), UI types are `<Component>Props`, and a mapper sits between row and contract. In [[08-engineering/coding-standards|Coding standards]].
 
 ## Questions answered
 
@@ -78,7 +78,7 @@ These notes record what lesson 3 taught: the mental models, Pratik's questions a
 - **An editor's file move** added Synergy's `utils.ts` to core's `tsconfig.json` `include`, crossing the dependency direction. Reverted.
 - **Tests sharing a row only pass in one order.** The strict-restore case reused a row an earlier test had already restored.
 - **Drizzle wraps database errors** (`DrizzleQueryError`, *Failed query: …*), with the trigger's message on `cause`.
-- **The editor's ESLint server keeps the old plugin** after a rebuild and silently stops linting files a new rule covers. Documented in [[08-ai-coding-harness/commands-and-environment|Commands and environment]].
+- **The editor's ESLint server keeps the old plugin** after a rebuild and silently stops linting files a new rule covers. Documented in [[08-engineering/commands-and-environment|Commands and environment]].
 - **A core migration generated into Synergy** with the wrong `--filter`, and a core comment placed in `features/entitlements.ts` instead of the schema file. Both caught in review.
 
 ## Owed after this lesson

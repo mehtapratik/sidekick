@@ -5,7 +5,7 @@ title: Commands and Environment
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.5.1
+version: 1.6.0
 tags:
    - ai-coding
    - command
@@ -41,3 +41,7 @@ Database commands and `ops:*` scripts require `.env.local` at the repository roo
 See [[03-system-design/non-functional/config/dotenv-cli|dotenv CLI]] for the environment contract.
 
 **After changing `packages/eslint-plugin-sidekick`,** rebuild it (`pnpm build`, or `pnpm turbo run build --filter=@sidekick/eslint-plugin-sidekick`) and restart the editor's ESLint server (Cmd+Shift+P, **ESLint: Restart ESLint Server**). The root config loads the plugin from its compiled `dist/` ([[03-system-design/non-functional/code-quality-checks/eslint/tsup|tsup]]), and a running ESLint server keeps the old copy in memory. When the config names a rule that copy lacks, the editor stops linting every file the rule covers and shows no errors at all; the extension's output log says _Could not find "<rule>" in plugin "sidekick"_. `pnpm lint` builds the plugin first, so the terminal is never stale.
+
+## Dependency updates
+
+Leave versions held back by `renovate.json` alone. Renovate never updates Node. Keep `@types/node` on 24.x and TypeScript below 6.1. Track updates on the [Dependency Dashboard](https://github.com/mehtapratik/sidekick/issues/6).

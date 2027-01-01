@@ -610,7 +610,7 @@ The first name changed. `relatedEntity` stayed, and it got a comment that says w
 
 > General coding practice question and you don't have to change anything for this PR but for the going forward coding sessions, should we stop refining types like you've done here? That is, why do `Pick<RelationshipRow, 'fromId' | 'toId'>` instead of just doing `RelationshipRow`? Why declare unnecessary custom types which are just sub types of main schema defintions?
 
-This is now item 15 of the [[08-ai-coding-harness/coding-standards|coding standards]]: take the whole type, not a cut of it.
+This is now item 15 of the [[08-engineering/coding-standards|coding standards]]: take the whole type, not a cut of it.
 
 > nit; rename `RelationshipListRows` to `ListedRelationshipRows` to make it similar to `TargetedRelationshipRow`?
 

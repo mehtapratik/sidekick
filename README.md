@@ -58,7 +58,7 @@ Run these commands from the repository root.
 | `pnpm format`           | Format code with Prettier                |
 | `pnpm prettier:check`   | Check formatting without modifying files |
 
-See [Commands and Environment](content/docs/08-ai-coding-harness/commands-and-environment.md) for database commands, test options and environment settings.
+See [Commands and Environment](content/docs/08-engineering/commands-and-environment.md) for database commands, test options and environment settings.
 
 ## Documentation
 

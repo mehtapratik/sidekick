@@ -39,7 +39,7 @@ The project documentation lives in `content/docs/`. Pages marked `publish: true`
 - **What are we working on?** Start with the [[04-phases/living-plan|implementation plan]]. Each phase in `04-phases/` has a plan. Lesson briefs describe the work. Walkthroughs show how to repeat it.
 - **Why did we choose this approach?** Search the [[06-decisions/log|decision log]] by topic or date.
 - **What does a term mean?** See the [full glossary in the repository](https://github.com/mehtapratik/sidekick/tree/main/content/docs/07-glossary). Only some entries appear on the site.
-- **Which coding rules apply?** Start with [[08-ai-coding-harness/architecture-invariants|Architecture Invariants]]. The repository’s `AGENTS.md` points to guidance for specific tasks.
+- **Which coding rules apply?** Start with [[08-engineering/architecture-invariants|Architecture Invariants]]. The repository’s `AGENTS.md` points to guidance for specific tasks.
 
 ## How we track decisions
 

@@ -19,7 +19,7 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief]]"
 ---
 
-> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-ai-coding-harness/architecture-invariants|Function names]], D273). `utcTimestamp`, `sqlList`, `ownRow`, `ownRowsPolicy` and `provenanceChecks` are now `toUtcTimestamp`, `toSqlList`, `createOwnRowCondition`, `createOwnRowsPolicy` and `createProvenanceChecks`; Synergy also gained `createInListCheck(column, values)` for the repeated `IN (...)` checks. The code below shows the names as they were when this lesson was written.
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/architecture-invariants|Function names]], D273). `utcTimestamp`, `sqlList`, `ownRow`, `ownRowsPolicy` and `provenanceChecks` are now `toUtcTimestamp`, `toSqlList`, `createOwnRowCondition`, `createOwnRowsPolicy` and `createProvenanceChecks`; Synergy also gained `createInListCheck(column, values)` for the repeated `IN (...)` checks. The code below shows the names as they were when this lesson was written.
 
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
@@ -687,7 +687,7 @@ export async function getEntity(
 
 Its tests (`require-user-lock.test.ts`) pass with the plugin's others. Planting an unwrapped `tx.delete(entityIndex)` in the repository fails `pnpm lint` with the rule's message.
 
-> **Gotcha — restart the editor's ESLint server after a plugin change.** The root config loads the plugin from its compiled `dist/`. Cursor's ESLint server had loaded the old copy; when the config named a rule that copy lacked, it stopped linting every file the rule covers and showed no errors at all. `pnpm lint` builds the plugin first and was never stale. Rebuild, then run **ESLint: Restart ESLint Server** ([[08-ai-coding-harness/commands-and-environment|Commands and environment]]).
+> **Gotcha — restart the editor's ESLint server after a plugin change.** The root config loads the plugin from its compiled `dist/`. Cursor's ESLint server had loaded the old copy; when the config named a rule that copy lacked, it stopped linting every file the rule covers and showed no errors at all. `pnpm lint` builds the plugin first and was never stale. Rebuild, then run **ESLint: Restart ESLint Server** ([[08-engineering/commands-and-environment|Commands and environment]]).
 
 ## Step 6 — Prove it
 
