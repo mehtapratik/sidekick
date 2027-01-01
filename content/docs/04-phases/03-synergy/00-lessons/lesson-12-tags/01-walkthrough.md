@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-12
 title: "Synergy Lesson 12 Walkthrough: Tags"
 created: 2026-12-26
-updated: 2026-12-30
+updated: 2027-01-01
 kind: guidance
-version: 1.0.1
+version: 1.0.2
 tags:
    - build
    - walkthrough
@@ -30,7 +30,7 @@ It shipped as [sidekick#110](https://github.com/mehtapratik/sidekick/pull/110), 
 
 Run every command from the Sidekick repo root (`~/Projects/sidekick`) unless a step says otherwise.
 
-> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
 ## How to read this page
 

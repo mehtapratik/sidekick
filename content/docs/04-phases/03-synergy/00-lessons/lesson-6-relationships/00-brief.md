@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-6-relationships
 title: "Synergy Lesson 6: Relationships, Relationship Types and Cycles"
 created: 2026-11-01
-updated: 2026-12-09
+updated: 2027-01-01
 kind: plan
-version: 1.7.0
+version: 1.7.1
 tags:
    - plan
    - phase-3
@@ -19,7 +19,7 @@ status: completed
 
 > **Post note (2026-12-09):** this lesson shipped in seven segments as [sidekick#80](https://github.com/mehtapratik/sidekick/pull/80). The code says "relationship" where this brief says "link", and `relationship type` where it says `relation type` ([[D277]]); `cited` is `attached`. The [[04-phases/03-synergy/00-lessons/lesson-6-relationships/01-walkthrough|walkthrough]] shows the code as merged and the Handovers below say what each segment changed.
 
-> **Lesson 6 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-5-outbox/00-brief|lesson 5]]. Next: [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief|lesson 7]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 6 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-5-outbox/00-brief|lesson 5]]. Next: [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief|lesson 7]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** single links ("solo" relationships) between any two entities, with an optional label and a type from a seeded vocabulary; the cycle check that refuses a reference loop; the server half of type registration, so Synergy knows which feature gates each type and can refuse or show a link as `locked`; and the links routes with idempotent creates.
 

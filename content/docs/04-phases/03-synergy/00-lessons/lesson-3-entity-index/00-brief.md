@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-3-entity-index
 title: "Synergy Lesson 3: Entity Index and Version Log"
 created: 2026-11-01
-updated: 2026-11-14
+updated: 2027-01-01
 kind: plan
-version: 1.1.0
+version: 1.1.1
 tags:
    - plan
    - phase-3
@@ -17,7 +17,7 @@ tags:
 status: completed
 ---
 
-> **Lesson 3 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/00-brief|lesson 2]]. Next: [[04-phases/03-synergy/00-lessons/lesson-4-sandbox-providers/00-brief|lesson 4]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 3 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/00-brief|lesson 2]]. Next: [[04-phases/03-synergy/00-lessons/lesson-4-sandbox-providers/00-brief|lesson 4]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** Synergy's first tables, `entity_index` and `version_log`, with RLS on `user_id` only, the restore-aware trigger bound, partial unique indexes and provenance columns. Also the lock-first helper and the first repository functions: register an entity, save content with the `content_seq` stale check, and read one. And a written rule for choosing a table's delete model.
 

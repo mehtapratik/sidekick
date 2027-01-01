@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-6
 title: "Synergy Lesson 6 Walkthrough: Relationships, Relationship Types and Cycles"
 created: 2026-12-09
-updated: 2026-12-30
+updated: 2027-01-01
 kind: guidance
-version: 1.0.2
+version: 1.0.3
 tags:
    - build
    - walkthrough
@@ -24,7 +24,7 @@ applies_to:
 
 > **Post note (2026-12-30):** [sidekick#116](https://github.com/mehtapratik/sidekick/pull/116) renamed `RelationshipState` to `EntityAvailability`, `RELATIONSHIP_STATES` to `ENTITY_AVAILABILITIES` and `decideRelationshipState` to `decideEntityAvailability`, because the value describes the entity at the other end and not the link. In the JSON of `GET /api/synergy/entities/:id/relationships`, the field `state` is now `relatedEntity.availability`. The later lessons use the old names too.
 
-> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the paths of the lesson, and [[04-phases/03-synergy/00-plan#Where the lesson files are now|one table]] says where each file is now.
+> **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
 # Synergy Lesson 6 Walkthrough — Relationships, Relationship Types and Cycles
 

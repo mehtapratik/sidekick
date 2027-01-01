@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-10-save-anchors
 title: "Synergy Lesson 10: Save Call, Anchors"
 created: 2026-11-01
-updated: 2026-12-23
+updated: 2027-01-01
 kind: plan
-version: 2.4.0
+version: 2.4.1
 tags:
    - plan
    - phase-3
@@ -15,7 +15,7 @@ tags:
 status: completed
 ---
 
-> **Lesson 10 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]]. Next: [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 10 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]]. Next: [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** links to a passage of a note, not the whole note. On the target's page the author selects words and picks a source; the note's own save carries an `anchor` mark with the link's id and declares the link. Every later save reports the anchors its content still has, so Synergy can refuse a save that drops a passage a reference relies on, or mark the passage removed when the save is a new version.
 

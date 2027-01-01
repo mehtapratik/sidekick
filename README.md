@@ -17,7 +17,7 @@ It is also a learning project, built in public one lesson at a time. The docs, p
 | 1.1 Front Door: database-level RLS and soft delete                   | ✅ Complete                        |
 | Pre-2 Front Door: hardening                                          | ✅ Complete                        |
 | 2 Gatekeeper: API guard, feature registry, entitlements              | ✅ Complete                        |
-| 3 Synergy: links between entities, plus one repo and the site rework | In progress (lessons 0 to 13 done) |
+| 3 Synergy: links between entities, plus one repo and the site rework | In progress (lessons 0 to 14 done) |
 | 4 to 12: Taxila, Zinsser, Alter Ego, War Room, Pocket, Terminal, …   | Planned                            |
 
 What exists today:
@@ -33,7 +33,7 @@ What exists today:
 - **CI and branch protection:** `main` accepts changes only through pull requests whose CI `checks` job passes.
 - **Current toolchain:** Node 24, TypeScript 6.0, ESLint 10, pnpm 12, kept up to date by Renovate.
 
-Synergy lesson 13 (race tests) is done: two-connection tests for the lock-first rule and the stale-write check, and a measured cycle check. Next is a review of everything built so far, then Checkpoint 3a. The Synergy plan is [`content/docs/04-phases/03-synergy/00-plan.md`](content/docs/04-phases/03-synergy/00-plan.md); every phase is listed in the [living plan](content/docs/04-phases/living-plan.md).
+Synergy lesson 14 (review and refactor) is done: one folder for each noun, one file for each operation, and one definition for each endpoint. Next is Checkpoint 3a. The Synergy plan is [`content/docs/04-phases/03-synergy/00-plan.md`](content/docs/04-phases/03-synergy/00-plan.md); every phase is listed in the [living plan](content/docs/04-phases/living-plan.md).
 
 ---
 

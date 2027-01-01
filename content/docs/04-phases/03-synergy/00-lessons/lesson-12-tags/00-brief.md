@@ -3,9 +3,9 @@ publish: true
 id: plan.phase-3.lesson-12-tags
 title: "Synergy Lesson 12: Tags"
 created: 2026-11-01
-updated: 2026-12-26
+updated: 2027-01-01
 kind: plan
-version: 3.2.0
+version: 3.2.1
 tags:
    - plan
    - phase-3
@@ -16,7 +16,7 @@ tags:
 status: completed
 ---
 
-> **Lesson 12 of 13 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]]. Next: [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
+> **Lesson 12 of 14 in Phase 3a.** Before this: [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]]. Next: [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]]. The coach follows the plan's [[04-phases/03-synergy/00-plan#How we build|how we build]].
 
 **What gets built:** tags on entities. A user adds a tag by its name, plain (`deep-work`) or `key:value` (`area:health`), and removes it. An entity's read shows its tags. The user can list the tags in use, and rename a tag once for every entity.
 
