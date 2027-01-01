@@ -3,14 +3,16 @@ publish: true
 id: system-design.non-functional.monorepo.dependency-flow
 title: Dependency Flow
 created: 2026-09-19
-updated: 2026-12-24
+updated: 2027-01-01
 kind: spec
-version: 1.9.1
+version: 1.9.2
 tags:
    - system-design
    - monorepo
    - cli
 ---
+
+For implementation rules, see [[08-engineering/standards/package-structure|Package Structure]].
 
 Dependencies flow one way, from apps down to the foundation. A package never imports an app, and a lower layer never imports a higher one. A layer may skip the layers between: an app may import a feature, a platform or a foundation package directly, and a feature may import a foundation package directly.
 

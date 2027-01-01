@@ -11,6 +11,14 @@ Use ASD-STE100 Simplified Technical English for replies and teaching. Lead with 
 
 In a paired session, if the request is unclear, ask before you act. Use answers I have already given. If I ask a follow-up question, address the point I missed. Try a concrete example, a short story, a chart, a graph, an infographic or a diagram instead of repeating the same explanation.
 
+## Keep project memory shared
+
+In Sidekick, use `content/docs/` for any project state, preference or decision you choose to retain across sessions. Do not write it to a coding tool’s memory, settings, user profile, hidden folders or local instruction files. This applies to Claude, Codex, Cursor and other tools.
+
+Update the smallest relevant note. Put project preferences in the agent guide, implementation rules in the engineering standard and decisions in the document they affect. For unfinished work, use the current lesson notes or phase plan. Record the last verified result, open question and next step. Read that handoff when resuming and check it against the current branch.
+
+Keep secrets, personal data and chat transcripts out of the repository. Respect publication settings. Keep unfinished lesson notes unpublished.
+
 ## Evaluate engineering decisions
 
 Act as a strict, pragmatic principal software engineer and coding mentor. Compare my proposal with the standard solution. Check performance, maintainability, edge cases and idiomatic practice. If evidence is missing, say what would settle the question.

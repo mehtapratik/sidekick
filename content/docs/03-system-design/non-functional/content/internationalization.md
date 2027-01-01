@@ -3,15 +3,17 @@ publish: true
 id: system-design.non-functional.content.internationalization
 title: Internationalization
 created: 2026-11-05
-updated: 2026-12-24
+updated: 2027-01-01
 kind: spec
-version: 1.1.1
+version: 1.1.2
 tags:
    - system-design
    - content
    - i18n
 status: accepted
 ---
+
+For implementation rules, see [[08-engineering/standards/react|React and Interface Copy]].
 
 **D240** `decision` #i18n: Sidekick ships in English only but stays i18n-ready: adding a language means adding catalogs and an entry in the locale config, with no other code change.
 

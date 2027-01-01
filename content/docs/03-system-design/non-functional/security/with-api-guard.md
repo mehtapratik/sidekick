@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.with-api-guard
 title: With API Guard
 created: 2026-09-19
-updated: 2026-12-31
+updated: 2027-01-01
 kind: spec
-version: 4.1.0
+version: 4.1.1
 tags:
    - system-design
    - security
@@ -15,6 +15,8 @@ tags:
    - authentication
    - typescript
 ---
+
+For implementation rules, see [[08-engineering/standards/api|API]].
 
 1. Centralizes common security concerns at public API layer so these checks aren’t scattered across multiple clients.
 2. Funnels request through auth, feature entitlement checks, API scope validations, and RLS context setup before handing over request to the endpoint.

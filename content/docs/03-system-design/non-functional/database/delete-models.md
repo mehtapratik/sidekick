@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.database.delete-models
 title: Delete Models
 created: 2026-11-14
-updated: 2026-12-25
+updated: 2027-01-01
 kind: spec
-version: 1.7.0
+version: 1.7.1
 tags:
    - system-design
    - database
@@ -13,6 +13,8 @@ tags:
    - rls
 status: accepted
 ---
+
+For implementation rules, see [[08-engineering/standards/database|Database]].
 
 **D264** `decision` #database #soft-delete: Every table chooses one of four delete models (hard delete, soft delete with tombstones hidden, soft delete with tombstones visible, append-only), names it in its schema file, and is listed below with its model. derived-from [[D11]] related-to [[D66]]
 

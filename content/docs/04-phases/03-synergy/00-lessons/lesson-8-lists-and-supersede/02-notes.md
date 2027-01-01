@@ -115,7 +115,7 @@ Pratik proposed a `relationship_groups` table in segment 1: a list is a grouping
 
 | ID | Page | Decision |
 | -- | ---- | -------- |
-| [[D284]] | [[08-engineering/architecture-invariants\|Architecture Invariants]] | A database-tied type ends in `Row` or `Rows`; a contract type has no suffix |
+| [[D284]] | [[08-engineering/standards/naming\|Naming]] | A database-tied type ends in `Row` or `Rows`; a contract type has no suffix |
 | [[D285]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | A list member is a complete edge, kept equal to its list by a composite FK |
 | [[D286]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | Positions are server-made fractional keys in a `COLLATE "C"` column |
 | [[D287]] | [[03-system-design/functional-design/04-synergy/00-overview\|Synergy Overview]] | 400 for shape, 422 for a rule, 409 for state; a dedicated code per 422 refusal |

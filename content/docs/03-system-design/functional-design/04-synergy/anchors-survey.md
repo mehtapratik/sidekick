@@ -27,7 +27,7 @@ From the PRD ([[02-prd/03-features/01-synergy/02.prd.features.synergy.relationsh
 6. **Work for every consumer.** The editor sends a document after many small steps; a bot or the API sends a whole new document in one request (One Interface).
 7. **Survive offline and concurrent edits** once the PWA (Phase 8) and, much later, collaboration arrive.
 
-Sidekick's editor is Tiptap ([[03-system-design/technology-stack|technology stack]]), which is ProseMirror underneath, and content is stored as its JSON.
+Sidekick's editor is Tiptap ([[08-engineering/reference/technology-stack|technology stack]]), which is ProseMirror underneath, and content is stored as its JSON.
 
 ## The common algorithms
 

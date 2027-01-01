@@ -84,4 +84,4 @@ Open [the health endpoint](http://localhost:3000/api/health) in the same browser
 
 Run `pnpm test` for unit tests. For integration tests, install the PostgreSQL 17 command-line tools (on macOS, run `brew install postgresql@17`). Then run `pnpm test:integration`. The script creates a temporary local database.
 
-See [[08-engineering/commands-and-environment|Commands and Environment]] for package-specific tests and feature access.
+See [[08-engineering/reference/commands|Commands]] for package-specific tests and feature access.

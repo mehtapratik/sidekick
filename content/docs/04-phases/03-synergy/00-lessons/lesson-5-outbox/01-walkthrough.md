@@ -20,7 +20,7 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-5-outbox/00-brief]]"
 ---
 
-> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/architecture-invariants|Function names]], D273). `errorResponse`, `synergyErrorResponse` and `entityETag` are now `createErrorResponse`, `createSynergyErrorResponse` and `createEntityETag`; both entity handlers now take their headers from `createEntityHeaders(etag)` in `api/entity.ts`. The code below shows the names as they were when this lesson was written.
+> **Post note (2026-12-02):** every function name is now a verb phrase ([[08-engineering/standards/naming|Function names]], D273). `errorResponse`, `synergyErrorResponse` and `entityETag` are now `createErrorResponse`, `createSynergyErrorResponse` and `createEntityETag`; both entity handlers now take their headers from `createEntityHeaders(etag)` in `api/entity.ts`. The code below shows the names as they were when this lesson was written.
 
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
@@ -2411,7 +2411,7 @@ git commit -m "test(synergy): prove the outbox, the status route and the version
 
 ## Step 7 — The PR
 
-The design docs this changed go in the same PR: the Synergy overview (event kinds, `outbox_reader`, the snapshot's xmin, version 1, the ETag, the API table), content sequence with [[D271]] and its row in the decisions log, store choices, delete models, the RLS page's insert-only template, lesson 7's brief, the PRD's [[D177]] and the spec, glossary pages for [[07-glossary/user|user]], [[07-glossary/actor|actor]] and [[07-glossary/caller|caller]], and the file-naming rule in the [[08-engineering/architecture-invariants|architecture invariants]]. Then:
+The design docs this changed go in the same PR: the Synergy overview (event kinds, `outbox_reader`, the snapshot's xmin, version 1, the ETag, the API table), content sequence with [[D271]] and its row in the decisions log, store choices, delete models, the RLS page's insert-only template, lesson 7's brief, the PRD's [[D177]] and the spec, glossary pages for [[07-glossary/user|user]], [[07-glossary/actor|actor]] and [[07-glossary/caller|caller]], and the file-naming rule in [[08-engineering/standards/naming|Naming]]. Then:
 
 ```bash
 pnpm prettier:check
