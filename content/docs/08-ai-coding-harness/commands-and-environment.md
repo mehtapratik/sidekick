@@ -3,9 +3,9 @@ publish: true
 id: harness.commands-and-environment
 title: Commands and Environment
 created: 2026-09-19
-updated: 2026-11-22
+updated: 2027-01-01
 kind: guidance
-version: 1.5.0
+version: 1.5.1
 tags:
    - ai-coding
    - command
@@ -22,6 +22,8 @@ Run commands from the Sidekick repository root.
 pnpm dev
 pnpm build
 pnpm lint
+pnpm lint:styles
+pnpm check:content
 pnpm typecheck
 pnpm format
 pnpm prettier:check
