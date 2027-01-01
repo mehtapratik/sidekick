@@ -3,9 +3,9 @@ publish: true
 id: build.phase-3.lesson-0
 title: "Synergy Lesson 0 Walkthrough: One Repo"
 created: 2026-11-11
-updated: 2026-11-11
+updated: 2027-01-01
 kind: guidance
-version: 1.0.0
+version: 1.0.1
 tags:
    - build
    - walkthrough
@@ -244,8 +244,10 @@ git mv apps/www/CLAUDE.md apps/www/AGENTS.md && git rm apps/www/.claude/launch.j
 Update `apps/www/AGENTS.md` for pnpm (`pnpm --filter @sidekick/www dev`, `pnpm turbo run build --filter=@sidekick/www`, `pnpm --filter @sidekick/www preview`), `content/` paths and Node 24. Arkive hashes it quotes no longer exist in Sidekick: find the same commit by its message (`c91121d` became `28ec684`).
 
 ```bash
-ln -sfn content/docs/08-engineering/agent-guide.md AGENTS.md && git rm docs scripts/setup-docs.mjs
+ln -sfn content/docs/08-ai-coding-harness/agent-guide.md AGENTS.md && git rm docs scripts/setup-docs.mjs
 ```
+
+> **Post note (2027-01-01).** The folder was renamed to `08-engineering/` after this lesson. The current `AGENTS.md` symlink points to `content/docs/08-engineering/agent-guide.md`.
 
 Delete the `docs:setup` and `postinstall` scripts from the root `package.json`, then check the link resolves:
 

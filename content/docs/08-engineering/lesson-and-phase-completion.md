@@ -5,7 +5,7 @@ title: Lesson and Phase Completion
 created: 2027-01-01
 updated: 2027-01-01
 kind: guidance
-version: 1.2.0
+version: 1.3.0
 tags:
    - ai-coding
    - agent-guidance
@@ -19,6 +19,8 @@ Keep each phase in its numbered folder under `content/docs/04-phases/`, for exam
 2. Write `01-walkthrough.md` using the checklist below. Follow the [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/01-walkthrough|Synergy Lesson 3 walkthrough]] as a model.
 3. Record what you learned in `02-notes.md` with `publish: false`.
 4. Mark the lesson complete in the phase’s `00-plan.md`. Leave the phase open until its objectives are met.
+5. Update any current documentation the lesson made inaccurate, including the README. If a later change affects a completed walkthrough, add a dated post note. Keep the original steps intact.
+6. Add a “Handover from lesson N” section to the next lesson’s brief when there is a next lesson.
 
 ## At the end of a phase
 

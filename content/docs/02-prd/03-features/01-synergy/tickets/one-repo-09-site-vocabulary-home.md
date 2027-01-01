@@ -38,7 +38,7 @@ One page per term in `content/docs/07-glossary/`: `sidekick.md`, `app.md`, `publ
 
 ### The rule for agents
 
-The `domain-modeling` skill reads a root `CONTEXT.md` and creates one when it is missing, so without a rule an agent would start a second glossary. The agent guide (`content/docs/08-engineering/agent-guide.md`, which the root `AGENTS.md` points at) gains one line:
+The `domain-modeling` skill reads a root `CONTEXT.md` and creates one when it is missing, so without a rule an agent would start a second glossary. The agent guide (`content/docs/08-ai-coding-harness/agent-guide.md`, which the root `AGENTS.md` points at) gains one line:
 
 > Project vocabulary lives in `content/docs/07-glossary/`, one page per term. When a skill asks for `CONTEXT.md`, write or update the glossary page instead; never create a `CONTEXT.md`.
 

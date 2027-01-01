@@ -5,7 +5,7 @@ title: Feature Package Work
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.1.1
+version: 1.2.0
 tags:
    - ai-coding
    - feature
@@ -20,6 +20,7 @@ New product work begins with its PRD and plan phase. Create an isolated feature 
 - [[03-system-design/functional-design/00-feature-system/registry|Feature registry]]
 - [[03-system-design/functional-design/00-feature-system/isolation|Feature isolation]]
 - [[08-engineering/architecture-invariants#Where code lives in a package|Where code lives in a package]] and its file names ([[D332]])
+- [[03-system-design/functional-design/04-synergy/00-overview#API|Synergy API]] ([[D337]]). Use `createEntity` and `saveEntity` to create and save an entity. Pass `refs` to both calls. Use `'none'` for an entity without rich text. Read with `getEntity` and delete with `deleteEntity`.
 
 ## Add a package
 

@@ -5,7 +5,7 @@ title: Agent Guide
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.30.0
+version: 1.31.0
 tags:
    - ai-coding
    - agent
@@ -38,7 +38,7 @@ Start with the note most relevant to the user’s request. Don’t load either v
 
 The user is building Sidekick to learn full-stack development. Follow the mentoring and collaboration instructions in `kitarp`.
 
-The user chooses who implements each piece and can change their mind at any time. Get their agreement before adding code to the repository. You have standing approval to implement `@sidekick/ui` components for review.
+The user chooses who implements each piece and can change their mind at any time. Follow the rules for paired and unattended sessions in `kitarp`. You have standing approval to implement `@sidekick/ui` components for review.
 
 ## Ground rules
 
@@ -60,8 +60,8 @@ Start in `content/docs/08-engineering/`. The table lists common tasks. If a task
 | Write, refactor or review code | Coding Standards (`coding-standards.md`), including [[08-engineering/best-practices\|Best Practices]]. Follow the links for the areas you’re working on. |
 | Organize code or define an endpoint | [[08-engineering/architecture-invariants\|Architecture Invariants]] |
 | Work on APIs, databases, permissions or security | [[08-engineering/database-and-security\|Database and Security]] (`database-and-security.md`) |
-| Build App UI or write interface copy | [[03-system-design/non-functional/css/native-ui\|Native UI]] and [[03-system-design/non-functional/content/internationalization\|Internationalization]] |
-| Change `apps/www` | [[03-system-design/functional-design/05-public-site/00-overview\|Public Site: System Design]]. The public site has its own rules. |
+| Build App UI or write interface copy | [[03-system-design/non-functional/css/native-ui\|Native UI]] and [[03-system-design/non-functional/content/internationalization\|Internationalization]]. Add no new Mantine components. Lesson M1 removes Mantine. |
+| Change `apps/www` | Read `apps/www/AGENTS.md`, then [[03-system-design/functional-design/05-public-site/00-overview\|Public Site: System Design]]. The temporary public site has its own rules. |
 | Work on AI or retrieval | [[03-system-design/functional-design/03-ai/context-assembler\|Context Assembler]] → [[03-system-design/functional-design/01-core-drive/00-tiered-context-model\|Tiered Context Model]] → [[03-system-design/non-functional/rag/00-rag\|RAG]] |
 | Run commands or configure the environment | [[08-engineering/commands-and-environment\|Commands and Environment]] |
 | Understand a past decision | [[06-decisions/log\|Decisions Log]] |
@@ -73,5 +73,6 @@ Start in `content/docs/08-engineering/`. The table lists common tasks. If a task
 
 - After a toolchain or configuration change, bypass Turbo’s cache. Run `pnpm turbo build --force`, `pnpm turbo lint --force` and `pnpm turbo typecheck --force`.
 - Test lint rules through `pnpm lint` so ESLint runs inside each package. Prove a guard works by showing that it rejects a case it should block.
-- Use lowercase kebab-case for branch names and pull request titles. Follow `<type>/<scope>/<description>`, as in `docs/synergy/lesson-3-close-out`. Omit the scope when none applies. Use the same Conventional Commits type for the squash commit.
+- Name branches `<type>/<scope>/<description>` in lowercase kebab-case, as in `docs/synergy/lesson-3-close-out`. Omit the scope when none applies. Use this form even when a tool assigns another name.
+- Use Conventional Commits for pull request titles, as in `docs(synergy): close out lesson 3`. Match the branch type and scope. Omit the parentheses when there is no scope. Start the summary in lowercase. The title becomes the squash commit subject on `main`.
 - Submit changes to `main` through a pull request. Wait for the CI `checks` job to pass and use squash merge only.

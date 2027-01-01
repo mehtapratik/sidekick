@@ -210,7 +210,7 @@ The starting branch already changed 20 docs pages for the older layout (noun fol
 paths. Rules for the docs: `updated` and `version` in the frontmatter move once per PR compared with
 `main`, and `node scripts/check-content.mjs` must pass.
 
-- `08-engineering/architecture-invariants.md`: replace the section of D332 with the text
+- `08-ai-coding-harness/architecture-invariants.md`: replace the section of D332 with the text
   below, and correct the examples in D275, D331 and "File names inside a package". The file name
   rules stay (plural for many rows, singular for one concept, the table's name for a table, the
   action for an operation).
@@ -220,7 +220,7 @@ paths. Rules for the docs: `updated` and `version` in the frontmatter move once 
   and have one post note each, which links to that table. Correct those notes if they describe the
   older layout.
 - `03-system-design/functional-design/04-synergy/00-overview.md` and `content-sequence.md`,
-  `non-functional/security/row-level-security.md`, `08-engineering/agent-guide.md`,
+  `non-functional/security/row-level-security.md`, `08-ai-coding-harness/agent-guide.md`,
   `feature-package-work.md` and `backlogged-unplanned.md` (B25 and B41: B41 is done by the new rule;
   check whether B25 is settled too).
 - `02-prd/03-features/01-synergy/` and the plans of later phases describe intent. Change them only
@@ -681,7 +681,7 @@ that #117 added.
   order of checks, errors and usage again. The usage section teaches a new developer: one complete
   entity endpoint (`tag/rename-tag.ts` with its route file and one test), one endpoint without
   entities, and the table of section 1.
-- `08-engineering/architecture-invariants.md`: D333 and D334 below, and the example in D273
+- `08-ai-coding-harness/architecture-invariants.md`: D333 and D334 below, and the example in D273
   that names `createErrorResponse`.
 - D268 (text below), D282 (the `params` schema checks the id, not the handler), and each passage
   that says "every write route sets `lockUser`".

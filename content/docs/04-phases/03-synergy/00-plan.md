@@ -5,7 +5,7 @@ title: Synergy
 created: 2026-09-19
 updated: 2027-01-01
 kind: plan
-version: 2.20.0
+version: 2.20.1
 tags:
    - plan
    - living-plan
@@ -140,7 +140,7 @@ After Checkpoint 3a and before I1 (Pratik, 2026-11-06), the App leaves Mantine f
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------ |
 | M1     | Native UI: the token contract and `themes/sidekick.css` in `ui` with the contract check and a pre-paint dark-mode script; `Button` (primary, secondary), `TextInput`, `PasswordInput` and a link in `ui`; login, signup, the app shell and the dashboard on them, with plain markup for `Text`, `Title`, `Paper`, `Stack` and `AppShell`; the form pattern (a native form, zod with key messages, inline `role="alert"` errors) replacing `useForm` and notifications; `@mantine/*`, `postcss-preset-mantine` and `sidekick/no-mantine-style-props` deleted | the platform's `dialog`, `popover` and form validation, a theme with no flash, one form pattern for every later form |        |
 
-M1's docs PR removes Mantine from every live doc it makes false: [[08-engineering/best-practices|best practices]], the [[08-engineering/tag-taxonomy|tag taxonomy]], [[03-system-design/technology-stack|Technology stack]], [[03-system-design/non-functional/css/css—modules|CSS modules]] (the `no-mantine-style-props` line), [[03-system-design/non-functional/testing/testing-layers|Testing layers]], [[03-system-design/non-functional/content/internationalization|Internationalization]], the [[04-phases/living-plan|living plan]] and the Zinsser plan, and Sidekick's README. Finished plans, tasks and walkthroughs keep their historical text; the Front Door walkthrough gets a post note that Mantine was removed in M1. The same holds for every lesson: its docs PR updates each live doc the lesson makes false (Pratik, 2026-11-06).
+M1's docs PR removes Mantine from every live doc it makes false: the [[08-engineering/agent-guide|agent guide]], [[08-engineering/best-practices|best practices]], the [[08-engineering/tag-taxonomy|tag taxonomy]], [[03-system-design/technology-stack|Technology stack]], [[03-system-design/non-functional/css/css—modules|CSS modules]] (the `no-mantine-style-props` line), [[03-system-design/non-functional/testing/testing-layers|Testing layers]], [[03-system-design/non-functional/content/internationalization|Internationalization]], the [[04-phases/living-plan|living plan]] and the Zinsser plan, and Sidekick's README. Finished plans, tasks and walkthroughs keep their historical text; the Front Door walkthrough gets a post note that Mantine was removed in M1. The same holds for every lesson: its docs PR updates each live doc the lesson makes false (Pratik, 2026-11-06).
 
 ## i18n lessons
 
