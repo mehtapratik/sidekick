@@ -5,7 +5,7 @@ title: Synergy
 created: 2026-09-19
 updated: 2027-01-01
 kind: plan
-version: 2.20.1
+version: 2.21.0
 tags:
    - plan
    - living-plan
@@ -32,6 +32,14 @@ The design is settled: [[02-prd/03-features/01-synergy/spec|the Synergy PRD and 
 Phase 3 has two parts. **3a** builds the store, its rules and its API. **3b** resolves and renders links. Only 3a is planned in lessons now: what 3b needs depends on how 3a gets built, so [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]] plans 3b (Pratik, 2026-11-01).
 
 Two more pieces of work run inside Phase 3, from the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo]] PRD. **Lesson 0** moves Arkive into the Sidekick repo before lesson 1, so Synergy is built and recorded in one repo. The **site lessons** S1 to S7 rebuild the public site and move it to ossidekick.com, between Checkpoint 3a and 3b (Pratik, 2026-11-05). Just before them, lesson **M1** replaces Mantine with native `ui` primitives (Pratik, 2026-11-06), and the **i18n lessons** I1 and I2 replace `@sidekick/copy` with next-intl and make the App [[03-system-design/non-functional/content/internationalization|i18n-ready]] (Pratik, 2026-11-05). The site is temporary and stays English with no catalogs ([[D256]]).
+
+## Current state
+
+**The review pause is on** (Pratik, 2026-12-26; still on 2027-01-01). Lessons 0 to 14 are merged. Pratik is taking a final look at Synergy and will open a pull request with proposed code changes.
+
+- Until that pull request merges, do no other work in `packages/platform/synergy` or `packages/foundation/core/src/api`.
+- Checkpoint 3a, M1, the i18n lessons, the site lessons and 3b wait until the review ends.
+- **Next step:** review that pull request against [[D331]] to [[D338]]. Then ask Pratik whether relationships still need a separate phase, and start [[04-phases/03-synergy/01-checkpoint-3a/00-brief|Checkpoint 3a]].
 
 ## Lessons (3a: the store and its API)
 

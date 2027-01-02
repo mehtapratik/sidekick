@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2026-12-31
+updated: 2027-01-01
 kind: plan
-version: 1.22.0
+version: 1.23.0
 status: deferred
 tags:
    - plan
@@ -356,3 +356,11 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** The database holds only test data (Pratik, 2026-12-31, review before 3b).
 
 **When to implement:** Before the first real note, so before task 4.13 of [[04-phases/04-taxila/00-plan|Taxila]] turns the feature on for Pratik's own account.
+
+### B43 — A rate limit on failed creates
+
+**What:** A limit on how many creates one user can fail with 409 `id_in_use`. A create carries an id from the client, so a caller can send ids and learn from the 409 which ones are taken. The answer says "taken" and nothing more ([[D272]]), but only a limit stops the probing.
+
+**Why deferred:** The ids are random UUIDs, so a guess almost never hits, and there are no external users yet (Synergy lesson 6).
+
+**When to implement:** In the hardening before external users arrive, or with API-key rate limiting in Phase 9, whichever comes first. The counter must survive the rolled-back request, so it needs B16.
