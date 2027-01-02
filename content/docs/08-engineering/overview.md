@@ -3,9 +3,9 @@ publish: true
 id: harness.best-practices
 title: Engineering Overview
 created: 2026-09-19
-updated: 2027-01-01
+updated: 2027-01-02
 kind: guidance
-version: 1.4.0
+version: 1.5.0
 tags:
    - guidance
    - agent-guidance
@@ -37,6 +37,7 @@ Use the rows that match your task. Combine them when a change crosses boundaries
 - [[08-engineering/workflows/running-tests|Running Tests]]
 - [[08-engineering/workflows/database-migrations|Database Migrations]]
 - [[08-engineering/workflows/developing-lint-rules|Developing Lint Rules]]
+- [[08-engineering/workflows/docs-pr-review|Reviewing a Docs Pull Request]]
 
 ## Look something up
 
