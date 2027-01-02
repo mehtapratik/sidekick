@@ -26,7 +26,7 @@ The [[03-system-design/non-functional/security/with-api-guard|API guard]] resolv
 
 ## Enforcement
 
-1. ESLint checks route handlers with `sidekick/require-api-guard`. It rejects `'use server'` directives, Pages Router files and `pageExtensions` in Next.js configuration. The Pages Router restriction excludes `apps/www`, where Astro uses `src/pages/`.
+1. ESLint’s `sidekick/require-api-guard` checks that route handlers use the guard. The `no-restricted-syntax` rule rejects `'use server'` directives, Pages Router files and `pageExtensions` in Next.js configuration. The Pages Router restriction excludes `apps/www`, where Astro uses `src/pages/`.
 2. After `next build`, `apps/app/scripts/verify-endpoints.mjs` checks the manifests. It rejects Server Actions, Pages Router entries beyond the built-in allowlist and generated endpoints without a corresponding route source. Static files are allowed.
 
 Before allowing another entry point, design equivalent caller, feature, scope and RLS checks. Update lint and build verification together.

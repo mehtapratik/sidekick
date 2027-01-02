@@ -25,4 +25,4 @@ A variable that only another task needs goes in that task's `passThroughEnv`: `D
 
 - 2026-09-19 · accepted · Env Vars in Turbo JSON
 
-**D27** `rule` #monorepo #env #security: Retired on 2027-01-01. This rule duplicated the build environment decision. superseded-by [[D39]]
+**D27** `rule` #monorepo #env: Retired on 2027-01-01 as a duplicate of [[D39]]. It said: list every environment variable the build reads in the `env` array of the `build` task in `turbo.json`. Its value goes in the Vercel dashboard, but that alone is not enough: Turbo would reuse a stale build after a change. superseded-by [[D39]]

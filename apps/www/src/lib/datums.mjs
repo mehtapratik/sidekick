@@ -62,7 +62,7 @@ const REL = new RegExp(
 export function createFenceTracker() {
    let open = '';
    return (line) => {
-      const marker = line.trimStart().match(/^`{3,}|^~{3,}/)?.[0] ?? '';
+      const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1] ?? '';
       if (!open) {
          open = marker;
          return marker !== '';

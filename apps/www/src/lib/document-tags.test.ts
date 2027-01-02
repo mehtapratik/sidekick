@@ -88,3 +88,21 @@ await test('find body-only tags and skip code, links, escaped hashes and issue n
       ],
    );
 });
+
+await test('a four-space code sample cannot open or close a fence', () => {
+   const body = [
+      '    ```',
+      '',
+      'Keep #visible.',
+      '   ~~~',
+      '    ~~~',
+      'Skip #hidden.',
+      '   ~~~',
+      'Keep #visible.',
+   ].join('\n');
+   const index = indexDocumentTags([{ body, tags: [] }]);
+   assert.deepEqual(
+      index.map(({ tag, inline }) => [tag, inline]),
+      [['visible', 2]],
+   );
+});

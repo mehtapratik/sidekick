@@ -68,7 +68,6 @@ Under tombstones visible, a restore changes only `deleted_at`, the provenance co
 ## Decision history
 
 - 2027-01-01 · clarified · [[D264]] names both places that already record each table’s delete model.
-
 - 2026-12-25 · corrected · The "tombstones hidden" policy has no `deleted_at` term; `entity_mentions` left the list ([[D314]]) (Synergy lesson 11)
 - 2026-12-24 · corrected · `relationships` and `relationship_types` added to the list; both exist since Synergy lesson 6 and are in the catalog test
 - 2026-12-24 · revised · The MVP restores nothing ([[D323]]); the sandbox tables stay "tombstones hidden", and lesson 11 corrects that model's policy (scope review)

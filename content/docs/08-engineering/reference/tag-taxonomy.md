@@ -23,7 +23,7 @@ pnpm -C apps/www exec node scripts/document-tags.mjs
 pnpm -C apps/www exec node scripts/document-tags.mjs rls
 ```
 
-The first command lists tags from `content/docs/` by category and usage. The second lists every note that uses `rls`. Replace `rls` with any tag. Both commands include unpublished and retired notes and exclude personal writings.
+The first command lists every tag in `content/docs/` alphabetically with its counts and categories. The second lists every note that uses `rls`. Replace `rls` with any tag. Both commands include unpublished and retired notes and exclude personal writings.
 
 - **Notes** counts distinct notes across all three sources.
 - **Frontmatter** counts notes that list the tag in `tags`.
