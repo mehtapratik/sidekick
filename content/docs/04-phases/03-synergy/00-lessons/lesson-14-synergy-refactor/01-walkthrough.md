@@ -19,8 +19,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Walkthrough — Review and Refactor
-
 This guide takes you from the code of [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/01-walkthrough|lesson 13]] to the code of today. Before this lesson, one endpoint was spread over `api/`, `repository/`, `contracts/` and `db/`, and each handler repeated the same checks. After it, each operation has one file, each endpoint is a definition, and a feature makes four calls.
 
 It shipped as eight pull requests: [#115](https://github.com/mehtapratik/sidekick/pull/115), [#116](https://github.com/mehtapratik/sidekick/pull/116), [#117](https://github.com/mehtapratik/sidekick/pull/117), [#118](https://github.com/mehtapratik/sidekick/pull/118), [#120](https://github.com/mehtapratik/sidekick/pull/120), [#121](https://github.com/mehtapratik/sidekick/pull/121), [#122](https://github.com/mehtapratik/sidekick/pull/122) and [#119](https://github.com/mehtapratik/sidekick/pull/119), in this order. The list of ideas and the rules that came out of it are in the [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief|brief]].
@@ -101,13 +99,13 @@ The other packages have unit tests too, and this lesson does not change their nu
 
 ---
 
-# Step 1 — Read the code with a partner
+## Step 1 — read the code with a partner
 
 > **What and why:** a review that starts with "what is wrong here?" gives a list of opinions. This one started with "here is how I think it works". Pratik explained the code from memory, and an agent compared each explanation with the files. Each difference was a mistake in the explanation or a mistake in the code. Both are useful.
 
 The agent got two rules: put each idea on a list, and decide nothing. A decision in the middle of the reading stops the reading.
 
-## The prompts
+### The prompts
 
 Before the reading, in the project chat:
 
@@ -439,7 +437,7 @@ The two reports came from another agent and are not published. They gave rows 17
 
 > I am happy with what we've recorded so far. You can handover this to coordinator.
 
-## To repeat it
+### To repeat it
 
 Start a session that can read the repo, and give it this text. We wrote it afterwards, from the way the session worked:
 
@@ -458,7 +456,7 @@ packages/features-registry and the sandbox packages. Do not change any code.
 
 ---
 
-# Step 2 — Decide how to decide
+## Step 2 — decide how to decide
 
 > **What and why:** a list of 27 rows is not a plan. A first session checked each row on `main` and proposed an order. Pratik answered the first row, saw that each row needs its own discussion, and started again with a fresh session.
 
@@ -487,7 +485,7 @@ Later that evening Pratik set the order by importance, not by number:
 
 ---
 
-# Step 3 — `Relationship` is a union on `role` (row 1)
+## Step 3 — `Relationship` is a union on `role` (row 1)
 
 **The problem.** The table `relationships` has three kinds of rows: a solo, a list and a member of a list. They had one type with seven optional fields, because a list has no target. A bug that dropped `toVersion` from a solo still fit the type and the contract.
 
@@ -638,7 +636,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 4 — "State" becomes "availability" (row 2)
+## Step 4 — "state" becomes "availability" (row 2)
 
 **The problem.** A note has a link to a plan, and you delete the plan. The list of links answered `"state": "deleted"` on the link. But the link is alive, and the plan is deleted. A screen that hides the row hides the one fact that the author must see.
 
@@ -710,7 +708,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 5 — Vertical slices (rows 12, 13 and 15)
+## Step 5 — vertical slices (rows 12, 13 and 15)
 
 **The problem.** To read "create a relationship", you opened a handler in `api/`, a part of `repository/relationships.ts` (1,500 lines), the plan files, a contract and a table. Five folders, for one operation.
 
@@ -787,7 +785,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 6 — One endpoint definition (rows 14 and 16)
+## Step 6 — one endpoint definition (rows 14 and 16)
 
 **The problem.** Each of the 20 handlers checked the id, parsed the body, caught the errors and made the answer. This is `rename-tag.ts` after step 5:
 
@@ -906,7 +904,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 7 — One context (row 14)
+## Step 7 — one context (row 14)
 
 **The problem.** `tx`, `actor`, `linkableTypes` and `enabledFeatures` went through almost every function. Pratik's first idea in step 1 was a store that each function can read. The answer was no: with a store, a signature does not show what a function needs, and each test must fill the store first.
 
@@ -979,7 +977,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 8 — The small changes (groups 1 and 2)
+## Step 8 — the small changes (groups 1 and 2)
 
 > How many rows are left to discuss in review recommendation?
 
@@ -1092,7 +1090,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 9 — One call creates and one call saves (row 23)
+## Step 9 — one call creates and one call saves (row 23)
 
 **The problem.** To create a note, the feature made three calls: `createOrReplay`, `registerEntity` and `saveEntityRefs`. A feature that forgets the last one stores a text whose links Synergy does not know. Nothing fails, and the links are not there.
 
@@ -1204,7 +1202,7 @@ git restore --source=FETCH_HEAD --staged --worktree -- . ':!content'
 
 ---
 
-# Step 10 — The rows that need no code (group 3)
+## Step 10 — the rows that need no code (group 3)
 
 Rows 19, 20, 21, 22, 24, 25 and 27. **Card:** "As written, Claude does it".
 
@@ -1219,7 +1217,7 @@ The review session wrote this pull request itself ([#119](https://github.com/meh
 
 ---
 
-# Step 11 — The final check
+## Step 11 — the final check
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -1254,7 +1252,7 @@ git commit -m "refactor(synergy): one file for each operation, one definition fo
 
 ---
 
-# How we ran the agents
+## How we ran the agents
 
 These prompts did not decide any code. They show how one person keeps several agents at work.
 

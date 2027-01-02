@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief]]"
 ---
 
-# Synergy Lesson 8 Walkthrough — Lists and Supersede
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-8-lists-and-supersede/00-brief|lesson 8]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Lesson 6 made solo relationships: one source, one target. This lesson adds two things. A **list** is one source with an ordered list of targets; each **member** is a complete edge with its own target and snapshot, and the database refuses a bad member. A **supersede** is a `superseded-by` link from an old entity to each replacement; the first one asks the user to confirm, then marks the old entity `superseded`, and removing the last one marks it `active` again.
 
 You build: the list columns and a composite foreign key; a position helper on `fractional-indexing`; the list request contracts; list create, member add and `GET /relationships/:id`; member moves and list deletes; error details in the response body; supersede with confirmation; and a file of scenario tests.
@@ -98,11 +96,11 @@ Four rules from the brief decide what the code does:
 
 ---
 
-# Segment 1 — The list columns and the composite FK
+## Segment 1 — the list columns and the composite FK
 
 **Goal:** the database alone refuses a bad list row. No API change yet, apart from the type fallout of a nullable `to_id`.
 
-## Step 1.1 — The concepts, shown
+### Step 1.1 — the concepts, shown
 
 > **What and why:** three facts the schema depends on. Show them before you write the migration.
 
@@ -127,7 +125,7 @@ Four rules from the brief decide what the code does:
 
 3. **MATCH SIMPLE.** Postgres skips a composite foreign key when any of its columns is null. A solo row (`parent_id` null) is not checked by the FK at all. That is why `type` is NOT NULL: a member with a null type would skip the check.
 
-## Step 1.2 — The roles
+### Step 1.2 — the roles
 
 > **What and why:** the three roles as one tuple, so the schema's CHECK and the contract read the same values.
 
@@ -143,7 +141,7 @@ export const RELATIONSHIP_ROLES = ['solo', 'list', 'member'] as const;
 export type RelationshipRole = (typeof RELATIONSHIP_ROLES)[number];
 ```
 
-## Step 1.3 — A byte-ordered text column
+### Step 1.3 — a byte-ordered text column
 
 > **What and why:** Drizzle's `text()` builder does not write `COLLATE "C"`. A `customType` writes the exact SQL type, so `db:generate` emits it. Do not edit the generated SQL instead.
 
@@ -159,7 +157,7 @@ export const bytewiseText = customType<{ data: string }>({
 });
 ```
 
-## Step 1.4 — The schema
+### Step 1.4 — the schema
 
 > **What and why:** the list columns and the constraints that make a bad row impossible. Pratik designed and wrote the FK and the CHECKs.
 
@@ -333,7 +331,7 @@ export const relationships = pgTable(
 - `relationships_parent_position_idx`: two live members of one list cannot share a position. A tombstone can.
 - `relationships_target_check` keeps two trailing spaces (after `AND` and `OR`). drizzle-kit stores the exact text in the snapshot; do not clean them up, or the next `db:generate` writes a new migration.
 
-## Step 1.5 — The migration
+### Step 1.5 — the migration
 
 ```bash
 pnpm db:generate
@@ -387,7 +385,7 @@ pnpm db:migrate
 
 Expected: Synergy applies `0019`. The dev database is now migrated through Synergy `0019`.
 
-## Step 1.6 — The type fallout
+### Step 1.6 — the type fallout
 
 > **What and why:** `to_id`, `to_version` and `to_revision` are now nullable, so TypeScript stops every place that read them as numbers and strings. Narrow the type once, where a query proves a target exists.
 
@@ -712,7 +710,7 @@ pnpm turbo typecheck --output-logs=errors-only
 
 Expected: no errors. Fix any other place it names in the same way. Solo behaviour does not change. The one visible change: every relationship in a response now carries `role` (`"solo"` for every existing row).
 
-## Step 1.7 — The schema tests
+### Step 1.7 — the schema tests
 
 > **What and why:** each test inserts rows in SQL as `app_runtime` and asserts the name of the constraint that refuses them. A test that only expects "it throws" passes for the wrong reason.
 
@@ -967,7 +965,7 @@ describe('relationships table: lists and members', () => {
 
 **How:** `refusedBy` reads `cause.constraint_name` from the Postgres error. `insertList` makes a list with two members. The tests cover: a valid list sorts by bytes (`Zz` before `a0`); a member of a member (FK); another `from` or `type` (FK); a list with a target, and a solo or member without one (target CHECK); a member without parent or position, and a solo with one (member CHECK); two live members at one position (unique index), with a tombstone allowed; a type change on a member or on a list with members (FK, NO ACTION).
 
-## Verify segment 1
+### Verify segment 1
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -981,11 +979,11 @@ Run the closing check. Commit and push: `feat(synergy): add list and member colu
 
 ---
 
-# Segment 2 — The position helper and the list contracts
+## Segment 2 — the position helper and the list contracts
 
 **Goal:** a pure, unit-tested way to make a key, and the zod shapes of every list request.
 
-## Step 2.1 — The dependency
+### Step 2.1 — the dependency
 
 ```bash
 pnpm -C packages/platform/synergy add fractional-indexing@^4.0.0
@@ -993,7 +991,7 @@ pnpm -C packages/platform/synergy add fractional-indexing@^4.0.0
 
 Expected: `"fractional-indexing": "^4.0.0"` in `SYN/package.json`. If a later `typecheck` fails on a missing package in `node_modules` (Pratik's failed on `@emnapi/core`), run `pnpm install --frozen-lockfile`.
 
-## Step 2.2 — The position helper
+### Step 2.2 — the position helper
 
 > **What and why:** our own wrapper around the library. The library returns a key for swapped neighbours (`'a1'`, `'a0'` gives `a0V`) without an error, and throws only for equal keys, with an empty message. The guard turns both into a clear bug.
 
@@ -1104,7 +1102,7 @@ describe('createRelationshipPositions', () => {
 
 **How:** the helper takes keys, never ids. The repository reads the neighbour keys under the user lock (segments 3 and 4). `createRelationshipPositions(3)` gives `a0`, `a1`, `a2`; a count of 0 gives `[]`. The byte-order test is the reason for `COLLATE "C"`: JavaScript's `<` compares UTF-16 code units, Postgres `"C"` compares bytes, and they agree for the keys' alphabet `0-9A-Za-z`.
 
-## Step 2.3 — The request contracts
+### Step 2.3 — the request contracts
 
 > **What and why:** one body per role, as a discriminated union on `role`. A body with no `role` is a solo, as before.
 
@@ -1391,7 +1389,7 @@ describe('relationshipWithMembersSchema', () => {
 });
 ```
 
-## Verify segment 2
+### Verify segment 2
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only
@@ -1405,11 +1403,11 @@ Run the closing check. Commit and push: `feat(synergy): add the position helper 
 
 ---
 
-# Segment 3 — Create a list, add a member, read a list in order
+## Segment 3 — create a list, add a member, read a list in order
 
 **Goal:** `POST /relationships` makes a list with its members or adds one member, and `GET /relationships/:id` reads a list in order.
 
-## Step 3.1 — Two error codes
+### Step 3.1 — two error codes
 
 File: `SYN/src/contracts/errors.ts`. Add to `SYNERGY_ERROR_CODE`:
 
@@ -1429,7 +1427,7 @@ The final file is in step 5.2.
 
 **How:** 400 means the request alone is wrong (a zod schema could refuse it). 422 means a well-formed request that a rule over stored data or the row's role refuses. 409 means a conflict with a row's state ([[D287]]).
 
-## Step 3.2 — Where a new member goes
+### Step 3.2 — where a new member goes
 
 > **What and why:** a pure function that finds the two keys a new member goes between. The repository reads the members and passes them in.
 
@@ -1548,7 +1546,7 @@ describe('findRelationshipNeighbourPositions', () => {
 
 **How:** `insertAfterId` is a required parameter, so a caller cannot forget it and append by accident. An empty list gives two `undefined` keys, and the helper then makes `a0`.
 
-## Step 3.3 — The repository: read members, create a list, add a member
+### Step 3.3 — the repository: read members, create a list, add a member
 
 File: `SYN/src/repository/relationships.ts`. The final import block of the file:
 
@@ -2005,7 +2003,7 @@ export const addListMember = withUserLock(async function addListMember(
 - The members are read back with `listMembers` after the insert. `RETURNING` does not promise the order of a multi-row insert, and `listMembers` is the one definition of list order, shared with `GET`.
 - `addListMember` reads all live members and lets the pure function pick the neighbours. A list is small.
 
-## Step 3.4 — The replay rules
+### Step 3.4 — the replay rules
 
 > **What and why:** a repeated create by id answers 201 only when the stored rows are still what this request would create ([[D272]]). The rules are pure, so they get unit tests ([[D276]]).
 
@@ -2253,7 +2251,7 @@ describe('matchesMemberCreate', () => {
 
 **How:** the solo rule now also requires `role === 'solo'`. Before, a member with the same ends and type would replay as a solo create. A list replays only when its live members are the request's members, in the request's order. A member replay does not compare the place: the server chose it, and the member may have moved since.
 
-## Step 3.5 — The create handler
+### Step 3.5 — the create handler
 
 File: `SYN/src/api/relationship.ts`. Add under `toRelationship`:
 
@@ -2524,7 +2522,7 @@ async function createMemberOrReplay(
 
 **How:** the handler parses the union and `createOrReplayByRole` picks one path per role. Each path has its own find, match and create, and each answers the body for its role. The `Idempotency-Key` path is unchanged: it stores `result.body`, which is a list with its members for a list create.
 
-## Step 3.6 — The read handler and the route
+### Step 3.6 — the read handler and the route
 
 File: `SYN/src/api/read-relationship.ts` (new)
 
@@ -2613,7 +2611,7 @@ export const DELETE = withApiGuard(deleteRelationshipHandler, {
 
 **How:** a read changes nothing, so the route has no `lockUser`, and it reads no entity content, so it checks no entitlement. A malformed, missing, deleted or foreign id answers 404 ([[D282]]).
 
-## Step 3.7 — The tests
+### Step 3.7 — the tests
 
 File: `SYN/tests/integration/relationship-lists.test.ts` (new). The repository tests. Its head (helpers), the `createRelationshipList` and `addListMember` blocks, and the readers block at the end:
 
@@ -3491,7 +3489,7 @@ describe('GET /api/synergy/relationships/:id', () => {
 
 **How:** the repository tests and the route tests are two files because only the route tests need the Supabase mock. The roll-up's rows are proved at their source, `listOutgoingReferences`; the entity's relationship list is proved over HTTP (the last test of the API file).
 
-## Verify segment 3
+### Verify segment 3
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only
@@ -3511,15 +3509,15 @@ Undo each change. Run the closing check. Commit and push: `feat(synergy): create
 
 ---
 
-# Segment 4 — Move and remove members, delete a list
+## Segment 4 — move and remove members, delete a list
 
 **Goal:** a member moves with one write, and a list delete takes its members with it.
 
-## Step 4.1 — The fixed type code
+### Step 4.1 — the fixed type code
 
 File: `SYN/src/contracts/errors.ts`. Add `TYPE_FIXED: 'type_fixed'` to `SYNERGY_ERROR_CODE` and `[SYNERGY_ERROR_CODE.TYPE_FIXED]: HTTP_STATUS.UNPROCESSABLE_CONTENT` to `SYNERGY_ERROR_STATUS`. The final file is in step 5.2.
 
-## Step 4.2 — Where a moved member goes
+### Step 4.2 — where a moved member goes
 
 > **What and why:** the pure decision "is it already there?". It answers the member's new key, or its own key when it already sits in the asked place. The plan then sees no change, and a repeated move writes nothing ([[D272]]).
 
@@ -3627,7 +3625,7 @@ describe('createMovedRelationshipPosition', () => {
 
 **How:** the moved member is taken out of the list first, then `findRelationshipNeighbourPositions` finds the new neighbours. If the member's key already sorts between them, it keeps its key. `after` equal to the member's own id keeps its place.
 
-## Step 4.3 — The updated fields and the plan
+### Step 4.3 — the updated fields and the plan
 
 File: `SYN/src/repository/outbox.ts`. Add above `RelationshipEnds`, and type `relationship.updated`'s `fields` with it:
 
@@ -3982,7 +3980,7 @@ describe('createRelationshipUpdatePlan for superseded-by', () => {
 });
 ```
 
-## Step 4.4 — The repository: move, update, delete
+### Step 4.4 — the repository: move, update, delete
 
 File: `SYN/src/repository/relationships.ts`. A list has no target, so `requireAllowedChange` checks only its source:
 
@@ -4356,7 +4354,7 @@ export const deleteRelationship = withUserLock(
 - `DELETE` and `PATCH { attached: false }` on a list both call `deleteListMembers`. Without the `PATCH` path, a detached list would leave live members behind.
 - A list with no members stays a list and stays readable.
 
-## Step 4.5 — The tests
+### Step 4.5 — the tests
 
 File: `SYN/tests/integration/relationship-lists.test.ts`. Add these two blocks after the `addListMember` block:
 
@@ -4655,7 +4653,7 @@ describe('deleting a list and its members', () => {
 
 **How:** "records nothing for a list that is already deleted" counts only that list's outbox rows: the outbox table is shared with test files that run in parallel. "writes one row" checks `updated_at` of the other members.
 
-## Verify segment 4
+### Verify segment 4
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only
@@ -4673,11 +4671,11 @@ Undo each change. Run the closing check. Commit and push: `feat(synergy): move l
 
 ---
 
-# Segment 5 — Supersede with confirmation
+## Segment 5 — supersede with confirmation
 
 **Goal:** the first `superseded-by` link asks for confirmation, then marks the old entity; the last removal sets it back; nothing else can break that rule.
 
-## Step 5.1 — Error details in core
+### Step 5.1 — error details in core
 
 > **What and why:** `createErrorResponse` wrote only `{ code }`. The confirmation must carry a count. One optional argument keeps one error path.
 
@@ -4753,7 +4751,7 @@ describe('createErrorResponse', () => {
 
 **How:** `code` is written last in the object, so a detail named `code` can never replace it. Details are values only (counts, ids, flags), never words ([[D201]]).
 
-## Step 5.2 — Synergy's errors
+### Step 5.2 — Synergy's errors
 
 File: `SYN/src/repository/errors.ts` (final form)
 
@@ -4945,7 +4943,7 @@ describe('createSynergyErrorResponse', () => {
 
 **How:** `readonly code` and `readonly details` are parameter properties: they declare and assign the fields. `SynergyError` gets no `status` field; `SYNERGY_ERROR_STATUS` stays the one source.
 
-## Step 5.3 — The type name
+### Step 5.3 — the type name
 
 File: `SYN/src/contracts/relationship-type.ts`. Add under `RelationshipKind`:
 
@@ -4961,7 +4959,7 @@ It is not exported from `contracts/index.ts` until a client needs it. Now type t
 
 `superseded-by` already exists as a seeded system row in `relationship_types` (kind `reference`, `is_system` true) since lesson 6. No migration.
 
-## Step 5.4 — The status writes
+### Step 5.4 — the status writes
 
 File: `SYN/src/repository/entities.ts`. One private writer, the public `setEntityStatus` on top of it, and the two marks:
 
@@ -5111,7 +5109,7 @@ export function markEntityActive(
 - `setEntityStatus` (the status `PATCH`) refuses a superseded entity with `entity_superseded` (409). Only its `superseded-by` links decide its status then.
 - `markEntitySuperseded` and `markEntityActive` fix the status by their names, so a caller cannot pass the wrong one. They also move a tombstone, so a restore in lesson 11 brings back a status that matches the links.
 
-## Step 5.5 — The supersede in the relationship writes
+### Step 5.5 — the supersede in the relationship writes
 
 File: `SYN/src/repository/relationships.ts`. The count of referencers, under `requireLinkableTarget`:
 
@@ -5313,7 +5311,7 @@ Then type the calls to it in `updateRelationship` and `deleteRelationship` (step
 - The status change runs in the link's transaction, under the same lock. The outbox gets `relationship.created` and `entity.status_changed` in one transaction.
 - The supersede is always stored from the old entity: "B supersedes A" from B's page sends `{ fromId: A, toId: B, type: 'superseded-by' }`. `supersedes` is only the inverse label; `type: 'supersedes'` is 404.
 
-## Step 5.6 — The tests
+### Step 5.6 — the tests
 
 File: `SYN/tests/integration/supersede.test.ts` (new)
 
@@ -5708,7 +5706,7 @@ describe('markEntitySuperseded and markEntityActive', () => {
 });
 ```
 
-## Verify segment 5
+### Verify segment 5
 
 ```bash
 pnpm turbo test --output-logs=errors-only
@@ -5726,11 +5724,11 @@ Undo each change. Run the closing check. Commit and push: `feat(synergy): supers
 
 ---
 
-# Segment 6 — The scenario tests and the exit check
+## Segment 6 — the scenario tests and the exit check
 
 **Goal:** one file that tells the lesson's scenarios from a reader's view, then the code PR. The coach wrote this file at Pratik's request. No production code changed.
 
-## Step 6.1 — The scenario file
+### Step 6.1 — the scenario file
 
 File: `SYN/tests/integration/lists-and-supersede.test.ts` (new)
 
@@ -6038,7 +6036,7 @@ describe('a task is replaced by two others', () => {
 
 **How:** every scenario goes through the real guard and handlers. `viewNote` reads the roll-up from `GET /entities/:id` and the note's links from `GET .../relationships`. The database refusals (a member of a member, another `from` or `type`) stay in `relationship-lists-schema.test.ts` and are named in a comment, not repeated. The earlier files keep the edge cases.
 
-## Step 6.2 — The backlog items
+### Step 6.2 — the backlog items
 
 File: `content/docs/04-phases/backlogged-unplanned.md`. Add B27 and B28 at the end:
 
@@ -6050,7 +6048,7 @@ File: `content/docs/04-phases/backlogged-unplanned.md`. Add B27 and B28 at the e
 
 Each item has three paragraphs (What, Why deferred, When to implement); copy them from the file.
 
-## Verify segment 6
+### Verify segment 6
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -6062,7 +6060,7 @@ Run the closing check. Then push the branch and open the code PR `feat(synergy):
 
 ---
 
-# After the lesson
+## After the lesson
 
 1. The squash-merged PR is [sidekick#90](https://github.com/mehtapratik/sidekick/pull/90). With lesson 5, it proves the Phase 3 exit criterion "deprecate and supersede work".
 2. The dev database is migrated through Synergy `0019`. Tests: integration core 41, synergy 189, sandbox-notes 11, sandbox-tasks 11; unit core 43, synergy 117.

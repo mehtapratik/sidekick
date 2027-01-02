@@ -14,15 +14,13 @@ tags:
 status: completed
 ---
 
-# Checkpoint B — Step-by-Step Walkthrough
-
 > **Goal:** Add shared TypeScript config, Prettier, ESLint with dependency boundary enforcement, and wire everything into Turborepo pipelines.
 >
 > **Prerequisite:** Checkpoint A completed — monorepo scaffold exists, `pnpm install` passes.
 
 ---
 
-## Step 1 — Create `tsconfig.base.json`
+## Step 1 — create `tsconfig.base.json`
 
 Create `tsconfig.base.json` at the repo root. This is the single source of truth for TypeScript settings shared across every package.
 
@@ -42,7 +40,7 @@ Create `tsconfig.base.json` at the repo root. This is the single source of truth
 
 ---
 
-## Step 2 — Update all package `tsconfig.json` files to extend the base
+## Step 2 — update all package `tsconfig.json` files to extend the base
 
 For `apps/cli`, `packages/core`, `packages/ui`, `packages/features-registry` — replace the full `tsconfig.json` with:
 
@@ -85,7 +83,7 @@ For `apps/web` — extend the base but keep all Next.js-specific options:
 
 ---
 
-## Step 3 — Add `typecheck` script to `apps/web`
+## Step 3 — add `typecheck` script to `apps/web`
 
 The Next.js scaffolder doesn't add a `typecheck` script. Add it to `apps/web/package.json`:
 
@@ -101,7 +99,7 @@ The Next.js scaffolder doesn't add a `typecheck` script. Add it to `apps/web/pac
 
 ---
 
-## Step 4 — Install Prettier
+## Step 4 — install Prettier
 
 ```bash
 pnpm add -D -w prettier
@@ -111,7 +109,7 @@ The `-w` flag installs at the workspace root so all packages share it.
 
 ---
 
-## Step 5 — Create `.prettierrc.json`
+## Step 5 — create `.prettierrc.json`
 
 Create `.prettierrc.json` at the repo root:
 
@@ -129,7 +127,7 @@ Create `.prettierrc.json` at the repo root:
 
 ---
 
-## Step 6 — Install ESLint and plugins
+## Step 6 — install ESLint and plugins
 
 ```bash
 pnpm add -D -w eslint @eslint/js typescript-eslint eslint-plugin-boundaries
@@ -137,7 +135,7 @@ pnpm add -D -w eslint @eslint/js typescript-eslint eslint-plugin-boundaries
 
 ---
 
-## Step 7 — Create `eslint.config.js`
+## Step 7 — create `eslint.config.js`
 
 Create `eslint.config.js` at the repo root. Note: ESLint 9's flat config **requires a `.js` file** — there is no JSON alternative.
 
@@ -193,7 +191,7 @@ export default defineConfig(
 
 ---
 
-## Step 8 — Add `format` scripts and `type: module` to root `package.json`
+## Step 8 — add `format` scripts and `type: module` to root `package.json`
 
 Update root `package.json`:
 
@@ -235,7 +233,7 @@ Key additions:
 
 ---
 
-## Step 9 — Update `lint` script in every package
+## Step 9 — update `lint` script in every package
 
 Replace `"lint": "echo 'lint not configured yet'"` with `"lint": "eslint ."` in:
 
@@ -247,7 +245,7 @@ Replace `"lint": "echo 'lint not configured yet'"` with `"lint": "eslint ."` in:
 
 ---
 
-## Step 10 — Install and verify
+## Step 10 — install and verify
 
 ```bash
 pnpm install
@@ -269,7 +267,7 @@ Approve `sharp` and `unrs-resolver`. If `apps/web` lint fails with the same erro
 
 ---
 
-## Checkpoint B Exit Criteria
+## Checkpoint B exit criteria
 
 - [ ] `pnpm turbo lint` — 5 packages, all successful
 - [ ] `pnpm turbo typecheck` — 5 packages, all successful
@@ -280,7 +278,7 @@ Approve `sharp` and `unrs-resolver`. If `apps/web` lint fails with the same erro
 
 ---
 
-## What's Next
+## What's next
 
 Checkpoint C confirms `pnpm turbo build` and `pnpm turbo dev` work end-to-end, then adds the root `README.md`.
 

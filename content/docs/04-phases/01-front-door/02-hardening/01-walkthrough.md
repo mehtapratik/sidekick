@@ -1,7 +1,7 @@
 ---
 publish: true
 id: build.pre-2
-title: "Front Door: Hardening Walkthrough"
+title: "Front Door Walkthrough: Foundation Hardening"
 created: 2026-10-16
 updated: 2026-11-08
 kind: guidance
@@ -21,8 +21,6 @@ applies_to:
    - "[[04-phases/01-front-door/02-hardening/00-plan]]"
 ---
 
-# Pre-2 Walkthrough — Foundation Hardening
-
 This guide walks through reproducing Pre-2 step by step. It assumes you have completed Phase 1.1: `app_runtime` exists, migrations `0000`–`0003` are applied, `withRLS` wraps queries in a transaction, and `DATABASE_URL` connects as `app_runtime` through the transaction pooler.
 
 Pre-2 makes that foundation reproducible on a fresh database, proves it with automated tests, and enforces its boundaries with tools — before Phase 2 writes the first API guard.
@@ -31,7 +29,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Task Pre-2.1 — Create `app_runtime` in a Migration
+## Task Pre-2.1 — create `app_runtime` in a migration
 
 > **What and why:** `app_runtime` was created by hand in the SQL editor, so a fresh database fails at migration `0001`'s first `GRANT … TO app_runtime`. The migration must create the role itself — without committing a password.
 
@@ -76,7 +74,7 @@ ALTER ROLE app_runtime WITH LOGIN PASSWORD 'your-strong-password';
 
 ---
 
-## Task Pre-2.2 — Configure `postgres.js` for the Transaction Pooler
+## Task Pre-2.2 — configure `postgres.js` for the transaction pooler
 
 > **What and why:** `DATABASE_URL` uses Supavisor's transaction mode (port 6543), which can hand each transaction a different Postgres connection. A named prepared statement lives on one Postgres connection, so `postgres.js` would later reference a statement the new connection never saw.
 
@@ -98,7 +96,7 @@ The full file appears in Pre-2.4.
 
 ---
 
-## Task Pre-2.3 — Version the Profile Trigger and Add the Foreign Key
+## Task Pre-2.3 — version the profile trigger and add the foreign key
 
 > **What and why:** The trigger that creates a `profiles` row on signup existed only in the live database, and `profiles.id` had no foreign key to `auth.users`. A fresh database got neither.
 
@@ -200,7 +198,7 @@ pnpm --filter @sidekick/core db:migrate
 
 ---
 
-## Task Pre-2.4 — Make `withRLS` the Only Public Database Entry Point
+## Task Pre-2.4 — make `withRLS` the only public database entry point
 
 > **What and why:** The raw Drizzle client was exported as freely as `withRLS`. As `app_runtime` it fails closed (zero rows), but a forgotten `withRLS` returns silently empty results, and the admin client bypasses RLS entirely. Make the safe path the only easy one.
 
@@ -341,7 +339,7 @@ All three imports must be reported.
 
 ---
 
-## Task Pre-2.5 — Prove RLS with an Integration Test
+## Task Pre-2.5 — prove RLS with an integration test
 
 > **What and why:** Every earlier check inspected configuration. This test runs the real `withRLS` against a real database built from the migrations alone, as `app_runtime`, and proves isolation and fail-closed behavior on every run.
 
@@ -631,7 +629,7 @@ Expected: `Tests  3 passed (3)`.
 
 ---
 
-## Task Pre-2.6 — Add CI
+## Task Pre-2.6 — add CI
 
 > **What and why:** Run every check, including the RLS proof, on every push and pull request — on pinned versions, so CI behaves the same next month.
 
@@ -695,7 +693,7 @@ jobs:
 
 ---
 
-## Task Pre-2.7 — Reconcile `.env.example`
+## Task Pre-2.7 — reconcile `.env.example`
 
 > **What and why:** `.env.example` still used Supabase's old key names and lacked `DATABASE_DIRECT_URL`, so a new environment following it got a broken app and broken migrations.
 
@@ -738,7 +736,7 @@ Next.js copies every `NEXT_PUBLIC_*` value into the browser bundle — never giv
 
 ---
 
-## Task Pre-2.8 — Enforce Package Boundaries
+## Task Pre-2.8 — enforce package boundaries
 
 > **What and why:** All packages shared one boundary type, so nothing stopped `core` from importing a feature package. Model the documented direction — apps → registry → features → foundation — as separate element types.
 
@@ -808,9 +806,9 @@ cd packages/core && printf "import '../../copy/src/app';\n" | pnpm exec eslint -
 
 ---
 
-## Task Pre-2.9 — Guard Every Request Entry Point
+## Task Pre-2.9 — guard every request entry point
 
-> **What and why:** The proxy does not authenticate `/api` routes; `withApiGuard` will. A route handler exported without it is public. Next.js can also serve requests through Server Actions, the Pages Router, and a changed `pageExtensions` — so close those too, then verify what the build actually serves.
+> **What and why:** The proxy does not authenticate `/api` routes; `withApiGuard` will. A route handler exported without it is public. Next.js can also serve requests through Server Actions, the Pages Router, and a changed `pageExtensions` ([[D341]]) — so close those too, then verify what the build actually serves.
 
 ### A custom rule for route handlers
 
@@ -1070,11 +1068,11 @@ console.log('verify-endpoints: every served endpoint is a lint-checked route han
     "build": "dotenv -e ../../.env.local -- next build && node scripts/verify-endpoints.mjs",
 ```
 
-8. Verify both layers. Temporarily add a Server Action used by a page in a normal folder (not one starting with `_` — App Router folders starting with `_` are private and never built), a `src/pages/api/probe.ts`, and a `src/app/sitemap.ts`. Lint reports the first two; `pnpm --filter web build` fails listing all three. Remove them and rebuild.
+8. Verify both layers ([[D341]]). Temporarily add a Server Action used by a page in a normal folder (not one starting with `_` — App Router folders starting with `_` are private and never built), a `src/pages/api/probe.ts`, and a `src/app/sitemap.ts`. Lint reports the first two; `pnpm --filter web build` fails listing all three. Remove them and rebuild.
 
 ---
 
-## Task Pre-2.10 — Set Up the Docs Vault on Install
+## Task Pre-2.10 — set up the docs vault on install
 
 > **What and why:** `docs/` — and `AGENTS.md`, which links into it — are symlinks to the sibling Arkive checkout. A fresh clone or cloud agent environment started with no instructions at all.
 
@@ -1153,7 +1151,7 @@ done('docs/ and AGENTS.md now resolve.');
 
 ---
 
-## Task Pre-2.11 — Show a "Check Your Email" State After Signup
+## Task Pre-2.11 — show a "Check Your Email" state after signup
 
 > **What and why:** With "Confirm email" on, `signUp` succeeds with `session: null`. Redirecting to `/dashboard` bounced the user to `/login` with no explanation.
 
@@ -1195,7 +1193,7 @@ The page component holds `const [unverifiedEmail, setUnverifiedEmail] = useState
 
 ---
 
-## Task Pre-2.12 — Pin Node and Format on Commit
+## Task Pre-2.12 — pin Node and format on commit
 
 > **What and why:** Node was pinned in CI but not locally, and formatting depended on remembering to run Prettier. Make one file the source of the Node version, refuse other majors, and format staged files on every commit.
 
@@ -1287,7 +1285,7 @@ packages/core/src/db/migrations/meta/
 
 ---
 
-## Task Pre-2.13 — Protect `main`
+## Task Pre-2.13 — protect `main`
 
 > **What and why:** From here on, changes reach `main` only through pull requests that pass CI.
 
@@ -1312,7 +1310,7 @@ It lists `pull_request`, `required_status_checks` (`checks`), `deletion` and `no
 
 ---
 
-## Additional — ESLint Best-Practice Rules
+## Additional — ESLint best-practice rules
 
 > **What and why:** The config had only the base presets. Type-only imports were unchecked, promises could be silently dropped, and the React Hooks and Next.js rules were installed but never loaded.
 
@@ -1397,7 +1395,7 @@ pnpm --filter web remove eslint-config-next
 
 ---
 
-## Additional — Upgrade Every Dependency to the Newest Supported Version
+## Additional — upgrade every dependency to the newest supported version
 
 > **What and why:** Migrations are cheaper while the codebase is small. "Newest" means the newest version that is **stable, supported by production, and supported by the rest of the toolchain** — not simply `latest`. ESLint 9 reached end of life on 2026-08-06, and Node 22 reaches it on 2027-04-30.
 
@@ -1544,7 +1542,7 @@ const tsProjects = [
 
 5. Add `'**/next-env.d.ts'` to `ignores` — Next.js generates it, and it imports build output under `.next/`.
 
-6. Prove every migrated rule still fires **from inside a package** with real temporary files — a duplicate import, a `core → copy` import, an import cycle, an undeclared dependency (a real package such as `prettier`), a raw-client import, and a `'use server'` file — then delete them. A green lint run alone proves nothing: a misconfigured plugin passes silently.
+6. Prove every migrated rule still fires **from inside a package** with real temporary files — a duplicate import, a `core → copy` import, an import cycle, an undeclared dependency (a real package such as `prettier`), a raw-client import, and a `'use server'` file ([[D341]]) — then delete them. A green lint run alone proves nothing: a misconfigured plugin passes silently.
 
 ### Renovate
 
@@ -1631,7 +1629,7 @@ All pass locally and in CI, and `main` accepts changes only through pull request
 
 ---
 
-## Post note — Prove the Data API Roles Are Locked Out (added 2026-10-23)
+## Post note — prove the data API roles are locked out (added 2026-10-23)
 
 This goes with [[04-phases/01-front-door/01-row-level-security/01-walkthrough|Phase 1.1's post note]], which revokes `anon` and `authenticated`. Sidekick added it after Phase 2 lesson 3 ([sidekick#17](https://github.com/mehtapratik/sidekick/pull/17)). Do it here, after Task Pre-2.5.
 
@@ -1740,7 +1738,7 @@ describe('Data API roles', () => {
 
 ---
 
-## Post note — Create the Database Client on First Use (added 2026-10-23)
+## Post note — create the database client on first use (added 2026-10-23)
 
 Sidekick changed this in Phase 2 lesson 6 ([sidekick#21](https://github.com/mehtapratik/sidekick/pull/21)), when `/api/health` became the first route to import the database. Do it here, in place of Task Pre-2.4's steps 2 and 3, so you end up with the same code.
 
@@ -1814,7 +1812,7 @@ export async function withRLS<T>(userId: string, fn: RlsTxHandler<T>): Promise<T
 
 ---
 
-## Post note — A Fifth Element Type for `ops`, and a Second User of `DATABASE_DIRECT_URL` (added 2026-10-24)
+## Post note — a fifth element type for `ops`, and a second user of `DATABASE_DIRECT_URL` (added 2026-10-24)
 
 Phase 2 lesson 7 ([sidekick#23](https://github.com/mehtapratik/sidekick/pull/23), [[04-phases/02-gatekeeper/lessons/lesson-7-ops/01-walkthrough|walkthrough]]) changed two things this walkthrough set up. Following this guide alone still ends at a working repo; these are the additions.
 
@@ -1841,6 +1839,6 @@ Without the element, `packages/ops` would match `packages/*` as `foundation`, wh
 # and the ops scripts (packages/ops, pnpm ops:…).
 ```
 
-## Post note — `setup-docs` Removed in Synergy Lesson 0 (added 2026-11-08)
+## Post note — `setup-docs` removed in Synergy lesson 0 (added 2026-11-08)
 
 Synergy [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|Lesson 0]] moved the vault into this repo as `content/docs/`. Task Pre-2.10's `docs` symlink, `scripts/setup-docs.mjs` and the `docs:setup` and `postinstall` scripts are gone, and `AGENTS.md` links to `content/docs/08-engineering/agent-guide.md`. Skip Task Pre-2.10.

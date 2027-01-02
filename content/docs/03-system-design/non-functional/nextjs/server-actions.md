@@ -1,11 +1,11 @@
 ---
 publish: true
 id: system-design.non-functional.nextjs.server-actions
-title: Server Actions
+title: Guarded Next.js API Entry Points
 created: 2026-09-19
-updated: 2026-11-08
+updated: 2027-01-01
 kind: spec
-version: 2.0.1
+version: 2.1.0
 tags:
    - system-design
    - nextjs
@@ -14,13 +14,23 @@ tags:
    - authentication
 ---
 
-Server Actions are not allowed. Every read and write goes through the public API — App Router route handlers wrapped in [[with-api-guard|withApiGuard]] — following the [[request-flow]] standard (`UI -> Repository -> API -> DB`) and the [[api-first]] architecture.
+**D341** `decision` #nextjs #api #security: Sidekick exposes API endpoints only through App Router route handlers wrapped in `withApiGuard`. We prohibit Server Actions, the Pages Router and custom `pageExtensions` so every endpoint passes through the same checks. derived-from [[D48]] related-to [[D4]]
 
-**Why:** Next.js turns each `'use server'` function into a public `POST` endpoint. Its action ID ships in the browser bundle, so anyone can call it directly, with any arguments, signed in or not. `withApiGuard` cannot wrap a Server Action: an action receives arguments or `FormData` instead of a `Request` and returns a value instead of a `Response`. A Server Action would also be a second write path beside the API, which the planned offline sync engine would not see.
+## Why we chose one entry point
 
-**Enforcement:**
+The [[03-system-design/non-functional/security/with-api-guard|API guard]] resolves the caller and checks feature access and scope before the handler runs. It applies row-level security in the request transaction. The [[08-engineering/standards/api|API standard]] describes how to define a route.
 
-- Lint: `no-restricted-syntax` reports any `'use server'` directive in the monorepo.
-- Build: `apps/app/scripts/verify-endpoints.mjs` fails the build if Next.js's server-reference manifest contains any Server Action, regardless of how it was written.
+- **Server Actions** expose a separate POST entry point. An action accepts arguments or `FormData` and returns a value. The guard expects a `Request` and returns a `Response`. An action would also create a write path outside the API that the planned offline sync engine would miss.
+- **The Pages Router** can serve endpoints from `pages/api/`. The guard lint rule checks App Router route files, so it would miss those endpoints.
+- **Custom `pageExtensions`** can change which files Next.js treats as routes. Keeping the defaults lets the lint rule and build check recognize the same filenames.
 
-**Changing this decision:** design a guarded pattern first — the same caller resolution, feature entitlement, scope, and RLS steps as `withApiGuard` — then lift the lint ban and the build check together, deliberately.
+## Enforcement
+
+1. ESLint checks route handlers with `sidekick/require-api-guard`. It rejects `'use server'` directives, Pages Router files and `pageExtensions` in Next.js configuration. The Pages Router restriction excludes `apps/www`, where Astro uses `src/pages/`.
+2. After `next build`, `apps/app/scripts/verify-endpoints.mjs` checks the manifests. It rejects Server Actions, Pages Router entries beyond the built-in allowlist and generated endpoints without a corresponding route source. Static files are allowed.
+
+Before allowing another entry point, design equivalent caller, feature, scope and RLS checks. Update lint and build verification together.
+
+## Decision history
+
+- 2027-01-01 · Recorded the existing restrictions from [[04-phases/01-front-door/02-hardening/01-walkthrough#Ban the other entry points|Front Door hardening]] under one ID.

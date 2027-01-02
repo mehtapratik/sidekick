@@ -5,7 +5,7 @@ title: Database
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.10.0
+version: 1.11.0
 tags:
    - guidance
    - database
@@ -19,11 +19,18 @@ tags:
 
 **D11** `rule` #database #soft-delete: Filter soft-deleted rows out of reads. For tables with visible tombstones, use the repository and make each query explicit about whether it needs live rows. See [[08-engineering/standards/features/synergy|Synergy]].
 
-Name each table’s [[03-system-design/non-functional/database/delete-models|delete model]] in its schema. Choose hard delete, hidden tombstones, visible tombstones or append-only. Register new tables in the delete models note and Core’s catalog test.
+## Add a table
 
-Keep `deleted_at` out of RLS policies. PostgreSQL checks the new row too, so the policy could reject the soft delete. For live rows use `isNull(table.deletedAt)` in the query.
+1. Name the delete model in the schema file ([[D264]]). Choose hard delete, hidden tombstones, visible tombstones or append-only.
+2. Register the table and its model in [[03-system-design/non-functional/database/delete-models#Every table|Delete models]] and `packages/foundation/core/tests/integration/catalog.test.ts`.
+
+## Filter soft-deleted rows
+
+Keep `deleted_at` out of RLS policies ([[D340]]). Apply `isNull(table.deletedAt)` in every query for hidden tombstones. For visible tombstones, apply the filter when the caller needs only live rows ([[D66]]).
 
 Check [[08-engineering/standards/security|Security]] before changing policies, privileges or SQL functions.
+
+## Constraints
 
 Prefer a constraint that makes a bad row impossible over a check in code: lesson 8's composite foreign key keeps a list member's source and type equal to its list's ([[D285]]). A composite FK is skipped when any of its columns is null (MATCH SIMPLE), so its columns are NOT NULL or the skip is on purpose. Check the SQL order before applying a [[08-engineering/workflows/database-migrations|migration]].
 

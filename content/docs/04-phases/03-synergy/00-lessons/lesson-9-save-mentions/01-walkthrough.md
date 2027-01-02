@@ -22,7 +22,7 @@ applies_to:
 
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
-# Synergy Lesson 9 Walkthrough — Save Call, Mentions
+<span id="synergy-lesson-9-walkthrough--save-call-mentions"></span>
 
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-9-save-mentions/00-brief|lesson 9]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Until now a link was something a user made in a panel. This lesson lets a link live in a note's text: a word in the note carries a **mark** that names a relationship, and every save of the note tells Synergy which relationships its body mentions. Synergy keeps its own record equal to that list, creates the links the save declares, and removes a link once nothing holds it.
 
@@ -92,11 +92,11 @@ Four rules from the brief decide what the code does:
 
 ---
 
-# Segment 1 — The mark, `extractRefs` and the save contracts
+## Segment 1 — the mark, `extractRefs` and the save contracts
 
 **Goal:** a pure, unit-tested way to read the marks out of a note body, and the zod shapes the save path needs. No database change.
 
-## Step 1.1 — The concept, shown
+### Step 1.1 — the concept, shown
 
 > **What and why:** a Tiptap document is a tree, and a link in text is a mark on a text node. Look at one before you write code that walks it.
 
@@ -128,7 +128,7 @@ A note body is JSON. Nodes (`doc`, `paragraph`, `text`) hold `content`; a `text`
 
 **How:** a mark sits on each text node it covers, so it has no start or end tag. The same word can carry `relationship` and `bold` at once, which a node could not do. The mark is named `relationship` (one noun in code, [[D277]]) and not `link`, because Tiptap's own `link` mark holds a URL and would collide in the editor later.
 
-## Step 1.2 — `extractRefs`
+### Step 1.2 — `extractRefs`
 
 > **What and why:** one function every provider uses to turn a body into the ids it mentions. It never throws and does not check the ids.
 
@@ -205,7 +205,7 @@ export {
 
 **How:** `tiptapNodeSchema` reads any JSON as a node with `marks` and `content` lists; a malformed one reads as empty (`.catch([])`), so a strange document gives fewer ids and never an error. That is why the schema must not be reused as a validator. `extractRefs` collects the ids in document order and a `Set` keeps each once. The result is an array, because zod and JSON need one and segment 4's SQL takes one.
 
-## Step 1.3 — Unit tests for `extractRefs`
+### Step 1.3 — unit tests for `extractRefs`
 
 File: `SYN/src/contracts/entity-refs.test.ts` (new)
 
@@ -326,7 +326,7 @@ describe('extractRefs', () => {
 });
 ```
 
-## Step 1.4 — The new-link schema
+### Step 1.4 — the new-link schema
 
 > **What and why:** a save may declare new links. A declared link has no `fromId`, because its source is always the saved entity, so a strict object refuses a body that sends one.
 
@@ -386,7 +386,7 @@ describe('createRelationshipFromContentSchema', () => {
 });
 ```
 
-## Step 1.5 — The three error codes
+### Step 1.5 — the three error codes
 
 > **What and why:** three refusals of a well-formed save, each its own 422 code ([[D287]]).
 
@@ -414,7 +414,7 @@ and to `SYNERGY_ERROR_STATUS`:
 | `member_not_mentionable` | a source mark names a list member ([[D290]]) |
 | `relationship_not_mentioned` | a declared link has no mark in the body |
 
-## Step 1.6 — The note requests carry the new links
+### Step 1.6 — the note requests carry the new links
 
 File: `packages/features/_sandbox/notes/src/contracts.ts`. Add `newRelationships` to both request schemas (the file's final form, with `noteBodySchema`, is shown in step 4.5):
 
@@ -450,7 +450,7 @@ export const saveNoteRequestSchema = z.object({
 
 **How:** the client sends only the new links. The route reads the marks from the body it stores, so the set can never differ from the content ([[D292]]). The routes ignore `newRelationships` until segment 5.
 
-## Verify segment 1
+### Verify segment 1
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only
@@ -460,17 +460,17 @@ Expected: **synergy unit 128** (117 + 8 `extractRefs` + 3 schema). Integration i
 
 ---
 
-# Segment 2 — Two cycle graphs
+## Segment 2 — two cycle graphs
 
 **Goal:** a `superseded-by` link is checked only against `superseded-by` links, and any other reference only against other references ([[D295]]). Pratik typed the walk; the coach wrote the tests.
 
-## Step 2.1 — The concept, shown
+### Step 2.1 — the concept, shown
 
 > **What and why:** one graph refuses a real case. Draw both graphs before you change the query.
 
 "Pricing v2 `derived-from` Pricing v1", then "v1 `superseded-by` v2". With one graph the new edge v1 → v2 plus the existing v2 → v1 is a loop, and the create answers `cycle`. With two graphs the `superseded-by` graph has only v1 → v2, so there is no loop. "A `superseded-by` B", then "B `superseded-by` A" is still a loop inside the `superseded-by` graph and still answers `cycle`.
 
-## Step 2.2 — `wouldCloseCycle` takes the new edge's type
+### Step 2.2 — `wouldCloseCycle` takes the new edge's type
 
 File: `SYN/src/repository/cycle-check.ts`
 
@@ -560,7 +560,7 @@ export async function wouldCloseCycle(
 
 **How:** `isInSameGraph` is one `sql` fragment that both halves of the recursive query use, so the first step and the later steps cannot walk different graphs. The first version filtered only the first half; a test with a supersede in the middle of a path caught the wrong `cycle` on the second hop. The function takes the type key and decides the graph in one place, because the link picker ([[D94]]) and restore ([[D207]]) will hold a type, not a flag.
 
-## Step 2.3 — Every caller passes the type
+### Step 2.3 — every caller passes the type
 
 File: `SYN/src/repository/relationships.ts`. Two callers are shown here in full. The third, `createRelationship`, is shown in step 5.2 with its final `wouldCloseCycle(tx, { fromId, toId }, type)` call.
 
@@ -650,7 +650,7 @@ async function requireAllowedChange(
 }
 ```
 
-## Step 2.4 — The tests
+### Step 2.4 — the tests
 
 > Written by the coach at Pratik's request.
 
@@ -858,7 +858,7 @@ describe('any other reference walks only the other references', () => {
 });
 ```
 
-## Verify segment 2
+### Verify segment 2
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -870,11 +870,11 @@ Prove the tests: against the old walk, 5 of the 6 fail (the loop of three supers
 
 ---
 
-# Segment 3 — `entity_mentions` and one tombstone rule
+## Segment 3 — `entity_mentions` and one tombstone rule
 
 **Goal:** the table exists with its RLS, and one pure rule and one helper decide and finish every tombstone, so the save in segment 4 reuses them. No behaviour change for existing routes.
 
-## Step 3.1 — The table
+### Step 3.1 — the table
 
 > **What and why:** one row per relationship an entity's content mentions, as the last save reported. It is an index derived from the content, so it is hard delete and not synced ([[D264]]).
 
@@ -931,7 +931,7 @@ File: `SYN/src/db/schema/index.ts`. Add:
 export * from './entity-mentions';
 ```
 
-## Step 3.2 — The migration
+### Step 3.2 — the migration
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --name=entity_mentions
@@ -973,7 +973,7 @@ pnpm db:migrate
 
 **How:** without the `FORCE` line, core's catalog test fails with "has row-level security enabled and forced". If `db:migrate` ends with a bare "exit code 1", read the line above it: once it was Supabase's pooler saying "tenant/user not found" because the dev project was paused.
 
-## Step 3.3 — The catalog test
+### Step 3.3 — the catalog test
 
 File: `packages/foundation/core/tests/integration/catalog.test.ts`. Add the table to the list of delete models:
 
@@ -983,7 +983,7 @@ File: `packages/foundation/core/tests/integration/catalog.test.ts`. Add the tabl
 
 The same lesson updated two docs: [[03-system-design/non-functional/database/delete-models|Delete models]] (the table in the list and a Decision History line) and the overview (it names `entity_mentions` among the non-syncable, hard-delete tables).
 
-## Step 3.4 — One tombstone rule
+### Step 3.4 — one tombstone rule
 
 > **What and why:** a tombstone has two parts. The row ends with no holder (`isRelationshipUnheld`), and this write changed a holder. The first part is shared; the second belongs to each write.
 
@@ -1123,7 +1123,7 @@ export const updateRelationshipRequestSchema = z
    .refine((body) => Object.keys(body).length > 0);
 ```
 
-## Step 3.5 — One helper finishes every removal
+### Step 3.5 — one helper finishes every removal
 
 > **What and why:** a `DELETE`, a `PATCH` that detaches and (in segment 4) a save all end a relationship the same way. A list takes its live members; the last `superseded-by` marks the source active again.
 
@@ -1299,7 +1299,7 @@ export const deleteRelationship = withUserLock(
 );
 ```
 
-## Verify segment 3
+### Verify segment 3
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -1312,11 +1312,11 @@ Run the closing check. Commit and push: `feat(synergy): entity_mentions table an
 
 ---
 
-# Segment 4 — The comparison, and the note routes report their marks
+## Segment 4 — the comparison, and the note routes report their marks
 
 **Goal:** a note save sends its current marks. Synergy refuses the marks it must refuse, keeps `entity_mentions` equal to the set, keeps `mentioned` right on the note's own links, and tombstones the ones nothing holds. Pratik wrote the comparison.
 
-## Step 4.1 — The concept, shown
+### Step 4.1 — the concept, shown
 
 > **What and why:** the whole save is a set difference. Sketch it before the SQL.
 
@@ -1328,7 +1328,7 @@ For one entity E there are three sets: `reported` (the ids of the body's marks),
 
 **How:** send the same `reported` twice and both differences are empty, so the second save writes nothing. A save that was lost is repaired by the next one, because the next one carries the full set again. This is why the call sends the set and not the changes.
 
-## Step 4.2 — The decisions, as pure functions
+### Step 4.2 — the decisions, as pure functions
 
 > **What and why:** decide in a pure function, act in a thin shell ([[D276]]). The refusal and the flag plan need no database.
 
@@ -1534,7 +1534,7 @@ describe('decideEntityMentionFlags', () => {
 
 **How:** `decide*` returns a verdict and `require*` throws, which is why the refusal function is `decideEntityMentionRefusal`. A link whose flag already matches the marks is left out of the plan, so a repeated save plans nothing.
 
-## Step 4.3 — Tombstone what nothing holds
+### Step 4.3 — tombstone what nothing holds
 
 > **What and why:** the comparison cannot clear `mentioned` first and tombstone later, because `relationships_live_check` is checked for each row inside the statement. One `UPDATE` writes the flag and the tombstone together.
 
@@ -1599,7 +1599,7 @@ export const removeUnheldRelationships = withUserLock(
 
 **How:** the links share one deletion batch id (decision 8), so undoing the save in lesson 11 brings back exactly what it removed. Each removal then runs `completeRelationshipRemoval`.
 
-## Step 4.4 — `saveEntityRefs`
+### Step 4.4 — `saveEntityRefs`
 
 File: `SYN/src/repository/entity-refs.ts` (new)
 
@@ -1817,7 +1817,7 @@ export {
 } from './repository/entity-refs';
 ```
 
-## Step 4.5 — The note routes report their marks
+### Step 4.5 — the note routes report their marks
 
 File: `packages/features/_sandbox/notes/src/contracts.ts`
 
@@ -1905,13 +1905,13 @@ export interface SaveNoteRequest extends z.infer<
 
 File: `packages/features/_sandbox/notes/src/server.ts`. In `createNote` and `saveNote`, call `saveEntityRefs(tx, { entityId: id, refs: extractRefs(body), actor })` after the entity and note writes, and send a `SynergyError` through `createSynergyErrorResponse`, as today. Segment 5 turns the two handlers into factories; their final form is in step 5.4.
 
-## Step 4.6 — The integration tests
+### Step 4.6 — the integration tests
 
 > Written by the coach. The file grows in segments 5 and 6; the whole file is in step 6.1.
 
 The cases of this segment: a source mark on an attached link sets `mentioned`; dropping it clears `mentioned` and the link stays; a mentioned-only link is tombstoned when its mark goes; a mark on someone else's link, an unknown id or a link with no end at the note answers `mention_not_allowed`; a source mark on a member answers `member_not_mentionable`; a target mark on a member is accepted and leaves the flags alone; a target mark still shows the tombstone after the source drops its last mark; a list that loses its last hold tombstones its members under one batch id; a repeated save writes no relationship and no event; a mark on a tombstone changes nothing; one batch for everything one save lets go; a last `superseded-by` that goes with its mark makes the source active again.
 
-## Verify segment 4
+### Verify segment 4
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -1926,11 +1926,11 @@ Run the closing check. Commit and push: `feat(synergy): a note save reports its 
 
 ---
 
-# Segment 5 — Links from content
+## Segment 5 — links from content
 
 **Goal:** a save that carries a new mark also declares the link, and Synergy creates it, mentioned and not attached, before the comparison runs. A repeated declaration is a replay.
 
-## Step 5.1 — The replay rule
+### Step 5.1 — the replay rule
 
 > **What and why:** a repeated save must not fail on a link its first copy created ([[D272]]). A link made from content is attached or not, because the user may have attached it since.
 
@@ -2009,7 +2009,7 @@ describe('matchesSoloCreateFromContent', () => {
 });
 ```
 
-## Step 5.2 — `createRelationship` takes a holder
+### Step 5.2 — `createRelationship` takes a holder
 
 > **What and why:** a create from content reuses the create path: the checks, the snapshot, the cycle check and the event stay in one place. The holder says which flag the new row gets, and has no default.
 
@@ -2178,7 +2178,7 @@ async function createSoloOrReplay(
 
 File: `SYN/tests/integration/relationship-lists.test.ts`. The four direct calls of `createRelationship` in this file add `holder: 'attached',` after `type` (or after `toId`).
 
-## Step 5.3 — Create the declared links first
+### Step 5.3 — create the declared links first
 
 File: `SYN/src/repository/entity-refs.ts`. Add the three payload fields and the function; both appear in the file in step 4.4:
 
@@ -2259,7 +2259,7 @@ In `saveEntityRefs`, add as the first line after the destructuring:
 
 **How:** the declared links are created before the marks are checked, or their marks would answer `mention_not_allowed`. A link is made one at a time: an id sent twice in one save must find the row its first copy made. Anything else under the id, a tombstone included, answers 409 `id_in_use`.
 
-## Step 5.4 — The note handlers become factories
+### Step 5.4 — the note handlers become factories
 
 > **What and why:** the handlers need the registry's map of linkable types, as Synergy's own handlers do. The notes package may not import the registry, so the route passes it in.
 
@@ -2473,13 +2473,13 @@ const PUT = withApiGuard(createSaveNoteHandler(NO_LINKABLE_TYPES), {
 
 **How:** a repeated note `POST` also runs `saveEntityRefs`, for a new note and for a replay. A mark holds only a link's id, so two equal bodies can name different links; the replay rule for new links refuses the difference with 409 `id_in_use`. The cost: a late retry answers 409 if the link changed or was deleted since, as it does when the body changed.
 
-## Step 5.5 — The integration tests
+### Step 5.5 — the integration tests
 
 > Written by the coach. The whole file is in step 6.1.
 
 The cases of this segment: a save with a mark and a new link creates it `mentioned: true, attached: false`, with `relationship.created`; a later save without the mark tombstones it, with `relationship.deleted`; the same save again with the new baseline is a replay; an id in use by another row answers `id_in_use`; a new link with `fromId` or the type `superseded-by` answers 400; a new link without its mark answers `relationship_not_mentioned`; a new reference that closes a loop answers `cycle`; a new link to a note the caller cannot see answers `not_found`; one declaration sent twice in one save; a link attached since; a refused save that keeps nothing; a `POST` with a new link, repeated and with another target.
 
-## Verify segment 5
+### Verify segment 5
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -2492,11 +2492,11 @@ Prove the tests: seven planted mistakes each fail at least one test. Run the clo
 
 ---
 
-# Segment 6 — The scenario tests and the exit check
+## Segment 6 — the scenario tests and the exit check
 
 **Goal:** every case of the brief's step 7 has a test, then the code PR. The coach wrote the two new tests at Pratik's request. No production code changed, only two comments.
 
-## Step 6.1 — The scenario file
+### Step 6.1 — the scenario file
 
 File: `packages/features/_sandbox/notes/tests/integration/note-mentions.test.ts` (new in segment 4, final form here)
 
@@ -3294,7 +3294,7 @@ describe('a note is created with the links it declares', () => {
 
 **How:** every scenario goes through the real guard and handlers. The two cases added in this segment are "keeps one reference when both ends mention it, and closes no cycle" and "records the save, the new link, then the removed link, when one save swaps them". Three planted mistakes (a target's save writes `mentioned`; the refs are saved before the entity; a removal records no event) each fail at least one of them. The cases that live in other files are the mixed loop (`cycle-graphs.test.ts`), the two-way supersede (`supersede.test.ts`) and a loop of other references (`create-relationship.test.ts`).
 
-## Step 6.2 — Comments the lesson made false
+### Step 6.2 — comments the lesson made false
 
 File: `SYN/src/db/schema/relationships.ts`. Two comments named "kinds of mention":
 
@@ -3310,7 +3310,7 @@ and, on `relationships_live_check`:
       // source's content mentions it.
 ```
 
-## Verify segment 6
+### Verify segment 6
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -3322,7 +3322,7 @@ Run the closing check. Commit the tests (`test(synergy): one link mentioned from
 
 ---
 
-# After the lesson
+## After the lesson
 
 1. The squash-merged PR is [sidekick#97](https://github.com/mehtapratik/sidekick/pull/97). It adds no row to the plan's exit-criteria table: it builds what the save and link rules of lessons 10 and 11 stand on.
 2. The dev database is migrated through Synergy `0020`. Tests: integration core 43, synergy 195, sandbox-notes 36, sandbox-tasks 11; unit synergy 146.

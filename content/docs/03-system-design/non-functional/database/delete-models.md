@@ -5,7 +5,7 @@ title: Delete Models
 created: 2026-11-14
 updated: 2027-01-01
 kind: spec
-version: 1.7.1
+version: 1.8.0
 tags:
    - system-design
    - database
@@ -16,7 +16,7 @@ status: accepted
 
 For implementation rules, see [[08-engineering/standards/database|Database]].
 
-**D264** `decision` #database #soft-delete: Every table chooses one of four delete models (hard delete, soft delete with tombstones hidden, soft delete with tombstones visible, append-only), names it in its schema file, and is listed below with its model. derived-from [[D11]] related-to [[D66]]
+**D264** `decision` #database #soft-delete: Every table chooses one of four delete models (hard delete, soft delete with tombstones hidden, soft delete with tombstones visible, append-only), names it in its schema file, and appears in both the table list below and Core’s catalog test. derived-from [[D11]] related-to [[D66]]
 
 A delete model says what happens to a row when it is deleted, and who can still see or change it. It decides the table's columns, its row-level security policy and its triggers, so it is chosen when the table is designed, never drifted into (Pratik, 2026-11-01).
 
@@ -34,8 +34,8 @@ Ask in order:
 | Model | On delete | Who sees a deleted row | Restore | RLS policy | Triggers |
 | ----- | --------- | ---------------------- | ------- | ---------- | -------- |
 | **Hard delete** | The row is removed. | Nobody. | None. | Own rows ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]) | None. |
-| **Soft delete, tombstones hidden** | `deleted_at` is set. The row stays for sync and is pruned later. | Nobody: every query filters it (D11). The policy does not hide it, because a policy that did would refuse the soft delete itself. | None. The row is frozen. | Own rows, no `deleted_at` term ([[03-system-design/non-functional/security/row-level-security#Tombstones hidden|template]]) | `enforce_soft_delete`, `block_update_on_deleted` ([[03-system-design/non-functional/database/soft-delete-support|soft-delete support]]) |
-| **Soft delete, tombstones visible** | `deleted_at` is set. | The table's repository, which asks for tombstones explicitly. | Allowed: an update that only clears `deleted_at` (and the provenance columns). | Own rows, no `deleted_at` term ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]) | `enforce_soft_delete`, a restore-aware update trigger such as `synergy_block_update_on_deleted` |
+| **Soft delete, tombstones hidden** | `deleted_at` is set. The row stays for sync and is pruned later. | Nobody. Every query filters it ([[D11]]). The policy must allow the soft delete ([[D340]]). | None. The row is frozen. | Own rows, no `deleted_at` term ([[03-system-design/non-functional/security/row-level-security#Tombstones hidden|template]]) | `enforce_soft_delete`, `block_update_on_deleted` ([[03-system-design/non-functional/database/soft-delete-support|soft-delete support]]) |
+| **Soft delete, tombstones visible** | `deleted_at` is set. | The table’s repository, which asks for tombstones explicitly ([[D66]], [[D340]]). | Allowed: an update that only clears `deleted_at` (and the provenance columns). | Own rows, no `deleted_at` term ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]) | `enforce_soft_delete`, a restore-aware update trigger such as `synergy_block_update_on_deleted` |
 | **Append-only** | Never deleted, except by erasure. No `updated_at` or `deleted_at` columns. | Not applicable. | None. Updates are refused too. | Own rows ([[03-system-design/non-functional/security/row-level-security#Hard delete and tombstones visible|template]]), plus `REVOKE UPDATE, DELETE` from `app_runtime` | `enforce_soft_delete`, an update-refusing trigger such as `synergy_refuse_update` |
 
 A soft-deleted row under either soft model is never hard-deleted by the app. Erasure (account deletion, GDPR) removes it on purpose, with `SET LOCAL app.allow_hard_delete = 'true'`, and that also applies to rows reached through `ON DELETE CASCADE`, which fire the same `BEFORE DELETE` trigger.
@@ -65,7 +65,9 @@ Core's catalog test (`packages/foundation/core/tests/integration/catalog.test.ts
 
 Under tombstones visible, a restore changes only `deleted_at`, the provenance columns and the columns the server derives, which the table names ([[D312]]). A restore that also edits is two statements in one transaction: restore, then a normal save ([[D263]]).
 
-## Decision History
+## Decision history
+
+- 2027-01-01 · clarified · [[D264]] names both places that already record each table’s delete model.
 
 - 2026-12-25 · corrected · The "tombstones hidden" policy has no `deleted_at` term; `entity_mentions` left the list ([[D314]]) (Synergy lesson 11)
 - 2026-12-24 · corrected · `relationships` and `relationship_types` added to the list; both exist since Synergy lesson 6 and are in the catalog test

@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief]]"
 ---
 
-# Synergy Lesson 10 Walkthrough — Save Call, Anchors
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-10-save-anchors/00-brief|lesson 10]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Until now a link pointed at a whole entity. This lesson lets a link point at **words** of its target. The author of note B selects words on B's own page and picks a source A. B's save carries an `anchor` mark on those words and declares the link. Every later save of B reports the anchors its text still has, so Synergy can refuse a save that drops words a reference relies on.
 
 You build: the `anchor` mark and its reader; two columns on `relationships`; links that B's save declares; the rule that protects the words (a pure `decideEntityAnchorChanges` and the write that applies it); tombstones for associations whose words go; the `anchor_removed` mark on reads; and the scenario tests.
@@ -93,11 +91,11 @@ Five rules from the brief decide what the code does:
 
 ---
 
-# Step 1 — The anchor mark and the contracts
+## Step 1 — the anchor mark and the contracts
 
 **Goal:** a pure, unit-tested reader of `anchor` marks, and the zod shapes and error codes the save path needs. No database change. The commit is `feat(synergy): read anchors from content, and the contracts for passage links` (its names are replaced in step 2).
 
-## Step 1.1 — The concept, shown
+### Step 1.1 — the concept, shown
 
 > **What and why:** an anchor is a mark in the target's text. Look at one before you write code that reads it.
 
@@ -129,7 +127,7 @@ Link R goes from A to B. In A's body, R is a `relationship` mark and points at a
 
 **How:** a mark sits on each text node it covers, so bold text in the middle of the phrase splits it into several text nodes that all carry the same `anchor` mark. `extractRefs` puts the pieces together. It is not the `relationship` mark: a target may carry that one for display only ([[D291]]), and display must not protect words.
 
-## Step 1.2 — `extractRefs` reads anchors
+### Step 1.2 — `extractRefs` reads anchors
 
 > **What and why:** each save can now tell Synergy which anchors the text still has, and the words under each. Every later step reads this list.
 
@@ -320,7 +318,7 @@ export {
 } from './entity-refs';
 ```
 
-## Step 1.3 — Unit tests for `extractRefs`
+### Step 1.3 — unit tests for `extractRefs`
 
 Written by the coach. File: `SYN/src/contracts/entity-refs.test.ts`
 
@@ -567,7 +565,7 @@ describe('extractRefs, anchors', () => {
 });
 ```
 
-## Step 1.4 — The request schema for a link into words
+### Step 1.4 — the request schema for a link into words
 
 > **What and why:** the shape B's save accepts for each new link into its words. It has no `toId`: B's save is the target.
 
@@ -670,7 +668,7 @@ describe('createAnchoredRelationshipSchema', () => {
 });
 ```
 
-## Step 1.5 — The error codes
+### Step 1.5 — the error codes
 
 > **What and why:** each refusal has its own code. `anchor_referenced` carries the list of links that block the save.
 
@@ -764,7 +762,7 @@ Written by the coach, in `packages/foundation/core/src/api/error-response.test.t
    });
 ```
 
-## Verify step 1
+### Verify step 1
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --filter=@sidekick/core --output-logs=errors-only
@@ -774,13 +772,13 @@ Expected (the counts in the session at this point): **synergy unit 159, core uni
 
 ---
 
-# Step 2 — Two columns, two outbox kinds, one migration
+## Step 2 — two columns, two outbox kinds, one migration
 
 **Goal:** a link can store the words it points at, and the version that removed them. No new table: one link has at most one anchored place, so both values are facts about the link.
 
 Before you generate the migration, make sure every name is final (step 1 used `passage` and `quote` first and was renamed in this step). The names stay cheap to change until `db:migrate` runs.
 
-## Step 2.1 — The columns and the CHECK
+### Step 2.1 — the columns and the CHECK
 
 File: `SYN/src/db/schema/relationships.ts`. After `toRevision`:
 
@@ -817,7 +815,7 @@ After the `relationships_snapshot_check` check:
 | "ships in May" | 4 | version 4 removed the anchor |
 | null | 4 | refused |
 
-## Step 2.2 — Two outbox kinds
+### Step 2.2 — two outbox kinds
 
 File: `SYN/src/db/schema/outbox.ts`. At the end of `OUTBOX_EVENT_KINDS`:
 
@@ -853,7 +851,7 @@ File: `SYN/src/repository/outbox.ts`. At the end of the `OutboxPayloads` interfa
 
 There is no event for an anchor itself: that is storage. An association's removal is already `relationship.deleted`.
 
-## Step 2.3 — The migration
+### Step 2.3 — the migration
 
 From the repo root:
 
@@ -883,7 +881,7 @@ pnpm db:migrate
 
 No new table, so no RLS or catalog change. `relationships_to_id_idx` already serves the check.
 
-## Step 2.4 — The tests for the CHECK
+### Step 2.4 — the tests for the CHECK
 
 Written by the coach, in `SYN/tests/integration/relationship-lists-schema.test.ts`:
 
@@ -922,7 +920,7 @@ describe('relationships table: anchors', () => {
 });
 ```
 
-## Verify step 2
+### Verify step 2
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -932,11 +930,11 @@ Expected: core 43, sandbox-notes 36, sandbox-tasks 11, **synergy 197** (195 + 2)
 
 ---
 
-# Step 3 — Links into words
+## Step 3 — links into words
 
 **Goal:** B's save creates a link whose target is words of B, through the real note routes. Nothing protects those words yet (step 4). The brief's unit 3 ran as three commits.
 
-## Step 3.1 — The create functions store the text and refuse a link to itself
+### Step 3.1 — the create functions store the text and refuse a link to itself
 
 > **What and why:** the two functions that create a link can store the words it points at, and every create path refuses a link from an entity to itself ([[D303]]). Before this step a reference to itself answered `cycle` and an association to itself was allowed, so a note appeared in its own backlinks.
 
@@ -1287,7 +1285,7 @@ Written by the coach: the self-link tests.
 
 **Verify:** integration synergy **199**, core 43, sandbox-notes 36, sandbox-tasks 11. Commit: `feat(synergy): a create stores the anchored text, and refuses a link to itself`.
 
-## Step 3.2 — Two pure decisions: replay, and refusal
+### Step 3.2 — two pure decisions: replay, and refusal
 
 > **What and why:** the rules that step 3.3 needs, as pure functions: when a repeated save is a safe repeat, and when an anchor does not belong in this note.
 
@@ -1742,7 +1740,7 @@ describe('matchesAnchoredCreate', () => {
 
 **Verify:** unit synergy **178**. Commit: `feat(synergy): decide the replay and the refusal of an anchor`.
 
-## Step 3.3 — `saveEntityRefs` creates the declared links, and the note routes pass them
+### Step 3.3 — `saveEntityRefs` creates the declared links, and the note routes pass them
 
 File: `SYN/src/repository/entity-refs.ts`. The payload (it also holds `isNewVersion`, which step 4 uses):
 
@@ -2057,11 +2055,11 @@ export function createSaveNoteHandler(
 
 ---
 
-# Step 4 — The protection rule
+## Step 4 — the protection rule
 
 **Goal:** B can no longer break A's reference by accident. A revision that drops "ships in May" gets a 409 that names each link and its words. A new version may drop them, and the link records which version did it. Pratik wrote `decideEntityAnchorChanges` and chose its local names.
 
-## Step 4.1 — `decideEntityAnchorChanges`
+### Step 4.1 — `decideEntityAnchorChanges`
 
 > **What and why:** the main rule of the lesson, as a pure function. It decides what happens to each live link into B's words when a save reports its anchors.
 
@@ -2341,7 +2339,7 @@ describe('decideEntityAnchorChanges', () => {
 });
 ```
 
-## Step 4.2 — `saveEntityRefs` applies the plan
+### Step 4.2 — `saveEntityRefs` applies the plan
 
 File: `SYN/src/repository/entity-refs.ts`.
 
@@ -2465,7 +2463,7 @@ Details to know:
 - **The order.** The update runs first, so a refused save stops before it creates any link. The last part, `removeAnchoredAssociations`, is step 5.
 - **The anchored text follows the anchor** ([[D304]]): `plan.changedAnchors` writes the new words for each anchor whose words changed, so a move to other words of B is a normal save.
 
-## Step 4.3 — The note routes say whether the save is a new version
+### Step 4.3 — the note routes say whether the save is a new version
 
 `isNewVersion` is required on `SaveEntityRefsPayload`, with no default: nothing is defaulted silently. A note create passes `false`, because a new note has no links to its words yet. A note save passes `bump === 'version'`. Both are in the handlers shown in step 3.3 (`createCreateNoteHandler` and `createSaveNoteHandler`).
 
@@ -2473,7 +2471,7 @@ Details to know:
 
 ---
 
-# Step 5 — Associations whose anchor is gone
+## Step 5 — associations whose anchor is gone
 
 **Goal:** when B drops words that only a `related-to` link points at, the save succeeds and the link goes. Nothing in A relies on those words, so there is nothing to protect.
 
@@ -2720,7 +2718,7 @@ Details to know:
 
 ---
 
-# Step 6 — The reader sees that the words are gone
+## Step 6 — the reader sees that the words are gone
 
 **Goal:** when B's new version removes "ships in May", A's reader sees an urgent mark that names the exact problem, not only "changed".
 
@@ -2848,7 +2846,7 @@ Written by the coach: in `SYN/src/api/relationship-staleness.test.ts`:
 
 ---
 
-# Step 7 — The name sweep, and comments the lesson made false
+## Step 7 — the name sweep, and comments the lesson made false
 
 **Goal:** each mention name has an anchor name of the same form, because "from content" no longer separates the two kinds of declared link: an anchored link is in the content too. The coach did the sweep in one commit, including tests, comments and the live docs. Review it in the PR as `refactor(synergy): pair the mention names with the anchor names`.
 
@@ -2872,7 +2870,7 @@ File: `SYN/src/registration/linkable-type.ts`. A comment promised `addAnchor`. I
 
 ---
 
-# Step 8 — The scenario tests, the exit check and the PR
+## Step 8 — the scenario tests, the exit check and the PR
 
 **Goal:** every case of the brief's test list has a test, then the code PR. The coach wrote the integration tests at Pratik's ask, step by step as the steps above show.
 
@@ -3667,7 +3665,7 @@ describe('a reader of the source sees that the words are gone', () => {
 
 **How:** every scenario goes through the real guard and handlers. The five groups are: a save links another note to its words; a save refuses an anchor it may not have; a save protects the words a reference relies on; a save drops the words an association points at; a reader of the source sees that the words are gone.
 
-## Verify step 8
+### Verify step 8
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -3681,7 +3679,7 @@ Open the code PR `feat(synergy): links to words of a note, protected by its save
 
 ---
 
-# After the lesson
+## After the lesson
 
 1. The squash-merged PR is [sidekick#101](https://github.com/mehtapratik/sidekick/pull/101). The plan row of lesson 10 is ✅. It builds what the restore of lesson 11 stands on.
 2. The dev database is migrated through Synergy `0021`. Tests: integration core 43, synergy 199, sandbox-notes 59, sandbox-tasks 11; unit synergy 190.

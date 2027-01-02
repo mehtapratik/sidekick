@@ -1,11 +1,11 @@
 ---
 publish: true
 id: harness.commands-and-environment
-title: Commands
+title: CLI Commands
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.7.0
+version: 1.8.0
 tags:
    - guidance
    - command
@@ -13,7 +13,7 @@ tags:
    - pnpm
 ---
 
-Run from the repository root.
+Run these commands from the repository root to start Sidekick locally, build and test the workspace, or manage the database.
 
 | Command | Purpose |
 | --- | --- |
@@ -22,6 +22,7 @@ Run from the repository root.
 | `pnpm turbo run build --filter=@sidekick/www` | Build the public site and check privacy and datums |
 | `pnpm lint` | Run package lint checks |
 | `pnpm lint:styles` | Check CSS modules |
+| `pnpm -C apps/www exec node scripts/document-tags.mjs [tag]` | List all documentation tags or find notes with one tag |
 | `pnpm check:content` | Check allowed content files and package metadata |
 | `pnpm typecheck` | Check types |
 | `pnpm format` | Rewrite files with Prettier |
@@ -31,7 +32,7 @@ Run from the repository root.
 | `pnpm db:generate` | Generate migrations |
 | `pnpm db:migrate` | Apply migrations to the configured database |
 
-See [[08-engineering/workflows/running-tests|Running Tests]] for filtering and [[08-engineering/workflows/database-migrations|Database Migrations]] for target checks. Database and ops commands require [[08-engineering/reference/environment|environment configuration]].
+See [[08-engineering/workflows/running-tests|Running tests]] for filtering and [[08-engineering/workflows/database-migrations|Database migrations]] for target checks. Database and ops commands require [[08-engineering/reference/environment|environment variables]].
 
 ## Grant feature access
 

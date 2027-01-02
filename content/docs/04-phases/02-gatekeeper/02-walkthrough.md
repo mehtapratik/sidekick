@@ -1,7 +1,7 @@
 ---
 publish: true
 id: build.phase-2
-title: Gatekeeper Walkthrough
+title: "Gatekeeper Walkthrough: API Guard and Feature System"
 created: 2026-10-24
 updated: 2026-11-11
 kind: guidance
@@ -18,8 +18,6 @@ status: completed
 applies_to:
    - "[[04-phases/02-gatekeeper/00-plan]]"
 ---
-
-# Phase 2 Walkthrough — API Guard and Feature System
 
 Phase 2 is reproduced lesson by lesson: each lesson's walkthrough has the steps and the code. This page adds only what no single lesson shows: the order to follow them in, how the finished pieces work together on one request, and where to re-prove the phase's exit criteria. It assumes Pre-2 is complete ([[04-phases/01-front-door/02-hardening/01-walkthrough]]), including the post notes listed [below](#post-notes-in-earlier-walkthroughs).
 

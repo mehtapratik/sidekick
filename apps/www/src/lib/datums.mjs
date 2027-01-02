@@ -47,7 +47,9 @@ export const RELATIONS = [
    'has-exception',
 ];
 
-const MARKER = /^\s*(?:[-*]|\d+\.)?\s*\*\*(D\d+)\*\*\s+`([^`]+)`\s*(.*)$/;
+/** Match a datum line and capture its ID, kind and claim. */
+export const DATUM_MARKER =
+   /^\s*(?:[-*]|\d+\.)?\s*\*\*(D\d+)\*\*\s+`([^`]+)`\s*(.*)$/;
 const REL = new RegExp(
    `(?:^|[\\s.;,])(${RELATIONS.join('|')})\\s+\\[\\[([^\\]]+?)\\]\\]`,
    'g',
@@ -57,15 +59,20 @@ const REL = new RegExp(
  * Tells, line by line, whether a line is part of a code fence. A fence ends only at a marker at least
  * as long as the one that opened it, so a page can show Markdown that has fences of its own.
  */
-function createFenceTracker() {
+export function createFenceTracker() {
    let open = '';
    return (line) => {
-      const marker = line.match(/^`{3,}/)?.[0] ?? '';
+      const marker = line.trimStart().match(/^`{3,}|^~{3,}/)?.[0] ?? '';
       if (!open) {
          open = marker;
          return marker !== '';
       }
-      if (marker.length >= open.length && line.trim() === marker) open = '';
+      if (
+         marker[0] === open[0] &&
+         marker.length >= open.length &&
+         line.trim() === marker
+      )
+         open = '';
       return true;
    };
 }
@@ -83,7 +90,7 @@ export function scanDatums() {
       const isInFence = createFenceTracker();
       for (const [i, line] of lines.entries()) {
          if (isInFence(line)) continue;
-         const m = line.match(MARKER);
+         const m = line.match(DATUM_MARKER);
          if (!m) continue;
          const [, id, kind, rest] = m;
          const relations = [...rest.matchAll(REL)].map((r) => ({

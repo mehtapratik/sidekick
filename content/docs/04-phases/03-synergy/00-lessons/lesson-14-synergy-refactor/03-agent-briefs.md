@@ -17,8 +17,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 — The Briefs and Messages for the Agents
-
 This page has each text that an agent got in [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]]: three briefs, and the messages around them. The walkthrough says when to use each one.
 
 Two roles did the work:
@@ -37,11 +35,11 @@ The texts are the originals. Four things are different for you:
 
 ---
 
-# A. One folder for each noun, one file for each operation
+## A. One folder for each noun, one file for each operation
 
-Used in [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 5 — Vertical slices (rows 12, 13 and 15)|step 5]]. Result: [sidekick#117](https://github.com/mehtapratik/sidekick/pull/117).
+Used in [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 5 — vertical slices (rows 12, 13 and 15)|step 5]]. Result: [sidekick#117](https://github.com/mehtapratik/sidekick/pull/117).
 
-## A1. The message that starts the worker
+### A1. the message that starts the worker
 
 ```md
 Please start a new thread on Opus 5.5 with effort High. Pratik asked for exactly that model and
@@ -69,7 +67,7 @@ After Pratik merges it, Pratik makes a PR of their own on the same code, and I r
 So please start no other work in packages/platform/synergy until both are merged.
 ```
 
-## A2. The brief
+### A2. the brief
 
 ````md
 # Brief: one folder for each noun, one file for each operation (rows 12, 13 and 15)
@@ -312,7 +310,7 @@ this folder to `/tmp`, set `ROOT` to your clone, and run `ROOT=<clone> PORT=5433
   their own PRs.
 ````
 
-## A3. The proof script: `same-code.cjs`
+### A3. the proof script: `same-code.cjs`
 
 A move of 383 declarations is too large to read line by line. This script reads each top-level declaration before and after, without comments and imports, and compares them. Save it outside the repo, and run it from the repo root:
 
@@ -396,7 +394,7 @@ console.log(`unit tests before ${a.tests.length}, after ${b.tests.length}, with 
 show('unit tests gone or changed', lost.map((t) => t.slice(0, 140))); show('unit tests new or changed', left.map((t) => t.slice(0, 140)));
 ```
 
-## A4. The review of the result
+### A4. the review of the result
 
 ```md
 Checked eff3694. The code is right: same-code 383/0, public names equal, 261 + 81 + 14 integration
@@ -432,11 +430,11 @@ ask for no review and do not merge.
 
 ---
 
-# B. One way to write an endpoint, and one context
+## B. One way to write an endpoint, and one context
 
-Used in steps [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 6 — One endpoint definition (rows 14 and 16)|6]] and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 7 — One context (row 14)|7]]. Results: [sidekick#118](https://github.com/mehtapratik/sidekick/pull/118) and [sidekick#120](https://github.com/mehtapratik/sidekick/pull/120).
+Used in steps [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 6 — one endpoint definition (rows 14 and 16)|6]] and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 7 — one context (row 14)|7]]. Results: [sidekick#118](https://github.com/mehtapratik/sidekick/pull/118) and [sidekick#120](https://github.com/mehtapratik/sidekick/pull/120).
 
-## B1. The message that starts the worker
+### B1. the message that starts the worker
 
 ```md
 Please start a new thread on Opus 5.5 with effort High. Pratik asked for exactly that model and
@@ -460,7 +458,7 @@ thread has no work left. Please start no other work in packages/platform/synergy
 packages/foundation/core/src/api until these two PRs and Pratik's own PR are merged.
 ```
 
-## B2. The brief
+### B2. the brief
 
 ````md
 # Brief: one way to write an endpoint, and one context (rows 14 and 16; they settle 3, 4, 7 and the lock of 5)
@@ -755,7 +753,7 @@ and integration tests of core, synergy, notes, tasks and features-registry; `nex
   changes.
 ````
 
-## B3. Messages during the work
+### B3. messages during the work
 
 Two backlog items that the brief did not name:
 
@@ -827,11 +825,11 @@ The review of #120 found nothing to change. Its message is in C2, because it als
 
 ---
 
-# C. The small changes, one create and one save
+## C. The small changes, one create and one save
 
-Used in steps [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 8 — The small changes (groups 1 and 2)|8]] and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 9 — One call creates and one call saves (row 23)|9]]. Results: [sidekick#121](https://github.com/mehtapratik/sidekick/pull/121) and [sidekick#122](https://github.com/mehtapratik/sidekick/pull/122).
+Used in steps [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 8 — the small changes (groups 1 and 2)|8]] and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough#Step 9 — one call creates and one call saves (row 23)|9]]. Results: [sidekick#121](https://github.com/mehtapratik/sidekick/pull/121) and [sidekick#122](https://github.com/mehtapratik/sidekick/pull/122).
 
-## C1. The brief
+### C1. the brief
 
 ````md
 # Brief: the small changes after the wrapper (groups 1 and 2: rows 5, 6, 8, 9, 10, 17, 18, 23, 26 and backlog B15)
@@ -1053,7 +1051,7 @@ const note = await createEntity(context, {
 - Datum ids: D333 to D337 are taken by these four PRs, and D338 by a docs PR of the review thread.
 ````
 
-## C2. The reviews
+### C2. the reviews
 The message that gives the worker the brief, and the order of the work:
 
 ```md

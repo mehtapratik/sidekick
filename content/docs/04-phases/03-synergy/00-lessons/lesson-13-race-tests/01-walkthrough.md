@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief]]"
 ---
 
-# Synergy Lesson 13 Walkthrough — Race Tests
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-13-race-tests/00-brief|lesson 13]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Before this lesson, each test ran one request after another, so no test could show that the user lock matters. After it, seven tests run two transactions at the same time, in an order that the test chooses, and one more test measures the cycle check on large graphs.
 
 You build three test files. No file in `src/` changes.
@@ -47,7 +45,7 @@ Expected: **core 45, synergy 252, sandbox-notes 81, sandbox-tasks 14**.
 
 ---
 
-# Step 1 — The harness
+## Step 1 — the harness
 
 > **What and why:** a sequential test cannot find a race, because request B starts only after request A has committed. The harness holds A open. A does its work and keeps its locks, B starts, and only then A commits.
 >
@@ -188,7 +186,7 @@ Expected: no error.
 
 ---
 
-# Step 2 — The races
+## Step 2 — the races
 
 Three races, seven tests:
 
@@ -526,7 +524,7 @@ Expected: 7 tests pass.
 
 ---
 
-# Step 3 — Break it
+## Step 3 — break it
 
 A test that never failed proves little. Take the lock off the delete and watch the race.
 
@@ -552,7 +550,7 @@ git checkout -- packages/platform/synergy/src/repository/entity-deletion.ts
 
 ---
 
-# Step 4 — Measure the cycle check
+## Step 4 — measure the cycle check
 
 > **What and why:** each create of a reference runs a recursive query that looks for a loop. A closure table makes that check fast and makes each write more expensive. So measure first. The test is skipped unless you ask for it, and it asserts nothing, because a time is not a pass or a fail.
 
@@ -745,7 +743,7 @@ The numbers of the lesson (PostgreSQL 16 on a small cloud machine, the median of
 
 ---
 
-# The closing check
+## The closing check
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only

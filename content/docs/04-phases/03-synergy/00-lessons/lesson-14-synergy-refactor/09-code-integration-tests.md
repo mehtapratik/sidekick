@@ -17,8 +17,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Code, Part 6 — Integration Tests
-
 
 This page has the changes of the integration tests of Synergy, the notes and the tasks. Most changes are imports and calls: a test makes its context with one helper in place of four loose values. The assertions are the evidence that the API did not change. The pull requests name each assertion that changed on purpose.
 

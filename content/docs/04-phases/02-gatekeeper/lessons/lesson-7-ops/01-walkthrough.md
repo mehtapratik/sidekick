@@ -19,8 +19,6 @@ applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-7-ops/00-brief]]"
 ---
 
-# Phase 2 Lesson 7 Walkthrough — The `ops` Package and `entitlements grant`
-
 This guide reproduces lesson 7 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: task 2.10, "a seed script to enable all features for your own account". It builds that seed as the first command of a new `packages/ops` package for privileged scripts. It assumes lesson 6 is merged ([[04-phases/02-gatekeeper/lessons/lesson-6-health/01-walkthrough|lesson 6 walkthrough]]).
 
 The result shipped as [sidekick#23](https://github.com/mehtapratik/sidekick/pull/23). The design is recorded in [[04-phases/02-gatekeeper/01-contracts#Ops|contracts]] (version 2.8.0).
@@ -29,7 +27,7 @@ The brief planned a script in `packages/features-registry/scripts/`. The lesson 
 
 ---
 
-## Step 1 — Decide What the Script Is For, and Where It Lives
+## Step 1 — decide what the script is for, and where it lives
 
 > **What and why:** A feature is on for an account only if `user_feature_entitlements` has a row for it. Before writing the script, be clear about who is allowed to write that row, because that decides where the code may live.
 
@@ -69,7 +67,7 @@ git switch -c feature/P2L7-ops
 
 ---
 
-## Step 2 — Create the Package
+## Step 2 — create the package
 
 > **What and why:** A folder under `packages/` joins the workspace and ESLint's TypeScript project list automatically. The choices are what the package exposes, what it depends on, and what runs it.
 
@@ -148,7 +146,7 @@ pnpm exec tsx -e "Promise.all([import('@sidekick/core/db/schema'), import('@side
 
 ---
 
-## Step 3 — Teach Lint What `ops` Is
+## Step 3 — teach lint what `ops` is
 
 > **What and why:** `eslint-plugin-boundaries` assigns each file to the first element whose pattern matches. Without a new element, `packages/ops` falls into the `foundation` catch-all, and foundation may import nothing, so its registry import would fail.
 
@@ -261,7 +259,7 @@ Delete `probe.ts`. `pnpm --filter @sidekick/ops lint` and `typecheck` pass.
 
 ---
 
-## Step 5 — Flags and the Entry Point
+## Step 5 — flags and the entry point
 
 > **What and why:** The command's interface is what outlives it, so parse strictly, reject typos before touching the database, and report failures with exit codes a caller can branch on.
 
@@ -379,7 +377,7 @@ Run each case from `packages/ops` with `pnpm exec tsx src/scripts/entitlements-g
 
 ---
 
-## Step 6 — Grant the Rows
+## Step 6 — grant the rows
 
 > **What and why:** Find exactly one profile, then write one row per key idempotently. The insert itself must be the guarantee that running it twice equals running it once.
 
@@ -470,7 +468,7 @@ async function grantEntitlements(request: GrantRequest): Promise<number> {
 
 ---
 
-## Step 7 — The Command
+## Step 7 — the command
 
 > **What and why:** One package script that loads the environment and runs the file, and one root shortcut that preserves the exit code.
 
@@ -501,7 +499,7 @@ async function grantEntitlements(request: GrantRequest): Promise<number> {
 
 ---
 
-## Step 8 — Run It Against Dev
+## Step 8 — run it against dev
 
 > **What and why:** Prove each path against the real database, including the write and the second write, then leave the database as you found it.
 
@@ -554,7 +552,7 @@ Unique profile not found for email <you> (found 0).
 
 ---
 
-## Step 9 — Fix `.env.example`
+## Step 9 — fix `.env.example`
 
 > **What and why:** The file lists who uses each connection. One line was stale since lesson 6, and this lesson made another one false.
 
@@ -572,7 +570,7 @@ Unique profile not found for email <you> (found 0).
 
 ---
 
-## Step 10 — Verify Like CI and Ship
+## Step 10 — verify like CI and ship
 
 > **What and why:** CI has no `.env.local`, no secrets and no cache. Run what it runs, the way it runs it.
 

@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief]]"
 ---
 
-# Synergy Lesson 12 Walkthrough — Tags
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-12-tags/00-brief|lesson 12]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Before this lesson an entity could be linked to other entities, but it could not carry a label of its own. After it, a user can add a tag to a note or a task by its name (`deep-work`, or `area:health`), remove it, see an entity's tags, list the tags in use, and rename a tag once for every entity that has it.
 
 You build: two tables (`tags` and `tag_applications`); one rule for a tag's name that zod and a CHECK constraint share; four routes (add, remove, list, rename); `tags` in the answer of `GET /api/synergy/entities/:id`; and three outbox kinds.
@@ -80,11 +78,11 @@ Expected: every task passes and Prettier is clean.
 
 ---
 
-# Step 1 — The name rule and the tables
+## Step 1 — the name rule and the tables
 
 **Goal:** write the format of a tag's name once, and use it in two guards; add the two tables; add the three outbox kinds. The commit is `feat(synergy): add the tag tables and the rule for a tag's name`.
 
-## Step 1.1 — The name rule and the contracts
+### Step 1.1 — the name rule and the contracts
 
 > **What and why:** the format is a string, not a `RegExp`, because the `tags` table's CHECK constraint uses it too ([[D330]]). Zod gives the user a clear 400. The CHECK stops a bad name from a writer that does not use the API, such as a script or a later migration. `toLowerCase()` comes before `regex()`: zod runs them in order, so `Deep-Work` becomes `deep-work` and then passes the pattern. Nothing else is converted, so `deep work` is refused and never changed to `deep-work`.
 
@@ -150,7 +148,7 @@ File: `SYN/src/contracts/index.ts`. Add to the end. (`tagsPageSchema` and `TagsP
 +} from './tag';
 ```
 
-## Step 1.2 — The two tables
+### Step 1.2 — the two tables
 
 > **What and why:** a tag is one row, and the entities that have it are rows of `tag_applications`, so a rename writes one row. Both tables use the delete model "tombstones visible", with the same policy and the same two triggers as `relationships`. The server makes both ids: the name, and the pair of entity and tag, already identify the row, so a repeated or late request finds it without a client id ([[D328]]).
 
@@ -271,7 +269,7 @@ File: `SYN/src/db/schema/index.ts`
 +export * from './tag-applications';
 ```
 
-## Step 1.3 — The three outbox kinds
+### Step 1.3 — the three outbox kinds
 
 > **What and why:** `entity.tagged` and `entity.untagged` have the entity as subject, and `tag.renamed` has the tag. No payload holds a name, because a name is user content and the outbox is read across users. A reader that needs the name reads the tag by its id and gets the current one. No event says "tag created": the first `entity.tagged` with a new `tagId` says it.
 
@@ -304,7 +302,7 @@ File: `SYN/src/repository/outbox.ts`
 
 `Record<string, never>` is "an object with no keys".
 
-## Step 1.4 — The migration
+### Step 1.4 — the migration
 
 From the repo root:
 
@@ -392,7 +390,7 @@ pnpm db:migrate
 
 `db:generate` also writes `SYN/src/db/migrations/meta/0025_snapshot.json` and an entry in `_journal.json`. Commit them with the migration. Drizzle skips a migration whose journal time is older than the last one it applied, with no error, so check that entry 25 is later than entry 24.
 
-## Step 1.5 — The tests
+### Step 1.5 — the tests
 
 The unit test of the name rule:
 
@@ -453,7 +451,7 @@ File: `packages/foundation/core/tests/integration/catalog.test.ts`
     sandbox_tasks: 'tombstones hidden',
 ```
 
-## Verify step 1
+### Verify step 1
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "
@@ -464,11 +462,11 @@ Expected: Synergy unit **217**. The integration tests are green, and core's coun
 
 ---
 
-# Step 2 — Add and remove a tag
+## Step 2 — add and remove a tag
 
 **Goal:** one request puts a tag on an entity, and the client does not need to know whether the tag exists. The commit is `feat(synergy): add and remove a tag on an entity`.
 
-## Step 2.1 — `markEntityUpdated`
+### Step 2.1 — `markEntityUpdated`
 
 > **What and why:** adding or removing a tag moves the entity's `updated_at`, with the actor, and never `edited_at` or a counter. `edited_at` is for the author's content, so a list of recent work sorted by `edited_at` does not put 30 old notes at its top because they got a tag today.
 
@@ -500,7 +498,7 @@ export const markEntityUpdated = withUserLock(async function markEntityUpdated(
 });
 ```
 
-## Step 2.2 — `applyTag` and `removeTag`
+### Step 2.2 — `applyTag` and `removeTag`
 
 > **What and why:** both run under the user lock. `applyTag` finds the user's live tag by name or creates it, and then inserts the application with `ON CONFLICT DO NOTHING`. No row back means that the tag was on the entity already, so there is no event and `updated_at` does not move. The same holds for `removeTag`: no row updated, no event. A repeat is safe because the end state is what the index checks, not who sent the request.
 >
@@ -696,7 +694,7 @@ export const removeTag = withUserLock(async function removeTag(
 
 `removeTag` reads the tag with tombstones too: a rename can delete an unused tag, and a repeated remove of that tag must still answer 200 (D272).
 
-## Step 2.3 — The two handlers
+### Step 2.3 — the two handlers
 
 File: `SYN/src/api/tag.ts`
 
@@ -870,7 +868,7 @@ export { createApplyTagHandler } from './api/apply-tag';
 export { createRemoveTagHandler } from './api/remove-tag';
 ```
 
-## Step 2.4 — The routes
+### Step 2.4 — the routes
 
 File: `apps/app/src/app/api/synergy/entities/[id]/tags/route.ts`
 
@@ -898,7 +896,7 @@ export const DELETE = withApiGuard(createRemoveTagHandler(LINKABLE_TYPES), {
 });
 ```
 
-## Verify step 2
+### Verify step 2
 
 ```bash
 pnpm turbo typecheck lint --force --output-logs=errors-only
@@ -914,11 +912,11 @@ Expected: all pass. Run the closing check.
 
 ---
 
-# Step 3 — Read the tags
+## Step 3 — read the tags
 
 **Goal:** an entity's read shows its tags, and a user can list the tags in use. The commit is `feat(synergy): show an entity's tags and list the tags in use`.
 
-## Step 3.1 — The contracts
+### Step 3.1 — the contracts
 
 File: `SYN/src/contracts/tag.ts`. The page of tags, at the end of the file:
 
@@ -962,7 +960,7 @@ File: `SYN/src/contracts/entity.ts`
  
 ```
 
-## Step 3.2 — The repository
+### Step 3.2 — the repository
 
 > **What and why:** `GET /tags` lists only the tags in use, on at least one entity that is not deleted ([[D329]]). A wrong tag the user removed from its only entity leaves the list by itself, so no route has to delete a tag. The same question, "is this tag in use?", is asked by the rename in step 4. `selectLiveTagUses` is that question once. The list gives it the column `tags.id`, so it works for every tag of the outer query, and the rename gives it one id. Two copies of the rule could differ: the list would hide `ml`, and a rename to `ml` would answer 409 for a name that the user cannot see.
 >
@@ -1047,7 +1045,7 @@ The name is the cursor because it is unique for each user and is also the sort o
 
 **Two mistakes to avoid.** Each query asks for live rows, and `listEntityTags` needs the term `isNull(tags.deletedAt)` too: the tag can be a tombstone (step 4) while its application is live. In `api/list-tags.ts` the 400 is for `cursor !== null && after === undefined` (a cursor this API did not make). The first version had the two parts reversed, which answered 400 to the first page and page 1 again to a bad cursor, with no error.
 
-## Step 3.3 — The read, the status change and the list
+### Step 3.3 — the read, the status change and the list
 
 File: `SYN/src/api/read-entity.ts`. The function has a new name because it reads the tags too:
 
@@ -1245,7 +1243,7 @@ import { listTagsHandler } from '@sidekick/synergy/server';
 export const GET = withApiGuard(listTagsHandler);
 ```
 
-## Verify step 3
+### Verify step 3
 
 ```bash
 pnpm -C packages/platform/synergy exec vitest run tests/integration/tags.test.ts -t "the tags in GET|GET /api/synergy/tags"
@@ -1255,11 +1253,11 @@ Expected: all pass. Run the closing check.
 
 ---
 
-# Step 4 — Rename a tag
+## Step 4 — rename a tag
 
 **Goal:** one rename shows on every entity that has the tag. The commit is `feat(synergy): rename a tag once for every entity`.
 
-## Step 4.1 — The error code
+### Step 4.1 — the error code
 
 File: `SYN/src/contracts/errors.ts`
 
@@ -1278,7 +1276,7 @@ File: `SYN/src/contracts/errors.ts`
  
 ```
 
-## Step 4.2 — `renameTag`
+### Step 4.2 — `renameTag`
 
 > **What and why:** a rename writes one row, so every entity shows the new name on its next read. It does not move `updated_at` of the tagged entities, because nobody changed those notes. Their ETag changes anyway, because it hashes the response. Under the user lock:
 >
@@ -1382,7 +1380,7 @@ The tombstone of the unused tag comes before the rename, because the unique inde
 
 **A mistake to avoid.** The first version compared with ``tag.name.match(`/^${name}$/i`)``. In a string, the slashes and the `i` are plain characters, so the test looked for the text `/ml/i` and never matched. A repeated rename then found the tag itself as the holder of the name and answered 409, which breaks a retry after a lost answer (D272). Both names are already lowercase, so `===` is enough.
 
-## Step 4.3 — The handler and the route
+### Step 4.3 — the handler and the route
 
 File: `SYN/src/api/rename-tag.ts`
 
@@ -1460,7 +1458,7 @@ import { renameTagHandler } from '@sidekick/synergy/server';
 export const PATCH = withApiGuard(renameTagHandler, { lockUser: true });
 ```
 
-## Verify step 4
+### Verify step 4
 
 ```bash
 pnpm -C packages/platform/synergy exec vitest run tests/integration/tags.test.ts -t "PATCH /api/synergy/tags/:id"
@@ -1470,7 +1468,7 @@ Expected: all pass. Run the closing check.
 
 ---
 
-# Step 5 — The scenario tests and the PR
+## Step 5 — the scenario tests and the PR
 
 **Goal:** prove every rule of the brief through the guarded routes. The commits of steps 1 to 4 hold the tests of their own step; this is the whole file as merged, and this step needs no code of its own.
 
@@ -2163,7 +2161,7 @@ The blocks cover:
 - **Read and list:** tags sorted by name, a new ETag for each change, a status change that answers the tags too; a tag on no entity (or only a deleted one) is not listed; 100 tags a page; a wrong cursor is 400; a tag whose only entity is in a module that is off is still listed.
 - **Rename:** the new name shows on every entity, with a new ETag, and no entity is touched; the same name writes nothing; a name in use is 409; a name that only an unused tag has is accepted.
 
-## Verify step 5
+### Verify step 5
 
 ```bash
 pnpm test:integration --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "
@@ -2185,7 +2183,7 @@ The PR title is `feat(synergy): add tags to entities`. Its `checks` job green in
 
 ---
 
-# After the lesson
+## After the lesson
 
 1. The squash-merged PR is [sidekick#110](https://github.com/mehtapratik/sidekick/pull/110). The plan row of lesson 12 is ✅.
 2. The dev database is migrated through Synergy `0025`, sandbox-notes `0002` and sandbox-tasks `0003`. Tests: integration core 45, synergy 252, sandbox-notes 81, sandbox-tasks 14; unit synergy 217.

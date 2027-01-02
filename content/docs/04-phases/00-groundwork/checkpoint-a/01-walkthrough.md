@@ -13,8 +13,6 @@ tags:
 status: completed
 ---
 
-# Checkpoint A — Step-by-Step Walkthrough
-
 > **Goal:** Set up the monorepo skeleton from scratch. By the end, `pnpm install` succeeds and the folder structure matches the architecture.
 >
 > **Time estimate:** 30–60 minutes
@@ -23,7 +21,7 @@ status: completed
 
 ---
 
-## Before You Start
+## Before you start
 
 Verify your environment:
 
@@ -34,7 +32,7 @@ corepack --version # should print a version number
 
 ---
 
-## Step 1 — Create the repository
+## Step 1 — create the repository
 
 ```bash
 mkdir ~/Projects/sidekick
@@ -46,7 +44,7 @@ This creates the project folder and initializes a git repository inside it.
 
 ---
 
-## Step 2 — Create `.gitignore`
+## Step 2 — create `.gitignore`
 
 Create `.gitignore` at the repo root with the following content:
 
@@ -88,7 +86,7 @@ coverage/
 
 ---
 
-## Step 3 — Create `pnpm-workspace.yaml`
+## Step 3 — create `pnpm-workspace.yaml`
 
 Create `pnpm-workspace.yaml` at the repo root:
 
@@ -102,7 +100,7 @@ This tells pnpm that every folder inside `apps/` and `packages/` is a workspace 
 
 ---
 
-## Step 4 — Create root `package.json`
+## Step 4 — create root `package.json`
 
 First, check your pnpm version:
 
@@ -134,7 +132,7 @@ Then create `package.json` at the repo root, substituting your actual pnpm versi
 
 ---
 
-## Step 5 — Create `turbo.json`
+## Step 5 — create `turbo.json`
 
 Create `turbo.json` at the repo root:
 
@@ -162,7 +160,7 @@ Create `turbo.json` at the repo root:
 
 ---
 
-## Step 6 — Install root dependencies
+## Step 6 — install root dependencies
 
 ```bash
 pnpm install
@@ -172,7 +170,7 @@ You should see pnpm install `turbo` and set up the workspace. Output will say so
 
 ---
 
-## Step 7 — Scaffold `apps/web`
+## Step 7 — scaffold `apps/web`
 
 Create the `apps/` directory first, then use the Next.js scaffolder:
 
@@ -197,7 +195,7 @@ Answer the prompts as follows:
 
 ---
 
-## Step 8 — Create `apps/cli`
+## Step 8 — create `apps/cli`
 
 Create the following file structure:
 
@@ -246,7 +244,7 @@ export const placeholder = true
 
 ---
 
-## Step 9 — Create `packages/core`
+## Step 9 — create `packages/core`
 
 ```
 packages/core/
@@ -293,7 +291,7 @@ export const placeholder = true
 
 ---
 
-## Step 10 — Create `packages/ui`
+## Step 10 — create `packages/ui`
 
 Same structure as `packages/core`, with name `@sidekick/ui`:
 
@@ -315,13 +313,13 @@ Use the same `tsconfig.json` and `src/index.ts` as `packages/core`.
 
 ---
 
-## Step 11 — Create `packages/features-registry`
+## Step 11 — create `packages/features-registry`
 
 Same structure again, with name `@sidekick/features-registry`. Use the same `package.json` shape, `tsconfig.json`, and `src/index.ts`.
 
 ---
 
-## Step 12 — Verify the structure
+## Step 12 — verify the structure
 
 Run:
 
@@ -353,7 +351,7 @@ sidekick/
 
 ---
 
-## Checkpoint A Exit Criteria
+## Checkpoint A exit criteria
 
 - [ ] `pnpm install` completes without errors
 - [ ] All five packages exist with `package.json`, `tsconfig.json`, and `src/index.ts`
@@ -363,6 +361,6 @@ sidekick/
 
 ---
 
-## What's Next
+## What's next
 
 Checkpoint B adds the shared TypeScript base config and ESLint + Prettier with automated dependency boundary enforcement.

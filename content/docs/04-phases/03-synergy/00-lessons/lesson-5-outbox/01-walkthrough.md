@@ -24,7 +24,7 @@ applies_to:
 
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
-# Synergy Lesson 5 Walkthrough — Outbox, Status and Versions
+<span id="synergy-lesson-5-walkthrough--outbox-status-and-versions"></span>
 
 Lesson 5 gave Synergy an outbox: every write now records its change events in the same transaction, for readers that will come later (notifications, search, push). It added a read-only role for those readers, two routes (`PATCH /api/synergy/entities/:id/status` and `GET /api/synergy/entities/:id/versions`), and on the way it changed the ETag to a hash of the response (D271) and made the version log start at version 1. Pratik typed the code ([sidekick#69](https://github.com/mehtapratik/sidekick/pull/69)).
 
@@ -39,7 +39,7 @@ A **delivery queue**, like an email app's outbox: a list of changes that program
 1. A request makes its change and writes an event ("entity `abc` content saved") in the same transaction.
 2. Both commit, or neither does. D268 rolls a failed request back, events included.
 3. Later, a reader (a server program, not a device) reads the events after its bookmark and does its job.
-4. Pruning deletes an event behind every reader's bookmark and older than 90 days ([[backlogged-unplanned#B24 — Outbox bookmarks, pruning and a lag alert|B24]]).
+4. Pruning deletes an event behind every reader's bookmark and older than 90 days ([[backlogged-unplanned#B24 — outbox bookmarks, pruning and a lag alert|B24]]).
 
 Without the outbox, "save, then call the search service" loses the event whenever the call fails or the server stops between the two. The tables stay the truth; the outbox is only a to-do list, so a device that was away catches up from the tables, never from events.
 
@@ -52,7 +52,7 @@ Without the outbox, "save, then call the search service" loses the event wheneve
 - **Unplanned refactors:** `Actor` moved to `repository/actor.ts`, `toActorColumns` builds every write's actor columns, and the pieces handlers share moved to `api/entity.ts`.
 - **A correction to the design docs:** storing `pg_current_xact_id()` alone isn't commit order. A reader must also stop at `pg_snapshot_xmin` (step 1a).
 
-## Step 0 — The branch
+## Step 0 — the branch
 
 ```bash
 git switch main
@@ -65,9 +65,9 @@ pnpm install
 
 **Check:** `git status -sb` shows `## feat/synergy/outbox` and a clean tree.
 
-## Step 1 — The outbox table
+## Step 1 — the outbox table
 
-### 1a — The schema
+### 1a — the schema
 
 The outbox's policy needs the same ownership check as `ownRowsPolicy`, so take it out into its own function. Replace `packages/platform/synergy/src/db/schema/policies.ts`:
 
@@ -211,7 +211,7 @@ pnpm turbo lint typecheck --filter=@sidekick/synergy --force
 
 Both pass.
 
-### 1b — Generate the table
+### 1b — generate the table
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --name=outbox
@@ -244,7 +244,7 @@ CREATE INDEX "outbox_xact_id_id_idx" ON "outbox" USING btree ("xact_id","id");--
 CREATE POLICY "outbox_insert_own_rows" ON "outbox" AS PERMISSIVE FOR INSERT TO public WITH CHECK ("outbox"."user_id" = nullif(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-### 1c — Insert-only: FORCE and a REVOKE
+### 1c — insert-only: FORCE and a REVOKE
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --custom --name=outbox_insert_only
@@ -268,7 +268,7 @@ REVOKE SELECT, UPDATE, DELETE ON outbox FROM app_runtime;
 
 **Why both a policy and a `REVOKE`:** Postgres checks the privilege first (may this role run this command on this table?), then the policy (which rows?). With only the policy, a `SELECT` by `app_runtime` would return nothing and look like it works; with the `REVOKE` it fails with `permission denied`. Because of that, the helper in step 3 inserts without `RETURNING`, which needs `SELECT`.
 
-### 1d — The catalog test
+### 1d — the catalog test
 
 Edit `packages/foundation/core/tests/integration/catalog.test.ts`:
 
@@ -309,11 +309,11 @@ git add packages/platform/synergy/src/db packages/foundation/core/tests/integrat
 git commit -m "feat(synergy): add the insert-only outbox table"
 ```
 
-## Step 2 — The reader role
+## Step 2 — the reader role
 
 Readers work across users, so they need a role that reads every user's events and nothing else. It is named for what it does (`<what>_<access>`, like `app_runtime`), and it gets past RLS through a policy on the outbox only: `BYPASSRLS` would skip RLS on every table the role is ever granted.
 
-### 2a — The role
+### 2a — the role
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --custom --name=outbox_reader_role
@@ -351,7 +351,7 @@ GRANT SELECT ON outbox TO outbox_reader;
 
 Only the role-creating block comes from core's `0001_app_runtime_grants.sql`. A new role starts with no privileges, and `0001`'s default privileges go to `app_runtime` alone, so its `GRANT … ON ALL TABLES` and `ALTER DEFAULT PRIVILEGES` lines must not be copied: they would give the reader every table. Watch the `IF NOT EXISTS` check name the new role; checking `app_runtime` skips the `CREATE ROLE`, and the grants then fail.
 
-### 2b — The policy
+### 2b — the policy
 
 A missing policy doesn't bypass RLS; it denies. Add the role and a `SELECT` policy to `packages/platform/synergy/src/db/schema/outbox.ts`:
 
@@ -403,7 +403,7 @@ CREATE POLICY "outbox_reader_reads_every_row" ON "outbox" AS PERMISSIVE FOR SELE
 
 `.existing()` tells drizzle-kit not to create the role. The policy must be `0011`, after the role's `0010`; in the other order `db:migrate` fails with `role "outbox_reader" does not exist`.
 
-### 2c — A test login
+### 2c — a test login
 
 The throwaway test database gives the role a password, the way it does `app_runtime`. Edit `scripts/test-db/with-test-db.sh` (keep the `\` at the end of the `app_runtime` line, or the next line runs as a command of its own and stops every integration run):
 
@@ -458,7 +458,7 @@ Add a connection helper at the end of `packages/test-utils/src/db.ts`:
 +}
 ```
 
-### 2d — Prove it
+### 2d — prove it
 
 Create `packages/platform/synergy/tests/integration/outbox-reader.test.ts`:
 
@@ -549,7 +549,7 @@ git add packages/platform/synergy scripts/test-db/with-test-db.sh turbo.json pac
 git commit -m "feat(synergy): add the read-only outbox_reader role"
 ```
 
-## Step 3 — Write events
+## Step 3 — write events
 
 ### 3a — `Actor` gets its own file
 
@@ -699,7 +699,7 @@ export const recordEvent = withUserLock(async function recordEventWrite(
 - **Inside `withUserLock`**, because lint (`require-user-lock`) refuses any repository insert outside it. The calling write already holds the lock, and taking it again in the same transaction returns at once.
 - **One event per call**, so the order of calls is the order of `id`s. **No `RETURNING`**, because `app_runtime` has no `SELECT` on the outbox.
 
-### 3c — The entity writes record their events
+### 3c — the entity writes record their events
 
 `packages/platform/synergy/src/repository/entities.ts` loses the code that moved to `actor.ts`, and its two writes call `recordEvent` after the change they describe:
 
@@ -801,9 +801,9 @@ git add packages/platform/synergy
 git commit -m "feat(synergy): record entity events in the outbox"
 ```
 
-## Step 4 — Status
+## Step 4 — status
 
-### 4a — The ETag is a hash of the response (D271)
+### 4a — the ETag is a hash of the response (D271)
 
 Lesson 4's `ETag: "<content_seq>"` didn't move on a status change, so a client's `If-None-Match` would get 304 and keep a stale status. Three options were weighed: `"<content_seq>.<updated_at>"` (JavaScript dates keep milliseconds, so two writes in one millisecond can share it), a hash of the response, and a new metadata counter. Pratik chose the hash ([[D271]]). `content_seq` keeps its job as the stale-write token; a hash would refuse saves whenever an entry was renamed or deprecated.
 
@@ -1200,7 +1200,7 @@ git add packages/platform/synergy
 git commit -m "feat(synergy): set an entity's status, with one actor-columns helper"
 ```
 
-### 4c — The route
+### 4c — the route
 
 Pieces two handlers share belong in the concept's file, never in another handler's file, so `entityETag` and `EntityRouteContext` move from `read-entity.ts` to `api/entity.ts`. `packages/platform/synergy/src/api/entity.ts`:
 
@@ -1514,9 +1514,9 @@ git add packages/platform/synergy "apps/app/src/app/api/synergy/entities/[id]/st
 git commit -m "feat(synergy): deprecate and reactivate entities through PATCH status"
 ```
 
-## Step 5 — Versions
+## Step 5 — versions
 
-### 5a — The cursor
+### 5a — the cursor
 
 Create `packages/platform/synergy/src/api/version-cursor.ts`:
 
@@ -1580,7 +1580,7 @@ describe('version cursor', () => {
 
 **Check:** `pnpm test` passes.
 
-### 5b — The query
+### 5b — the query
 
 Create `packages/platform/synergy/src/repository/versions.ts`:
 
@@ -1630,7 +1630,7 @@ export async function listVersions(
 
 A read, so no lock. The unique `(entity_id, version)` index serves it.
 
-### 5c — The contract and `invalid_cursor`
+### 5c — the contract and `invalid_cursor`
 
 Create `packages/platform/synergy/src/contracts/version.ts`:
 
@@ -1694,7 +1694,7 @@ export interface VersionsPage extends z.infer<typeof versionsPageSchema> {}
  };
 ```
 
-### 5d — Version 1 at creation, and a backfill
+### 5d — version 1 at creation, and a backfill
 
 `entity_index` keeps only the last writer, so without a version 1 row the creator is lost after the first save, and a history would have to invent its first entry. `registerEntity` logs version 1. `packages/platform/synergy/src/repository/entities.ts`:
 
@@ -1774,7 +1774,7 @@ It stays a migration even though only an existing database has rows to fill: it 
 
 **Check:** `pnpm test:integration` passes (Synergy 24). If `db:migrate` fails with only `schema "drizzle" already exists` and exit code 1, drizzle-kit has hidden Postgres's error: suspect the newest migration, and to see the message, run its statements in the Supabase SQL editor between `BEGIN;` and `ROLLBACK;`.
 
-### 5e — The handler and the route
+### 5e — the handler and the route
 
 Create `packages/platform/synergy/src/api/list-versions.ts`:
 
@@ -1890,9 +1890,9 @@ git commit -m "feat(synergy): list an entity's versions, starting at version 1"
 pnpm db:migrate
 ```
 
-## Step 6 — Prove it
+## Step 6 — prove it
 
-### 6a — The outbox
+### 6a — the outbox
 
 Create `packages/platform/synergy/tests/integration/outbox.test.ts`:
 
@@ -2091,7 +2091,7 @@ describe('the outbox', () => {
 
 It reads the outbox as `postgres` in reader order (`ORDER BY xact_id, id`). `BigInt` compares `xid8` values beyond JavaScript's safe integers. **Check:** Synergy 31 passed.
 
-### 6b — The status route
+### 6b — the status route
 
 Create `packages/platform/synergy/tests/integration/entity-status.test.ts`:
 
@@ -2250,7 +2250,7 @@ describe('PATCH /api/synergy/entities/:id/status', () => {
 
 Through the guard with the route file's options. **Check:** Synergy 35 passed. To watch D271 matter, make `entityETag` return `` `"${entity.contentSeq}"` ``: "gives a cached copy a new ETag once the status changes" fails. Put it back.
 
-### 6c — The version list
+### 6c — the version list
 
 Create `packages/platform/synergy/tests/integration/list-versions.test.ts`:
 
@@ -2409,7 +2409,7 @@ git add packages/platform/synergy/tests
 git commit -m "test(synergy): prove the outbox, the status route and the version list"
 ```
 
-## Step 7 — The PR
+## Step 7 — the PR
 
 The design docs this changed go in the same PR: the Synergy overview (event kinds, `outbox_reader`, the snapshot's xmin, version 1, the ETag, the API table), content sequence with [[D271]] and its row in the decisions log, store choices, delete models, the RLS page's insert-only template, lesson 7's brief, the PRD's [[D177]] and the spec, glossary pages for [[07-glossary/user|user]], [[07-glossary/actor|actor]] and [[07-glossary/caller|caller]], and the file-naming rule in [[08-engineering/standards/naming|Naming]]. Then:
 

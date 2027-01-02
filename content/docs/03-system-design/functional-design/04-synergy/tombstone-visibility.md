@@ -19,7 +19,7 @@ status: accepted
 
 Synergy's soft-deleted rows (tombstones) stay visible to Synergy's own queries, and restoring one is allowed. Two existing templates are adjusted for Synergy's tables, and the policy is the one every table uses:
 
-- **RLS policies compare only `user_id`.** The [[03-system-design/non-functional/security/row-level-security|row-level security]] template for hidden tombstones also had `AND deleted_at IS NULL` in `USING` until Synergy lesson 11 removed it. The repository, Synergy's only access path, filters `deleted_at IS NULL` in each query that wants live rows.
+- **RLS policies compare only `user_id`** ([[D340]]). The [[03-system-design/non-functional/security/row-level-security|row-level security]] template for hidden tombstones also had `AND deleted_at IS NULL` in `USING` until Synergy lesson 11 removed it. The repository, Synergy's only access path, filters `deleted_at IS NULL` in each query that wants live rows.
 - **Restoring passes the update trigger.** The [[03-system-design/non-functional/database/soft-delete-support|soft-delete]] template's `block_update_on_deleted` refuses any update to a deleted row. Synergy's version allows exactly one: an update that restores the row (`OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL`) and changes nothing else ([[D263]]). Every other update to a tombstone is still refused.
 - **The outbox and idempotency keys are non-syncable tables** with hard delete and no soft-delete triggers, so the 90-day pruning and key expiry work. `enforce_soft_delete` stays on the syncable tables.
 
@@ -60,7 +60,7 @@ The strict trigger below is built and stays: it refuses every other change to a 
 
 Backlog B36 builds both; until then the trigger is the strict one above.
 
-## Decision History
+## Decision history
 
 - 2026-12-25 · corrected · The hidden-tombstones policy lost its `deleted_at` term, so it no longer differs from Synergy's (Synergy lesson 11)
 - 2026-12-24 · accepted · No restore in the MVP ([[D323]]); [[D312]] and [[D313]] deferred (scope review)

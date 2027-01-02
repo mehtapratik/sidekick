@@ -22,7 +22,7 @@ applies_to:
 
 > **Post note (2026-12-31):** `withApiGuard` no longer takes a handler. It takes an endpoint made by `defineEndpoint` ([[D333]]), the lock follows the HTTP method, and an endpoint throws an `ApiError` for an expected failure ([[D334]]). The order of checks and the guard's own errors below are unchanged. [[03-system-design/non-functional/security/with-api-guard|With API Guard]] shows the code as it is now. The code below shows it as it was when this lesson was written.
 
-# Phase 2 Lesson 4 Walkthrough — `withApiGuard`
+<span id="phase-2-lesson-4-walkthrough--withapiguard"></span>
 
 This guide reproduces lesson 4 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: tasks 2.2 and 2.3, the wrapper every API route goes through. It ties together lesson 2's `resolveApiCaller`, lesson 3's `getEnabledFeatures` and `withRLS`. It assumes lesson 3 and its follow-ups are merged ([[04-phases/02-gatekeeper/lessons/lesson-3-entitlements/01-walkthrough|lesson 3 walkthrough]], including its post note).
 
@@ -32,7 +32,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Step 1 — Understand the Wrapper and the Order of Checks
+## Step 1 — understand the wrapper and the order of checks
 
 > **What and why:** The proxy deliberately lets `/api` through, so every route must authenticate itself. Doing that in each handler would scatter security across dozens of files, and one forgotten check would be a hole. A **higher-order function** puts it in one place: `withApiGuard(handler)` returns a new function that runs the checks, then calls your handler only for a permitted caller. It's the same idea as React's higher-order components (`connect(Component)`).
 
@@ -69,7 +69,7 @@ git switch -c feature/P2L4-api-guard
 
 ---
 
-## Step 2 — Share the Test Helpers
+## Step 2 — share the test helpers
 
 > **What and why:** The guard's tests need a request builder, mock callers and database clients that `auth.test.ts` and the integration tests already define, each with its own copy of `requireEnv`. Move them into `packages/core/tests/helpers/` first. This went in as its own PR, [sidekick#18](https://github.com/mehtapratik/sidekick/pull/18), so the guard PR stays focused.
 
@@ -188,7 +188,7 @@ The helpers stay inside `packages/core` until a second package needs them. Then 
 
 ---
 
-## Step 3 — Write the Guard
+## Step 3 — write the guard
 
 > **What and why:** `withApiGuard` returns the function Next.js calls on each request, `(req, ctx) => Promise<Response>`. Your handler receives the RLS transaction, the caller, the request and Next.js's context.
 
@@ -296,7 +296,7 @@ What each part does:
 
 ---
 
-## Step 4 — Export It
+## Step 4 — export it
 
 1. Create `packages/core/src/api/index.ts`:
 
@@ -317,7 +317,7 @@ Routes import from `@sidekick/core/api`. `resolveApiCaller` isn't exported, beca
 
 ---
 
-## Step 5 — Unit Tests
+## Step 5 — unit tests
 
 > **What and why:** A unit test checks the guard's own decisions: which check runs, in what order, and what comes back. Its three collaborators are mocked, so the tests need no database, no Supabase and no env vars.
 
@@ -454,7 +454,7 @@ Expect 15 passed: 9 here and 6 in `auth.test.ts`.
 
 ---
 
-## Step 6 — Integration Test
+## Step 6 — integration test
 
 > **What and why:** The unit tests mocked exactly the things that matter most: that RLS isolates users, that entitlements come from the table, and that a throw rolls back. Only a real Postgres proves those. This test mocks only `resolveApiCaller`, because there's no Supabase Auth in the throwaway database.
 
@@ -604,7 +604,7 @@ Expect 17 passed: 5 here, plus `rls`, `entitlements` and `data-api-roles`.
 
 ---
 
-## Step 7 — Verify Like CI and Ship
+## Step 7 — verify like CI and ship
 
 1. Run everything uncached:
 
@@ -639,7 +639,7 @@ Next: [[04-phases/02-gatekeeper/lessons/lesson-5-logging/00-brief|lesson 5]], st
 
 ---
 
-## Post note — Changed in Lesson 5 (added 2026-10-23)
+## Post note — changed in lesson 5 (added 2026-10-23)
 
 Lesson 5 reshapes `guard.ts` while adding logging. If you're following along, the `guard.ts` from step 3 is correct for this lesson. Lesson 5's [[04-phases/02-gatekeeper/lessons/lesson-5-logging/01-walkthrough|walkthrough]] replaces it with the final version:
 

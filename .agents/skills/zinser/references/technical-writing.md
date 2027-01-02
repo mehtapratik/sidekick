@@ -2,6 +2,10 @@
 
 Use ASD-STE100 Simplified Technical English for technical prose. Give each term one meaning. Use the same term for the same thing throughout. Write instructions in the imperative. Put the condition before the action. Give one action per step. Keep commands, identifiers and error messages exact.
 
+## Titles and headings
+
+In Sidekick’s `content/` vaults, write the frontmatter title in Title Case. The site renders it as the H1. Start body headings at H2 and use sentence case for all subheadings. Preserve proper names, acronyms, code identifiers and literal UI labels. Keep the note ID and path stable when improving a title. Give links descriptive labels close to the destination title.
+
 ## Decide what belongs
 
 Give each fact one authoritative home. Keep essential instructions where readers need them. Link to details only after checking the destination. Flag gaps and contradictions. Preserve unique guidance and existing rules unless the brief authorizes a change. Check discrepancies against the implementation and flag unresolved conflicts separately.

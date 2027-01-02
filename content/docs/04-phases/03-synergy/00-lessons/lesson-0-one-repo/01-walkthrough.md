@@ -19,9 +19,7 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief]]"
 ---
 
-# Synergy Lesson 0 Walkthrough — One Repo
-
-This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|lesson 0]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Arkive's docs, writings and site move into the Sidekick repo with their full history, `apps/web` becomes `apps/app`, and arkive.blog is served by a Cloudflare Worker built from Sidekick's `main`. It implements the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo]] PRD (D213 to D217, D220, D221, D226) and the [[02-prd/03-features/01-synergy/spec#One Repo|spec's One Repo section]].
+This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|lesson 0]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Arkive's docs, writings and site move into the Sidekick repo with their full history, `apps/web` becomes `apps/app`, and arkive.blog is served by a Cloudflare Worker built from Sidekick's `main`. It implements the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo]] PRD (D213 to D217, D220, D221, D226) and the [[02-prd/03-features/01-synergy/spec#One repo|spec's One Repo section]].
 
 It shipped as [sidekick#34](https://github.com/mehtapratik/sidekick/pull/34) (the import, a merge commit), [#35](https://github.com/mehtapratik/sidekick/pull/35) (the rename), [#38](https://github.com/mehtapratik/sidekick/pull/38) and [#39](https://github.com/mehtapratik/sidekick/pull/39) (the content package and its guard), [#43](https://github.com/mehtapratik/sidekick/pull/43) (the site's type check), [#44](https://github.com/mehtapratik/sidekick/pull/44) (the Worker config) and [#45](https://github.com/mehtapratik/sidekick/pull/45) (security headers), then a hosting step in the Cloudflare dashboard. What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/02-notes|the notes]].
 
@@ -29,7 +27,7 @@ Every step explains what you are doing and why. Run everything from the Sidekick
 
 ---
 
-## Step 0 — Freeze Arkive
+## Step 0 — freeze Arkive
 
 > **What and why:** Nothing may land in Arkive once its history has been copied, or the copy goes stale. Archiving makes the repo read-only, keeps every URL (old PR links included) and can be undone.
 
@@ -54,9 +52,9 @@ The old Cloudflare Pages project keeps serving its last deployment, so arkive.bl
 
 ---
 
-## PR 1 — The Import (the one merge commit)
+## PR 1 — the import (the one merge commit)
 
-### Step 1 — Rewrite a throwaway clone
+### Step 1 — rewrite a throwaway clone
 
 > **What and why:** A commit is a snapshot of the whole tree plus its parent's hash, so moving files *in the past* means writing new commits with new hashes. That is done on a fresh clone, never on GitHub: the archived Arkive keeps its original hashes forever.
 
@@ -80,7 +78,7 @@ git ls-tree -d --name-only HEAD apps content
 git log --oneline --follow -- content/docs/04-phases/living-plan.md
 ```
 
-### Step 2 — Merge the unrelated histories
+### Step 2 — merge the unrelated histories
 
 > **What and why:** The two repos share no commit, so there is no merge base. `--allow-unrelated-histories` merges against an empty tree. Step 1 made sure no path exists on both sides, so nothing conflicts. The merge commit has two parents, which keeps all of Arkive's commits reachable from `main`; a squash would flatten them into one.
 
@@ -104,7 +102,7 @@ git remote remove arkive && git log --oneline --graph -4
 
 Husky only has a `pre-commit` hook, and a merge without conflicts runs `pre-merge-commit`, so Prettier doesn't touch the 400 imported files here. The reformat gets its own commit in step 6.
 
-### Step 3 — Make the site a workspace package
+### Step 3 — make the site a workspace package
 
 > **What and why:** `pnpm-workspace.yaml` already globs `apps/*`. The site needs Sidekick's package shape: one lockfile for the whole workspace, the `@sidekick/` scope, Node `24.x` like every package (`engineStrict` checks every `engines` field), and caret ranges that Renovate keeps current with no new rules.
 
@@ -128,7 +126,7 @@ pnpm ls -r --depth -1
 
 Commit: `chore(www): make the site the @sidekick/www workspace package`.
 
-### Step 4 — Point the site at `content/`
+### Step 4 — point the site at `content/`
 
 > **What and why:** The site reads Markdown from the repo root now. Turbo hashes only files inside a package, so without an extra input a content edit would replay a stale build and skip the privacy and datum gates.
 
@@ -176,7 +174,7 @@ diff <(curl -s https://arkive.blog/sitemap.xml | grep -o '<loc>[^<]*' | sed 's|<
 
 It prints nothing. Commit: `chore(www): read content from content/ and hash it into the site's build`. Check the diff before committing: an editor's import sorter can move a file's header comment below an import, and staged files under `content/` would still be reformatted by Prettier until step 5.
 
-### Step 5 — Inherit the root config
+### Step 5 — inherit the root config
 
 > **What and why:** Git merges every `.gitignore` from the root down; Prettier uses only the nearest config and never merges. While `apps/www/.prettierrc` existed, the root config never applied to the site.
 
@@ -216,7 +214,7 @@ apps/www/src/shiki-themes.mjs
 
 Commit: `chore(www): inherit the root Prettier and Git config`.
 
-### Step 6 — One format commit, skipped in blame
+### Step 6 — one format commit, skipped in blame
 
 ```bash
 pnpm prettier --write apps/www && pnpm turbo run build --filter=@sidekick/www
@@ -235,7 +233,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 Because PR 1 is merged with a merge commit, the format commit keeps this hash on `main`. Don't amend or rebase it afterwards.
 
-### Step 7 — Agent notes, the symlink and the glossary
+### Step 7 — agent notes, the symlink and the glossary
 
 ```bash
 git mv apps/www/CLAUDE.md apps/www/AGENTS.md && git rm apps/www/.claude/launch.json
@@ -257,7 +255,7 @@ readlink AGENTS.md && head -3 AGENTS.md && pnpm install
 
 Fold `apps/www/CONTEXT.md` into seven glossary pages in `content/docs/07-glossary/` (`sidekick`, `app`, `public-site`, `entry`, `writing`, `doc`, `about`), each `kind: glossary`, `id: glossary.<slug>`, tags `glossary` and `site`, ending with its _Avoid_ line, and `publish: false` so the sitemap stays unchanged. Delete `CONTEXT.md` and add D226 to the agent guide's "Always true".
 
-### Step 8 — Two licences
+### Step 8 — two licences
 
 ```bash
 curl -fsSL https://creativecommons.org/licenses/by-nc/4.0/legalcode.txt -o content/LICENSE
@@ -265,7 +263,7 @@ curl -fsSL https://creativecommons.org/licenses/by-nc/4.0/legalcode.txt -o conte
 
 The README gains a Licence section: code under MIT (`LICENSE`), writings and docs under CC BY-NC 4.0 (`content/LICENSE`), fonts under their own licences beside the files.
 
-### Step 9 — Fix the live docs the import made false
+### Step 9 — fix the live docs the import made false
 
 The README (no clone script, `apps/www` and `content/` in the tree), the agent guide (`content/docs/` paths, the same-PR rule), "docs PR" instead of "arkive PR" in the Synergy plan and the lesson 1 brief, `content/docs/02-prd/` in the four later phase plans, and `apps/www/AGENTS.md` in Violations and exceptions. The Front Door hardening walkthrough gets a post note that `setup-docs` is gone. Finished walkthroughs keep their text.
 
@@ -292,7 +290,7 @@ gh pr merge --merge --subject "chore: import Arkive's docs, writings and site wi
 
 ---
 
-## PR 2 — Rename `apps/web` to `apps/app`
+## PR 2 — rename `apps/web` to `apps/app`
 
 ```bash
 git switch -c refactor/rename-web-to-app && git mv apps/web apps/app
@@ -309,7 +307,7 @@ git switch -c refactor/rename-web-to-app && git mv apps/web apps/app
 
 ---
 
-## PR 3 — Content-only commits
+## PR 3 — content-only commits
 
 ### `content/` becomes `@sidekick/content`
 
@@ -432,7 +430,7 @@ echo "export {}" > content/index.ts && git add content/index.ts && pnpm check:co
 
 ---
 
-## PR 4 — Type-check the site
+## PR 4 — type-check the site
 
 ```bash
 pnpm add -D --filter @sidekick/www @astrojs/check typescript@^6.0.3 @types/node@^24.19.2
@@ -448,7 +446,7 @@ pnpm --filter @sidekick/www typecheck && pnpm turbo run typecheck --force
 
 ---
 
-## PR 5 — Deploy the site on Workers
+## PR 5 — deploy the site on Workers
 
 ```bash
 pnpm add -D --filter @sidekick/www wrangler
@@ -500,7 +498,7 @@ Pages' third default, `Access-Control-Allow-Origin: *`, is left out on purpose: 
 
 ## Hosting — arkive.blog builds from Sidekick
 
-### Step 1 — Create the Worker from the repo
+### Step 1 — create the Worker from the repo
 
 **Workers & Pages → Create → Workers → Import a repository → `mehtapratik/sidekick`:**
 
@@ -516,7 +514,7 @@ Pages' third default, `Access-Control-Allow-Origin: *`, is left out on purpose: 
 
 The first build deploys `main` to `https://sidekick-www.<subdomain>.workers.dev`; branches get `<branch>-sidekick-www.<subdomain>.workers.dev`.
 
-### Step 2 — Check the Worker before it gets the domain
+### Step 2 — check the Worker before it gets the domain
 
 Save arkive.blog's sitemap paths as the baseline, then compare the Worker:
 
@@ -531,7 +529,7 @@ curl -s -o /dev/null -w "%{http_code}\n" $W/no-such-page/
 
 The diff prints nothing, every sitemap path returns 200, the made-up path returns 404, and `curl -sI $W/` shows the two headers from `_headers`. Also compare the response headers with arkive.blog's: that's how the missing Pages defaults were found.
 
-### Step 3 — Move the domains
+### Step 3 — move the domains
 
 1. The old `arkive` Pages project → **Custom domains** → remove `arkive.blog` and `www.arkive.blog`. Downtime starts.
 2. The `arkive.blog` zone → **DNS** → delete any CNAMEs for those names that point to `arkive.pages.dev`.

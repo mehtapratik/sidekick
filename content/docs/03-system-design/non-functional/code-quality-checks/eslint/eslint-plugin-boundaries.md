@@ -64,7 +64,7 @@ The `site` element only works if ESLint runs on `apps/www` (Pratik, 2026-11-06),
 
 - `apps/www` gets a `lint` script; `eslint-plugin-astro` parses `.astro` files so their frontmatter imports are checked too.
 - One override block at the end of `eslint.config.js` turns the App's strictness off for `apps/www/**`: explicit return types, `import type` and interface-over-type. It declares `process` and `console` for the Node build scripts, allows `console`, lets `no-unused-vars` ignore rest siblings and turns `no-useless-escape` off. `boundaries`, the `js` and `typescript-eslint` recommended sets, the restricted imports and the type-aware promise checks stay on.
-- The Pages Router ban keeps `files: ["apps/*/pages/**", "apps/*/src/pages/**"]` and gains `ignores: ["apps/www/**"]`, because Astro routes from `src/pages/` too. An app added later gets the ban by default. The Next.js and React hooks rules already target `apps/app/**` only, so they need no change.
+- The Pages Router ban ([[D341]]) keeps `files: ["apps/*/pages/**", "apps/*/src/pages/**"]` and gains `ignores: ["apps/www/**"]`, because Astro routes from `src/pages/` too. An app added later gets the ban by default. The Next.js and React hooks rules already target `apps/app/**` only, so they need no change.
 - `**/.astro/**` (Astro's generated types, which boundaries reports as unknown files) and `apps/www/public/**` (shipped as given) are global ignores.
 - `eslint-plugin-astro` is a root dev dependency, like every plugin `eslint.config.js` imports.
 - Built in Phase 3a lesson 1, with the layer folders.

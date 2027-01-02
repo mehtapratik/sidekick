@@ -19,8 +19,6 @@ applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-5-logging/00-brief]]"
 ---
 
-# Phase 2 Lesson 5 Walkthrough — Request and Auth-Failure Logging
-
 This guide reproduces lesson 5 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: tasks 2.4 and 2.5. It covers a small structured logger, and log lines from `withApiGuard` for every request, every 401 and 403, and every 500. It assumes lesson 4 is merged ([[04-phases/02-gatekeeper/lessons/lesson-4-with-api-guard/01-walkthrough|lesson 4 walkthrough]]).
 
 The result shipped as [sidekick#20](https://github.com/mehtapratik/sidekick/pull/20). The design is recorded in [[04-phases/02-gatekeeper/01-contracts#Logging|contracts]] (version 2.6.0).
@@ -29,7 +27,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Step 1 — Decide What a Log Line May Say
+## Step 1 — decide what a log line may say
 
 > **What and why:** A log is a second output of your API, read by different people, kept for weeks, and searched by machines. Before writing code, decide its shape, and decide what it must never contain.
 
@@ -68,7 +66,7 @@ git switch -c feature/P2L5-logging
 
 ---
 
-## Step 2 — Write the Logger
+## Step 2 — write the logger
 
 > **What and why:** About 90 lines with no dependency. The event types make the rules above checkable by the compiler, and `toLoggedError` keeps user data out of error logs.
 
@@ -180,7 +178,7 @@ It fails with `no-console` on the `console.log` line: the repo allows only `cons
 
 ---
 
-## Step 3 — Allow `console.log` in the Logger Only
+## Step 3 — allow `console.log` in the logger only
 
 > **What and why:** The `no-console` rule stays, because a stray `console.log` anywhere else is a bug. The logger is the deliberate exception, and exceptions to architectural rules live in `eslint.config.js`, next to the rule they bend.
 
@@ -214,7 +212,7 @@ Then add `console.log('x');` to the end of `src/api/guard.ts` and run `pnpm lint
 
 ---
 
-## Step 4 — Log From the Guard
+## Step 4 — log from the guard
 
 > **What and why:** The guard is the one place that logs. The checks no longer respond or log themselves: they **return** what they decided, and `withApiGuard` turns that into log lines and a response. One function decides, the other acts, so every exit is logged exactly once.
 
@@ -369,7 +367,7 @@ Check: `pnpm --filter @sidekick/core typecheck`, `lint` and `test` pass. The old
 
 ---
 
-## Step 5 — Test the Logger
+## Step 5 — test the logger
 
 > **What and why:** Prove that each event goes to its console method as one parseable line, and that `toLoggedError` drops Drizzle's parameters.
 
@@ -482,7 +480,7 @@ Prove it: in `toLoggedError`, change `const source = …` to `const source = err
 
 ---
 
-## Step 6 — Test the Guard's Logging
+## Step 6 — test the guard's logging
 
 > **What and why:** Prove each outcome logs the right events, in order, with the right fields, and that no cookie, token or query value ever reaches a log line.
 
@@ -713,7 +711,7 @@ Prove it: in `guard.ts`, change `path: new URL(req.url).pathname` to `path: req.
 
 ---
 
-## Step 7 — Verify Like CI and Ship
+## Step 7 — verify like CI and ship
 
 1. Run everything uncached:
 

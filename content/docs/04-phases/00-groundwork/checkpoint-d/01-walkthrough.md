@@ -13,15 +13,13 @@ tags:
 status: completed
 ---
 
-# Checkpoint D — Step-by-Step Walkthrough
-
 > **Goal:** Add the environment variable template, push the repo to GitHub, and link it to Vercel so `apps/web` can be deployed.
 >
 > **Prerequisite:** Checkpoint C completed — `pnpm turbo build` and `pnpm turbo dev` pass cleanly.
 
 ---
 
-## Step 1 — Create `.env.example`
+## Step 1 — create `.env.example`
 
 Create `.env.example` at the repo root. This file is safe to commit — it contains no real values, only variable names and documentation.
 
@@ -83,7 +81,7 @@ Variables without this prefix are server-only — they exist in the Node.js proc
 
 ---
 
-## Step 2 — Make the initial commit
+## Step 2 — make the initial commit
 
 Check what will be committed:
 
@@ -111,7 +109,7 @@ git commit -m "chore: Phase 0 — monorepo foundation and tooling"
 
 ---
 
-## Step 3 — Create a GitHub repository
+## Step 3 — create a GitHub repository
 
 1. Go to [github.com/new](https://github.com/new)
 2. Name it `sidekick`
@@ -129,15 +127,15 @@ git push -u origin main
 
 ---
 
-## Step 4 — Link to Vercel
+## Step 4 — link to Vercel
 
-### 4.1 — Import the repository
+### 4.1 — import the repository
 
 1. Go to [vercel.com/new](https://vercel.com/new)
 2. Click **Import Git Repository**
 3. Select `sidekick`
 
-### 4.2 — Configure monorepo settings
+### 4.2 — configure monorepo settings
 
 Vercel needs to know this is a monorepo and which app to deploy:
 
@@ -148,11 +146,11 @@ Vercel needs to know this is a monorepo and which app to deploy:
 | Install Command | `pnpm install` |
 | Build Command | Leave as default — Vercel detects Turborepo and uses `turbo run build` automatically |
 
-### 4.3 — Add environment variables
+### 4.3 — add environment variables
 
 In the Vercel dashboard under **Environment Variables**, add all variables from `.env.example`. Use placeholder values for variables not needed yet (Phases 1+). Leave `NEXT_PUBLIC_APP_URL` empty for now — you'll get the stable URL after the first deploy.
 
-### 4.4 — First deploy
+### 4.4 — first deploy
 
 Click **Deploy**. The first build will succeed but may show a warning:
 
@@ -164,7 +162,7 @@ application and may cause your build to fail.
 
 This is expected — fix it in Step 5.
 
-### 4.5 — Declare environment variables in `turbo.json`
+### 4.5 — declare environment variables in `turbo.json`
 
 Add an `env` array to the `build` task in `turbo.json`:
 
@@ -195,7 +193,7 @@ git commit -m "chore: declare env vars in turbo.json build task"
 git push origin main
 ```
 
-### 4.6 — Set `NEXT_PUBLIC_APP_URL`
+### 4.6 — set `NEXT_PUBLIC_APP_URL`
 
 After the first deploy, Vercel assigns a stable production URL to your project. Find it in **Settings → Domains** — it looks like `your-project-name.vercel.app`. This URL never changes between deployments.
 
@@ -208,13 +206,13 @@ This triggers a new deploy automatically.
 
 > **Stable URL vs per-deployment URL:** Every Vercel deployment also gets a unique immutable URL (e.g. `sidekick-i6nvee84m-....vercel.app`). This is useful for rollbacks but is not the right value for `NEXT_PUBLIC_APP_URL`. Always use the stable project URL.
 
-### 4.7 — The 403 in the Vercel deployment preview
+### 4.7 — the 403 in the Vercel deployment preview
 
 The deployment details page in Vercel shows a preview of your app in an iframe. You may see a `403 Forbidden` error in this preview pane. This is **not a real error** — it's Vercel's own iframe being blocked by the app's security headers (`X-Frame-Options`). Click **Visit** to open the real URL and confirm the app loads correctly.
 
 ---
 
-## Checkpoint D Exit Criteria
+## Checkpoint D exit criteria
 
 - [ ] `.env.example` committed to the repo
 - [ ] Repo pushed to GitHub
@@ -225,6 +223,6 @@ The deployment details page in Vercel shows a preview of your app in an iframe. 
 
 ---
 
-## What's Next
+## What's next
 
 Phase 0 is complete. Phase 1 begins with Supabase project creation, database setup, authentication, and the login/signup UI.

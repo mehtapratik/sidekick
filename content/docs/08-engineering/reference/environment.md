@@ -1,11 +1,11 @@
 ---
 publish: true
 id: harness.reference.environment
-title: Environment
+title: Environment Variables
 created: 2027-01-01
 updated: 2027-01-01
 kind: guidance
-version: 1.0.0
+version: 1.1.0
 tags:
    - guidance
    - environment
@@ -13,7 +13,10 @@ tags:
    - cli
 ---
 
-Use [[09-guides/01-local-development-setup#Configure the web app|local setup]] for values and connection strings. Keep `.env.local` at the repository root. Never commit secrets.
+See [[09-guides/01-local-development-setup#Configure the web app|local development setup]] for variable values and connection strings.
+
+> [!CAUTION]
+> Never commit secrets. Keep `.env.local` at the repository root and make sure Git ignores it.
 
 | Variable | Used for |
 | --- | --- |
@@ -27,4 +30,4 @@ Root `db:*` and `ops:*` scripts require `.env.local`. Use [[03-system-design/non
 
 Only root database scripts load the file. Package scripts call Drizzle Kit directly so the test database cannot fall back to development. Turbo runs in strict mode and passes `DATABASE_DIRECT_URL` only to `db:migrate` and `db:generate`.
 
-**D27** `rule` #monorepo #env: List every environment variable the build reads in the `env` array of the `build` task in `turbo.json`. Its value goes in the Vercel dashboard, but that alone is not enough: Turbo would reuse a stale build after a change. [[03-system-design/non-functional/monorepo/env-vars-in-turbo-json|Why?]] derived-from [[D39]]
+When the build reads a new variable, add it to `tasks.build.env` in `turbo.json` ([[D39]]). Setting it in Vercel alone can leave a stale build in Turbo’s cache.

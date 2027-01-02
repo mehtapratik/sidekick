@@ -16,8 +16,6 @@ tags:
 status: completed
 ---
 
-# Config Files Explained
-
 > A reference guide for every configuration file in the monorepo root. Each section explains what the file does, what each field means, and why it was configured that way.
 
 ---

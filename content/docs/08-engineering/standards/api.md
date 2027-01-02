@@ -21,7 +21,7 @@ Wrap every route with `withApiGuard`. Apply the [[08-engineering/standards/secur
 
 ## Route boundaries
 
-- Use App Router route handlers only. Do not use [[03-system-design/non-functional/nextjs/server-actions|Server Actions]], the Pages Router or custom `pageExtensions`.
+- Use App Router route handlers only. Do not use Server Actions, the Pages Router or custom `pageExtensions` ([[D341]]).
 - The UI calls the API. In `apps/app`, only `src/app/api/**/route.ts` files may import `@sidekick/core/db`, `@sidekick/core/api` or a package’s `/server` entry point ([[D269]]).
 - Never write in a `GET` or `HEAD` endpoint. The guard runs each in a `REPEATABLE READ`, `READ ONLY` transaction ([[D336]]).
 - Keep the API in `apps/app` until Phase 9. Revisit the split earlier only if the API must deploy or scale independently ([[D270]]).
@@ -30,7 +30,7 @@ Wrap every route with `withApiGuard`. Apply the [[08-engineering/standards/secur
 
 **D333** `rule` #api #architecture: Every endpoint is a definition, not a function: `defineEndpoint` from `@sidekick/core/api` makes it, or `defineEntityEndpoint` from `@sidekick/synergy/server` when it works with entities, in any package. The definition names the schemas of the route's segments, the query and the body, the status of a success, and whether the answer has an ETag. `handle` does the work: it gets the parsed input and the context, never the request, and returns the JSON of the answer, or nothing. So no endpoint can parse its input in its own way or in another order, and `withApiGuard` takes nothing else. The wrapper runs a check only when the check needs no knowledge of the operation: a replay ([[D272]]) and a confirmation stay in `handle`.
 
-**D334** `rule` #api #typescript: An expected failure is thrown, from any depth, as an `ApiError`: a code, its status, and facts that a client can act on. `SynergyError` is Synergy's `ApiError`, and its code gives the status. The guard rolls the transaction back ([[D268]]) and answers with it. Anything else that is thrown is a bug: the guard logs it and answers 500. So an endpoint has no `try`/`catch` for a failure, and no function returns a result with an `ok` field.
+**D334** `rule` #api #typescript #error-handling: An expected failure is thrown, from any depth, as an `ApiError`: a code, its status, and facts that a client can act on. `SynergyError` is Synergy's `ApiError`, and its code gives the status. The guard rolls the transaction back ([[D268]]) and answers with it. Anything else that is thrown is a bug: the guard logs it and answers 500. So an endpoint has no `try`/`catch` for a failure, and no function returns a result with an `ok` field.
 
 **D335** `rule` #typescript #architecture: A function that writes, or whose answer depends on the caller, takes the context as its first argument; a function that only reads rows takes `tx`. `SynergyContext` holds the transaction, the user, the actor, the linkable types and the caller's enabled features. A pure decision takes only the part it reads (`EntityAccess`). The context is an argument and not an `AsyncLocalStorage`, so a signature shows what a function needs, and a test or a job passes its own.
 

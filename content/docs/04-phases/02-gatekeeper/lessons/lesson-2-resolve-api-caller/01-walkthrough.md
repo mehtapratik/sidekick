@@ -19,8 +19,6 @@ applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-2-resolve-api-caller/00-brief]]"
 ---
 
-# Phase 2 Lesson 2 Walkthrough — `resolveApiCaller`
-
 This guide reproduces lesson 2 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: task 2.1, which gives API routes a way to know who is calling. It assumes lesson 1 is merged ([[04-phases/02-gatekeeper/lessons/lesson-1-feature-registry/01-walkthrough|lesson 1 walkthrough]]) and that `packages/core/src/api/` doesn't exist yet.
 
 The result shipped as [sidekick#13](https://github.com/mehtapratik/sidekick/pull/13). The design is recorded in [[04-phases/02-gatekeeper/01-contracts#Caller|contracts]] (version 2.4.0).
@@ -31,7 +29,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Step 1 — Orient and Branch
+## Step 1 — orient and branch
 
 > **What and why:** Page requests pass through `apps/web/src/proxy.ts`, which redirects signed-out users to `/login`. An API caller (a `fetch`, the CLI) wants a 401 it can handle, not a redirect to an HTML page, so the proxy lets `/api` through untouched. Every API route has to establish the caller itself. `resolveApiCaller` does that, and lesson 4's `withApiGuard` will call it on every request.
 
@@ -58,7 +56,7 @@ The guard still checks the caller itself. It must not depend on the proxy: a cha
 
 ---
 
-## Step 2 — Design the Return Type
+## Step 2 — design the return type
 
 > **What and why:** Decide what the function returns before writing any logic. Work backwards from what the guard does with the answer: return 401 when nobody is calling, check scopes for API-key callers, then run every query as the user through `withRLS(userId, …)`.
 
@@ -101,7 +99,7 @@ pnpm --filter @sidekick/core typecheck
 
 ---
 
-## Step 3 — The Session Path
+## Step 3 — the session path
 
 > **What and why:** Recognise a signed-in browser. The function takes the web-standard `Request`, not Next's `NextRequest`: a `NextRequest` _is_ a `Request`, so route handlers can pass it, `packages/core` doesn't need Next for the type, and tests can build one with `new Request(…)`.
 
@@ -138,7 +136,7 @@ Checking `user` alone would already be enough. `getUser()`'s own return type is 
 
 ---
 
-## Step 4 — The Bearer Rule
+## Step 4 — the Bearer rule
 
 > **What and why:** A request can send `Authorization: Bearer <token>`. In Phase 9 that token will be an API key, looked up in an `api_keys` table that doesn't exist yet (task 9.4). There's nothing to check it against today.
 
@@ -187,7 +185,7 @@ It doesn't stop a secret leaking today. `server.ts` reads only `NEXT_PUBLIC_` va
 
 ---
 
-## Step 6 — Test It
+## Step 6 — test it
 
 > **What and why:** Run `resolveApiCaller` without Next or Supabase. There's no request scope in a test, so `cookies()` would throw, and the tests shouldn't make network calls. `vi.mock` replaces `../supabase/server` for every file in the test run, the test file included.
 
@@ -292,7 +290,7 @@ An assertion failure says what's wrong, while a `TypeError` only says that somet
 
 ---
 
-## Step 7 — Verify Like CI and Ship
+## Step 7 — verify like CI and ship
 
 > **What and why:** CI starts with no Turbo cache, and the PR title becomes the squash commit on `main`.
 

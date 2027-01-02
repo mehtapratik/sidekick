@@ -23,7 +23,7 @@ applies_to:
 
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
-# Synergy Lesson 3 Walkthrough — Entity Index and Version Log
+<span id="synergy-lesson-3-walkthrough--entity-index-and-version-log"></span>
 
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-3-entity-index/00-brief|lesson 3]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Synergy gets its first tables, `entity_index` and `version_log`, locked down with row-level security that compares only `user_id`, the soft-delete triggers and a strict restore. Every Synergy write takes a per-user advisory lock, enforced by a lint rule, and the first repository functions register, save and read an entity. It implements the [[03-system-design/functional-design/04-synergy/00-overview|Synergy overview]] (Tables, Tombstones, Write path), [[03-system-design/functional-design/04-synergy/content-sequence|Content sequence]] and [[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]], and writes the guide to [[03-system-design/non-functional/database/delete-models|delete models]].
 
@@ -43,7 +43,7 @@ Run everything from the Sidekick repo root unless a step says otherwise.
 
 ---
 
-## Step 0 — Sort `package.json` with Prettier (before the lesson)
+## Step 0 — sort `package.json` with Prettier (before the lesson)
 
 > **What and why:** an editor's sort-on-save reordered core's `package.json` keys on every save, so diffs carried noise. `prettier-plugin-packagejson` gives every `package.json` one canonical order, applied by the same Prettier that pre-commit and CI already run.
 
@@ -67,13 +67,13 @@ pnpm format
 
 Every `package.json` is rewritten once, in the plugin's order. Shipped as [sidekick#55](https://github.com/mehtapratik/sidekick/pull/55).
 
-## Step 1 — Design the tables
+## Step 1 — design the tables
 
 ```bash
 pnpm add drizzle-orm@^0.45.4 --filter @sidekick/synergy
 ```
 
-### 1a — Columns every Synergy table shares
+### 1a — columns every Synergy table shares
 
 > **What and why:** the overview gives every Synergy table the same timestamps, provenance and soft-delete columns. Written once and spread into each `pgTable`, they can't drift between the ten tables to come.
 
@@ -293,7 +293,7 @@ export * from './version-log';
 - **`defaultRandom()`** because only Synergy writes these rows, inside the save; client-generated ids are for rows a client creates and refers to before the server sees them.
 - **Its own `user_id`** so the policy reads the row's own column instead of joining `entity_index`.
 
-## Step 2 — Generate and read the SQL
+## Step 2 — generate and read the SQL
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --name=entity_index_and_version_log
@@ -301,9 +301,9 @@ pnpm db:generate --filter=@sidekick/synergy -- --name=entity_index_and_version_l
 
 `0001_entity_index_and_version_log.sql` creates both tables with their CHECKs inline, then adds the foreign keys as separate `ALTER TABLE` statements (drizzle-kit creates every table first), then the indexes. Columns inside CHECKs and the index predicate appear as `"entity_index"."status"`; Postgres accepts that and strips the table name when it stores them. The `profiles` foreign key works because core's migrations run before Synergy's (lesson 2). Nothing is migrated yet: until step 3, these tables have no RLS.
 
-## Step 3 — Lock it down
+## Step 3 — lock it down
 
-### 3a — The own-rows policy
+### 3a — the own-rows policy
 
 > **What and why:** a policy is a condition Postgres adds to every query on the table. `USING` decides which rows a query can see (a failing row is invisible); `WITH CHECK` decides which rows it may write (a failing row is an error). Synergy's compares only `user_id` (D66); the repository filters `deleted_at` itself. Written as a Drizzle `pgPolicy` helper, drizzle-kit tracks the policy in its snapshot, so a later change to the helper regenerates every table's policy.
 
@@ -399,7 +399,7 @@ pnpm db:generate --filter=@sidekick/synergy -- --name=actor_kind_human
 
 `0004_actor_kind_human.sql` drops and re-adds both actor-kind CHECKs.
 
-## Step 4 — The per-user lock
+## Step 4 — the per-user lock
 
 > **What and why:** an advisory lock is a number only our code gives meaning to; transactions asking for the same number take turns, and nothing else waits. Without it, two of one user's tabs can each pass a check the other is about to invalidate: tab A deletes note N after finding no live references, tab B links plan P to N after finding N live, and both commit (D202). With every Synergy write taking the user's lock first, B waits, re-reads and is refused. One lock per user is enough because RLS confines everything that can conflict to one user's data.
 
@@ -439,7 +439,7 @@ export function withUserLock<Args extends unknown[], Result>(
 
 `_xact_` releases the lock at commit or rollback; a session-level lock would outlive the request on Supabase's transaction pooler. `withUserLock` arrived in step 5d, after the first two repository functions called the lock directly.
 
-## Step 5 — The repository
+## Step 5 — the repository
 
 ### 5a to 5d — `registerEntity`, `saveEntityContent`, `getEntity`, `withUserLock`
 
@@ -651,7 +651,7 @@ export async function getEntity(
 - **`includeDeleted` is required**, so every read states whether a tombstone counts (D66). Reads take no lock.
 - **Names:** the entity noun with a specific verb (`registerEntity`, `saveEntityContent`, later `setEntityStatus`, `deleteEntity`, `restoreEntity`), and layer suffixes for types (`EntityIndexRow` for a database row; the plain noun is kept for lesson 4's contract types).
 
-### 5e — Interfaces for inferred types
+### 5e — interfaces for inferred types
 
 `EntityIndexRow`, `RlsTx` (core) and `GetEntityOptions` are interfaces, so editors show their names instead of every field. `typescript-eslint` flags an empty interface that only extends something; the root `eslint.config.js` allows exactly that form:
 
@@ -687,15 +687,15 @@ export async function getEntity(
 
 Its tests (`require-user-lock.test.ts`) pass with the plugin's others. Planting an unwrapped `tx.delete(entityIndex)` in the repository fails `pnpm lint` with the rule's message.
 
-> **Gotcha — restart the editor's ESLint server after a plugin change.** The root config loads the plugin from its compiled `dist/`. Cursor's ESLint server had loaded the old copy; when the config named a rule that copy lacked, it stopped linting every file the rule covers and showed no errors at all. `pnpm lint` builds the plugin first and was never stale. Rebuild, then run **ESLint: Restart ESLint Server** ([[08-engineering/workflows/developing-lint-rules|Developing Lint Rules]]).
+> **Gotcha — restart the editor's ESLint server after a plugin change.** The root config loads the plugin from its compiled `dist/`. Cursor's ESLint server had loaded the old copy; when the config named a rule that copy lacked, it stopped linting every file the rule covers and showed no errors at all. `pnpm lint` builds the plugin first and was never stale. Rebuild, then run **ESLint: Restart ESLint Server** ([[08-engineering/workflows/developing-lint-rules|Developing lint rules]]).
 
-## Step 6 — Prove it
+## Step 6 — prove it
 
-### 6a — Let Synergy's tests run repository code
+### 6a — let Synergy's tests run repository code
 
 `packages/platform/synergy/vitest.config.ts` aliases `server-only` to `tests/stubs/server-only.ts` (an empty module, copied from core), and the config joins `tsconfig.json`'s `include`. Core's database client starts with `import 'server-only'`, which throws outside a Next.js server.
 
-### 6b — Strict restore
+### 6b — strict restore
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --custom --name=strict_restore
@@ -739,7 +739,7 @@ $$;
 
 Listing the columns a restore may change, rather than the ones it may not, protects every column added later. `restore-aware-trigger.test.ts` gains "refuses a restore that also changes other columns", on its own probe row: the first version reused row 2, which the existing restore test had already brought back, so it passed an ordinary update and failed. Each test owns the rows it changes.
 
-### 6c — The repository tests
+### 6c — the repository tests
 
 `packages/platform/synergy/tests/integration/entities.test.ts` runs as `app_runtime` through `withRLS`, the path a provider takes, and proves:
 
@@ -760,7 +760,7 @@ pnpm test:integration
 
 Synergy 13, core 17.
 
-### 6d — Break each guard
+### 6d — break each guard
 
 One at a time, rerunning `pnpm test:integration --filter=@sidekick/synergy` after each:
 
@@ -771,7 +771,7 @@ One at a time, rerunning `pnpm test:integration --filter=@sidekick/synergy` afte
 
 Remove the scratch migration's three parts and the suite is back to 13/13.
 
-## Step 7 — Delete models
+## Step 7 — delete models
 
 - `profiles.ts` and `user-feature-entitlements.ts` in core each name their model in a comment (hard delete), as Synergy's schema files do.
 - Core `0010_block_update_on_deleted_message.sql` replaces `block_update_on_deleted` with the same body and a corrected message: "This table does not allow restores." The old message said "Restore it first", which the function forbids. Nothing binds it today, and shared SQL functions are public API, so the behaviour is unchanged.

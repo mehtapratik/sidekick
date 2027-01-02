@@ -17,8 +17,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Code, Part 1 — Where the Code Moved
-
 The walkthroughs of lessons 3 to 12 name files that do not exist any more. This page says where each piece of their code is now, and it has the commands that move the files. Use it in two ways:
 
 - **You read an old lesson** and want to find a function: use the tree and the table.

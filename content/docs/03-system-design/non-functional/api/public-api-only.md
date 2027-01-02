@@ -38,7 +38,7 @@ tags:
 
 ## What
 
-Every capability has one interface. Sidekick's own clients use it exactly the way bots, jobs, agents and third parties do. No internal path sits beside a public one: no server actions, no pages that read the database directly, no private routes that copy a public endpoint.
+Every capability has one interface. Sidekick's own clients use it exactly the way bots, jobs, agents and third parties do. No internal path sits beside a public one: no Server Actions ([[D341]]), no pages that read the database directly, no private routes that copy a public endpoint.
 
 ## Why
 
@@ -65,7 +65,7 @@ A separate deployment would make "the UI is just another client" structural and 
 
 **Revisit at Phase 9**, when the CLI and a public developer API need the API's own address and versioning, or earlier if the API must deploy, scale or run on a runtime separately from the UI.
 
-## Decision History
+## Decision history
 
 - 2026-10-27 · accepted · One Interface for Every Consumer
 - 2026-11-20 · accepted · The App's UI goes through the API, enforced by lint ([[D269]]), Synergy lesson 4

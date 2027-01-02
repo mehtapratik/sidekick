@@ -36,6 +36,8 @@ If a factual claim lacks support, ask about it when we’re working together. Wh
 
 Picture one person across the table. Use “I” for the author’s own views and experiences, “you” to address the reader and “we” for something we’re doing together. Use contractions when they sound natural. Skip stiff phrasing, forced familiarity, trendy slang and gratuitous emojis.
 
+Use Title Case for document titles and H1 headings. Use sentence case for H2 and deeper headings. Preserve proper names, acronyms, code identifiers and literal UI labels.
+
 Give each heading a job. “Long story short” points to the summary. “Why are we doing this?” points to the reason for a decision. Choose the heading that answers the reader’s concern, and make the section useful to someone who skips straight to it. A short essay may need no headings.
 
 Use concrete nouns and familiar verbs. Vary the rhythm. Keep the longer sentence if it makes the meaning clearer. Here’s what a precise detail can do when it’s in the notes.

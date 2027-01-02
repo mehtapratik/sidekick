@@ -30,7 +30,7 @@ applies_to:
 
 > **Post note (2026-12-31):** Synergy's functions now take the endpoint's context first ([[D335]]): `registerEntity(context, payload)` and `saveEntityContent(context, payload)`, with no `actor` in the payload. `RlsTxWork` is gone; `withUserLock` wraps work whose first argument is a `TxContext` (`{ tx }`).
 
-# Synergy Lesson 4 Walkthrough — Sandbox Providers and the First Routes
+<span id="synergy-lesson-4-walkthrough--sandbox-providers-and-the-first-routes"></span>
 
 This walkthrough lets you repeat lesson 4 from the page alone and end up where [sidekick#64](https://github.com/mehtapratik/sidekick/pull/64) ended: two sandbox feature packages with their own tables and routes, Synergy's first route with an ETag and 304, write transactions that take the user lock first, one way to validate input and one way to answer errors, an error response that rolls back (D268), and tests that prove all of it. Every step gives the file, the exact code, the commands, and what you should see; a short **What** and **How** follow.
 
@@ -64,11 +64,11 @@ What the lesson builds, for `PUT /api/sandbox/notes/:id`:
 
 Where does a new piece go? Shared with the browser: a contract. Needs the database: `/server`, behind a handler. About one URL: a route file. About every request: the guard.
 
-## Step 1 — The user lock at the start of a transaction
+## Step 1 — the user lock at the start of a transaction
 
 Lesson 3 left a deadlock for lesson 10: a provider writes its own row before calling Synergy, so the user lock wasn't first in the transaction. `withRLS` now takes it right after it sets the user.
 
-### 1a — Two wrappers inside `withRLS`
+### 1a — two wrappers inside `withRLS`
 
 Replace `packages/foundation/core/src/db/rls.ts`:
 
@@ -173,7 +173,7 @@ Both tasks succeed.
 2. `withUserLock` wraps any work so the advisory lock runs first; it's generic over extra arguments, so it fits a route's `(tx)` and Synergy's `(tx, payload)`.
 3. `withRLS` composes them: with `lockUser`, the lock sits between "set the user" and "run fn".
 
-### 1b — The guard passes `lockUser` through
+### 1b — the guard passes `lockUser` through
 
 In `packages/foundation/core/src/api/guard.ts`, add to `GuardOptions`:
 
@@ -272,7 +272,7 @@ Both succeed: `sidekick/require-user-lock` only checks that `withUserLock` is im
 
 **What:** one lock wrapper for the whole app, so routes and Synergy take the same lock with the same key. A route already holding it makes Synergy's second take free.
 
-### 1d — Prove the lock
+### 1d — prove the lock
 
 Create `packages/foundation/core/tests/integration/user-lock.test.ts`:
 
@@ -400,9 +400,9 @@ pnpm test:integration
 
 Commit: `feat(core): take the user lock at the start of withRLS`.
 
-## Step 2 — The sandbox packages
+## Step 2 — the sandbox packages
 
-### 2a — Make room for `_sandbox`
+### 2a — make room for `_sandbox`
 
 In `pnpm-workspace.yaml`, after `- 'packages/features/*'`:
 
@@ -426,7 +426,7 @@ and in `boundaries/elements`, right before the `packages/features/*` entry:
 
 **What:** pnpm finds the sandbox packages, ESLint can resolve imports into them, and boundaries treats notes and tasks as separate features. Without the element, `_sandbox` as a whole would be one feature and imports between notes and tasks would never be checked.
 
-### 2b — The notes package
+### 2b — the notes package
 
 Create `packages/features/_sandbox/notes/package.json` (step 3b adds the database scripts and dependencies, step 5 the other entry points):
 
@@ -479,7 +479,7 @@ export const ENTITY_TYPE = Object.freeze({
 });
 ```
 
-### 2c — The tasks package
+### 2c — the tasks package
 
 The same three files under `packages/features/_sandbox/tasks/`, with `"name": "@sidekick/sandbox-tasks"` and this `src/index.ts`:
 
@@ -506,7 +506,7 @@ export const ENTITY_TYPE = Object.freeze({
 
 Mind the folder: both must sit under `packages/features/_sandbox/`. A copy made in Finder is named `notes copy`; rename it to `tasks`.
 
-### 2d — The registry lists both
+### 2d — the registry lists both
 
 In `packages/features-registry/package.json`, after `scripts`:
 
@@ -559,7 +559,7 @@ Every task succeeds, and `pnpm ls -r --depth -1` lists `@sidekick/sandbox-notes`
 3. `ENTITY_TYPE` names the entity types each provider owns; types belong to their provider (D200), so there is no central list.
 4. The manifest's `name` and `description` are inline: only the ops script reads them (backlog B22).
 
-### 2e — Watch lint refuse a feature-to-feature import
+### 2e — watch lint refuse a feature-to-feature import
 
 Create `packages/features/_sandbox/notes/src/probe.ts`:
 
@@ -585,9 +585,9 @@ Comment out the `packages/features/_sandbox/*` element and the same lint passes.
 
 Commit: `feat(sandbox): add the notes and tasks sandbox feature packages`.
 
-## Step 3 — The tables
+## Step 3 — the tables
 
-### 3a — Refuse relative imports into another package
+### 3a — refuse relative imports into another package
 
 In `eslint.config.js`, in the "Dependency hygiene" block, after the `import-x/no-extraneous-dependencies` rule:
 
@@ -616,7 +616,7 @@ Expected: `Relative import from another package is not allowed` (`import-x/no-re
 
 Commit: `chore(lint): refuse relative imports into another package`.
 
-### 3b — Share the timestamp and tombstone columns
+### 3b — share the timestamp and tombstone columns
 
 Create `packages/foundation/core/src/db/columns.ts`:
 
@@ -680,7 +680,7 @@ Expected: `No schema changes, nothing to migrate`. (If drizzle-kit crashes with 
 
 Commit: `refactor(core): share the timestamp and tombstone columns`.
 
-### 3c — The notes table
+### 3c — the notes table
 
 1. Give notes its own migrations. Replace `packages/features/_sandbox/notes/tsconfig.json`:
 
@@ -856,7 +856,7 @@ Each table writing out its own ownership check, instead of calling one central f
 
 Commit: `feat(sandbox): add the sandbox_notes table`.
 
-### 3d — The tasks table
+### 3d — the tasks table
 
 The same recipe under `packages/features/_sandbox/tasks/`: copy notes' `tsconfig.json` and `drizzle.config.ts` (migrations table `__drizzle_migrations_sandbox_tasks`), add the same scripts and dependencies, then:
 
@@ -1009,7 +1009,7 @@ Step 5b creates `src/contracts/errors.ts` and `src/contracts/index.ts`; run `pnp
 
 Commit: `feat(synergy): add the server, contracts and react entry points`.
 
-## Step 5 — Errors, validation and the notes routes
+## Step 5 — errors, validation and the notes routes
 
 ### 5a — `HTTP_STATUS`
 
@@ -1062,7 +1062,7 @@ const GUARD_ERRORS = {
 
 **What:** statuses read as words everywhere, and `HttpStatus` narrows a status to the ones in the table. It's its own entry point with no imports, so browser-safe code (Synergy's `/contracts`) can use it without pulling in the guard's `server-only`.
 
-### 5b — The error map
+### 5b — the error map
 
 Create `packages/foundation/core/src/api/error-response.ts`:
 
@@ -1223,7 +1223,7 @@ Synergy's unit tests: `Tests  3 passed (3)`.
 
 **What:** core owns the shape of every error, `{ code }`; Synergy owns what its codes mean and their statuses. `SYNERGY_ERROR_CODE` is the inventory of what Synergy can fail with, and the `Record` type makes a new code without a status fail the typecheck.
 
-### 5c — Request validation
+### 5c — request validation
 
 Add zod to core:
 
@@ -1433,7 +1433,7 @@ if (!parsed.ok) return parsed.response;
 
 `validationFailedResponse` stays private, so handlers never see zod's error type, and a body that isn't JSON is a 400, not a 500.
 
-### 5d — An error response rolls back (D268)
+### 5d — an error response rolls back (D268)
 
 In `guard.ts`, add above `authorizeAndHandle`:
 
@@ -1524,7 +1524,7 @@ Core: `Tests  20 passed (20)`. With the old `return withRLS(...)` the new test f
 2. The `catch` wraps the `await withRLS(...)` call, so it runs after the rollback and returns the handler's response unchanged.
 3. Anything else is rethrown, logged and answered 500. The order of a handler's writes no longer matters for correctness; "validate before you write" is retired. A write that must survive an error is backlog B16.
 
-### 5e — The notes contract
+### 5e — the notes contract
 
 In the notes `package.json`, add `"./contracts": "./src/contracts.ts"` to `exports`, then `pnpm --filter @sidekick/sandbox-notes add zod@^4.6.7`. Create `packages/features/_sandbox/notes/src/contracts.ts`:
 
@@ -1597,7 +1597,7 @@ export interface SaveNoteRequest extends z.infer<
 
 **How:** `looseObject` keeps Tiptap's attributes and marks instead of stripping them; titles are trimmed before `min(1)`; `contentSeq` is the baseline the next save sends; dates are ISO 8601 strings, because JSON has no date type.
 
-### 5f — The notes handlers
+### 5f — the notes handlers
 
 Create `packages/platform/synergy/src/api/actor.ts`:
 
@@ -1803,7 +1803,7 @@ pnpm turbo typecheck lint --filter=@sidekick/sandbox-notes --filter=@sidekick/sy
 
 `identifyActor` lives in Synergy because `Actor` is Synergy's concept. Creating with an id that already exists answers 500 until idempotency keys (lesson 6).
 
-### 5g — The notes routes, and keeping the UI off the data layer
+### 5g — the notes routes, and keeping the UI off the data layer
 
 ```bash
 pnpm --filter @sidekick/app add '@sidekick/sandbox-notes@workspace:*'
@@ -1897,7 +1897,7 @@ Commits: `refactor(core): name HTTP statuses with HTTP_STATUS constants`, `feat(
 
 ## Step 6 — Synergy's read route
 
-### 6a — The entity contract
+### 6a — the entity contract
 
 Create `packages/platform/synergy/src/contracts/entity.ts`:
 
@@ -1990,7 +1990,7 @@ Check: `pnpm db:generate --filter=@sidekick/synergy` reports no schema changes.
 
 **What:** the shape a client gets for an entity, separate from the row: no owner, no provenance, ISO strings, `undefined` for a missing title.
 
-### 6b — The route
+### 6b — the route
 
 Create `packages/platform/synergy/src/api/read-entity.ts`:
 
@@ -2156,7 +2156,7 @@ The roll-up of outgoing references waits for links (lesson 6), and a status chan
 
 Commits: `feat(synergy): add the Entity contract and its mapper`, `feat(synergy): read an entity with an ETag and 304`.
 
-## Step 7 — The tasks routes
+## Step 7 — the tasks routes
 
 The notes recipe with a `done` flag instead of a body. Add the `./contracts` and `./server` exports and the `server-only` and `zod` dependencies to the tasks `package.json`, then:
 
@@ -2415,7 +2415,7 @@ Check: `pnpm turbo typecheck lint build --force`; the app lists both tasks route
 
 Commits: `feat(sandbox): create and save tasks through Synergy`, `refactor(sandbox): name each provider's entity types with ENTITY_TYPE`.
 
-## Step 8 — Try it by hand
+## Step 8 — try it by hand
 
 1. Apply the sandbox migrations to dev:
 
@@ -2457,9 +2457,9 @@ export NOTE_ID=$(uuidgen | tr 'A-Z' 'a-z')
 
 A `403` with `FEATURE_DISABLED` on the first request means the grant went to a different account than the one you're signed in with: the dev log's `api.denied` line names the user id. Never paste the cookie into chat or a file.
 
-## Step 9 — Prove it
+## Step 9 — prove it
 
-### 9a — A test setup for notes
+### 9a — a test setup for notes
 
 The finished notes `package.json` (adds `test:integration`, `@sidekick/test-utils` and `vitest`):
 
@@ -2552,7 +2552,7 @@ Run `pnpm install`.
 
 **How:** a test file mocks `@sidekick/core/supabase/server` (a public entry point); `signInAs(userId)` makes its `getUser()` return that user, so the guard's real `resolveApiCaller`, transaction, lock, entitlement check and rollback all run. The one cast is explained in the helper: Supabase's client type has hundreds of members.
 
-### 9b — The notes tests
+### 9b — the notes tests
 
 `packages/features/_sandbox/notes/tests/integration/notes.test.ts`:
 
@@ -2766,7 +2766,7 @@ pnpm test:integration
 
 Commit: `test(sandbox): prove the notes routes end to end`.
 
-### 9c — The tasks tests
+### 9c — the tasks tests
 
 The same setup under `packages/features/_sandbox/tasks/` (its finished `package.json` mirrors notes), then `tests/integration/tasks.test.ts`:
 
@@ -3149,7 +3149,7 @@ describe('GET /api/synergy/entities/:id', () => {
 
 Commit: `test(synergy): prove the entity read route end to end`.
 
-### 9e — The catalog test
+### 9e — the catalog test
 
 `packages/foundation/core/tests/integration/catalog.test.ts`:
 

@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/00-brief]]"
 ---
 
-# Synergy Lesson 2 Walkthrough — Per-Package Migrations
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/00-brief|lesson 2]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Every package that owns tables gets its own Drizzle config, migrations folder and migrations table; `pnpm db:migrate` runs them in dependency order; and one throwaway test database is built from every package's migrations, the same way. Synergy ships its first migration, the restore-aware update trigger function. It implements [[03-system-design/non-functional/database/migration|Migration]] 1.1.0 (D262) and [[03-system-design/non-functional/testing/testing-layers|Testing layers]] 1.3.0 (D261).
 
 It shipped as [sidekick#53](https://github.com/mehtapratik/sidekick/pull/53), one squash-merged PR. What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-2-per-package-migrations/02-notes|the notes]].
@@ -32,7 +30,7 @@ Run everything from the Sidekick repo root unless a step says otherwise.
 - **Only the root reads `.env.local` (new step 4a).** Turbo runs tasks in strict env mode, so a test URL exported before `turbo run db:migrate` would be stripped, and a package-level `dotenv -e .env.local` would then have migrated dev. Package `db:*` scripts are now plain `drizzle-kit`, and `turbo.json` passes `DATABASE_DIRECT_URL` through.
 - **The root wraps `test:integration` once, not each package.** Per-package wrapping would start two clusters on the same port in parallel, and run Turbo inside Turbo once per package. One database for every package matches [[03-system-design/non-functional/testing/testing-layers|Testing layers]]: test files use random per-file user ids so they share one database.
 - **`@sidekick/test-utils` imports nothing in the workspace.** The brief expected it to import `core`. Only `db.ts` and `http.ts` are generic; core's `mocks.ts` is built from core's own types and stays in core. Core's tests depend on test-utils, so an import of core would have made a cycle.
-- **A bug fix in core: migration `0009`.** The first shared test run showed Synergy's new function executable by the Data API roles. `0008`'s per-schema default privilege can't revoke the global `PUBLIC` `EXECUTE`; `0009` revokes it globally. See the post note in [[04-phases/01-front-door/01-row-level-security/01-walkthrough#Post note — Lock Out Supabase's Data API Roles (added 2026-10-23)|Phase 1.1]].
+- **A bug fix in core: migration `0009`.** The first shared test run showed Synergy's new function executable by the Data API roles. `0008`'s per-schema default privilege can't revoke the global `PUBLIC` `EXECUTE`; `0009` revokes it globally. See the post note in [[04-phases/01-front-door/01-row-level-security/01-walkthrough#Post note — lock out Supabase's data API roles (added 2026-10-23)|Phase 1.1]].
 - **Synergy's test proves behaviour, not only existence.** It binds the function to a probe table and checks that a live update and a restore pass and a tombstone edit fails.
 
 ---
@@ -90,7 +88,7 @@ pnpm -C packages/platform/synergy add -D drizzle-kit@^0.31.11 @types/node@^24.19
 
 `@types/node` must stay on 24 (Node 24); without a version, pnpm installs the latest major. In Synergy's `tsconfig.json`, add `"compilerOptions": { "types": ["node"] }` and include `drizzle.config.ts`. TypeScript 6 defaults `types` to an empty list, so `process` is unknown until Node's types are named; core only had them because Next's types pull them in.
 
-## Step 2 — Order by the package graph
+## Step 2 — order by the package graph
 
 > **What and why:** in `turbo.json`, `"dependsOn": ["^db:migrate"]` means "run `db:migrate` in every package this one depends on first". Lint only lets a package depend on layers below it, so every edge points down, and Turbo runs foundation, then platform, then features. Siblings in one layer can't depend on each other, so their migrations may run in parallel.
 
@@ -151,7 +149,7 @@ $$;
 
 Add the generated `meta/` folders to `.prettierignore` with one glob, `packages/**/src/db/migrations/meta/`; drizzle-kit rewrites those files on every `generate`.
 
-## Step 4a — Load `.env.local` once, at the root
+## Step 4a — load `.env.local` once, at the root
 
 > **What and why:** Turbo 2 runs tasks in **strict env mode** (`--dry=json` shows `"envMode": "strict"`): a task sees only the variables `turbo.json` declares for it. Turbo filters; it doesn't create, so the root still loads the file, and each task receives only what it declares.
 
@@ -192,7 +190,7 @@ pnpm turbo run db:migrate --dry=json | jq '.tasks[] | select(.taskId=="@sidekick
 
 The first fails with `Missing DATABASE_DIRECT_URL`: nothing loaded the file, so nothing reached the task. The second shows the variable under `passThroughEnv`.
 
-## Step 4b — One test database for every package
+## Step 4b — one test database for every package
 
 ```bash
 mkdir -p scripts/test-db
@@ -225,7 +223,7 @@ pnpm test:integration
 
 The first run failed core's Data API test: `synergy_block_update_on_deleted` was executable by `anon` and `authenticated`. That is a core bug, fixed next.
 
-### 4c — Core `0009`: revoke function `EXECUTE` globally
+### 4c — core `0009`: revoke function `EXECUTE` globally
 
 > **What and why:** Postgres keeps default privileges at two levels: global, and per schema on top. A per-schema rule can only add; it can't take back a global grant. The built-in global default lets `PUBLIC` (every role) execute every new function, so `0008`'s `IN SCHEMA public` revoke left new functions executable. Nothing noticed until Synergy created the first function after `0008`.
 
@@ -247,9 +245,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres
 
 Step 2's ordering makes a core fix enough: core's `0009` always runs before Synergy's `0000`. `pnpm test:integration` is green again.
 
-## Step 5 — Shared test helpers in `@sidekick/test-utils`
+## Step 5 — shared test helpers in `@sidekick/test-utils`
 
-### 5a — The package
+### 5a — the package
 
 `packages/test-utils/package.json`:
 
@@ -290,7 +288,7 @@ In `db.ts`, the comments and the error point at `pnpm test:integration` instead 
 
 Typecheck, tests and integration tests pass; `pnpm lint` fails: boundaries doesn't know `packages/test-utils`.
 
-### 5b — Lint
+### 5b — lint
 
 In `eslint.config.js`, a new element and one policy:
 
@@ -320,7 +318,7 @@ Boundaries can't tell a test file from product code; the existing devDependency 
 
 Remove both; `pnpm lint` is green.
 
-## Step 6 — Prove it
+## Step 6 — prove it
 
 ### 6a — Synergy's integration test
 
@@ -332,7 +330,7 @@ pnpm test:integration
 
 Core 17 and Synergy 4 pass against one database. Break it: remove `AND NEW.deleted_at IS NOT NULL` from the migration, and "allows restoring a deleted row" fails. Editing an unapplied migration is fine because the test database is rebuilt on every run; once dev applies it, it is frozen.
 
-### 6b — Dev
+### 6b — dev
 
 In the Supabase SQL editor, check `SELECT count(*) FROM drizzle.__drizzle_migrations;` (9), then rename it:
 

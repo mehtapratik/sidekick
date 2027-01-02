@@ -5,7 +5,7 @@ title: Backlogged / Unplanned
 created: 2026-09-19
 updated: 2027-01-02
 kind: plan
-version: 1.24.0
+version: 1.24.1
 status: deferred
 tags:
    - plan
@@ -22,7 +22,7 @@ tags:
 
 These items are known, intentional gaps — deferred, not forgotten.
 
-### B1 — Hard-Delete Erasure Job (GDPR / Account Deletion)
+### B1 — hard-delete erasure job (GDPR / account deletion)
 
 **What:** A scheduled or on-demand job that permanently erases user data rows after soft-delete, to satisfy GDPR right-to-erasure or account deletion requests.
 
@@ -48,7 +48,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** Before the commercial launch: it is a prerequisite ([[D311]]; Pratik, 2026-12-23). Earlier if external users arrive first, or when a compliance review requires a documented erasure process.
 
-### B2 — Zinsser AI Coach (after Phase 6)
+### B2 — Zinsser AI coach (after phase 6)
 
 **What:** The AI half of Zinsser: a style profile trained on the user's own drafts, point-by-point feedback, repeated-mistake tracking, and "release-ready" copy that sounds like the user — with the coaching goal of needing fewer corrections over time.
 
@@ -56,7 +56,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** After Phase 6, once Alter Ego has proven the AI patterns. Write the Zinsser coach section of the PRD first.
 
-### B3 — Bookmarks / Recipes / Budget (rejected as standalone features, 2026-07-27)
+### B3 — bookmarks / recipes / budget (rejected as standalone features, 2026-07-27)
 
 **What:** Three content features from the original plan, cut during the PRD realignment.
 
@@ -67,9 +67,9 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **What:** Voice dictation with gesture support for punctuation and formatting — accent-friendly, replacing $100+/yr subscription services.
 
-**Why deferred:** Explicitly out of MVP scope per the PRD. Tracked as PM.9 in [[#B9 — Post-MVP: Factory extensions, bots and agents|B9 — Post-MVP]].
+**Why deferred:** Explicitly out of MVP scope per the PRD. Tracked as PM.9 in [[#B9 — post-MVP: Factory extensions, bots and agents|B9 — Post-MVP]].
 
-### B5 — Feature rollout gating
+### B5 — feature rollout gating
 
 **What:** A switch that decides whether a feature is ready to be seen at all (for everyone, a beta group or a share of users) before anyone's entitlement is checked. Hand-rolled at first; commercial flag services (or the Vercel Flags SDK) are an option once incremental rollout is needed.
 
@@ -77,7 +77,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** Post-MVP. It becomes a check in `withApiGuard` that runs before the entitlement check.
 
-### B6 — Ops command follow-ups
+### B6 — ops command follow-ups
 
 **What:** Three additions to `packages/ops` ([[04-phases/02-gatekeeper/01-contracts#Ops|contracts]]), each waiting on its own trigger:
 
@@ -89,7 +89,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** The dispatcher with the second `ops` command (`revoke` is the likely one, once Phase 4 registers Taxila). The `--target` check before any `ops` script runs against a second environment, and with the first break-glass script at the latest.
 
-### B7 — Public liveness probe
+### B7 — public liveness probe
 
 **What:** An unauthenticated endpoint a host or uptime monitor can call. `/api/health` requires a session, so it can't serve as one.
 
@@ -97,7 +97,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a host or monitoring service needs it, at the latest with [[04-phases/10-watchtower/00-plan|Phase 10]].
 
-### B8 — Faster session checks
+### B8 — faster session checks
 
 **What:** Verify the session with `supabase.auth.getClaims()`, which checks the JWT locally against Supabase's signing keys, instead of `getUser()`, which asks Supabase Auth on every request.
 
@@ -105,7 +105,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When production latency, measured next to the database, shows the Auth round trip matters.
 
-### B9 — Post-MVP: Factory extensions, bots and agents
+### B9 — post-MVP: Factory extensions, bots and agents
 
 **What:** Factory grows beyond push-button workflows: triggered and recurring automations, inbox management and IoT integrations. External agents interact with your data through the public API. Parrot (B4) is the last item.
 
@@ -133,7 +133,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When CI time on content PRs becomes annoying, or with the first feature package, whichever comes first.
 
-### B12 — Too many `app`s in `apps/app/src/app`
+### B12 — too many `app`s in `apps/app/src/app`
 
 **What:** Revisit the App's folder names. Next.js fixes the routes folder's name (`app`, at the package root or in `src/`), so the options are dropping `src/` (no fewer `app`s), renaming the package folder (against D214), or living with it.
 
@@ -141,7 +141,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** A future lesson that touches the App's structure, at the latest before Open House.
 
-### B13 — Shared workspaces
+### B13 — shared workspaces
 
 **What:** Let several people share one Sidekick workspace (Pratik's example: attorneys at a law firm sharing knowledge). Every table gets a `workspace_id`; policies become "member of this workspace", with a membership table and a role per member (viewer, editor); one user lock per workspace would queue everyone, so writes lock the rows they touch (a delete takes its index row `FOR UPDATE`, a link its target `FOR SHARE`, in a fixed order) and the cycle check runs at `SERIALIZABLE` with retries or keeps a workspace lock for reference creates; a data migration gives each existing user a personal workspace.
 
@@ -149,15 +149,15 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When users ask for it; it gets its own decision and phase first.
 
-### B14 — A central ownership function for RLS policies
+### B14 — a central ownership function for RLS policies
 
-**What:** Every policy calls one SQL function for its ownership check, `USING (app_owns_row(user_id) AND deleted_at IS NULL)`, so a single `CREATE OR REPLACE` changes ownership for every table. A TypeScript helper that writes each table's `pgPolicy` (`deleteModelPolicy(table, self, model)`, generalizing core's `createOwnRowsPolicy`, which Synergy, notes and tasks use) was discussed alongside it.
+**What:** Every policy calls one SQL function for its ownership check, `USING (app_owns_row(user_id))`, so a single `CREATE OR REPLACE` changes ownership for every table. Queries still filter deleted rows ([[D340]]). A TypeScript helper that writes each table's `pgPolicy` (`deleteModelPolicy(table, self, model)`, generalizing core's `createOwnRowsPolicy`, which Synergy, notes and tasks use) was discussed alongside it.
 
 **Why deferred:** [[D267]] (Synergy lesson 4, 2026-11-17). The check hasn't changed since Phase 1, the likely changes (sharing, workspaces, agents) differ per table, switching later costs the same, and a policy written out in its migration is easier to know. A procedure that writes policies from parameters was rejected outright: a rebuilt database would replay old migrations against its newest version. Core's catalog test is what catches a table missing its policy.
 
 **When to implement:** When an ownership rule must change across most tables at once, or the same change is about to be made to three or more tables' policies.
 
-### B16 — Writes that survive an error response
+### B16 — writes that survive an error response
 
 **What:** An explicit opt-in for an endpoint write that must commit even though the response is an error: a failed-attempt counter behind a 429, or an audit row for a denied request. Since [[D268]], any error the endpoint throws rolls back the whole transaction.
 
@@ -165,7 +165,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With the first such write, likely API-key rate limiting in Phase 9: a guard option, or a write on its own connection.
 
-### B17 — The API's own deployment
+### B17 — the API's own deployment
 
 **What:** Move the API out of `apps/app` into its own app at its own address, so the UI is structurally just another client.
 
@@ -173,7 +173,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** At Phase 9 (Terminal), when the CLI and a public API need their own address and versioning, or earlier if the API must deploy, scale or run separately from the UI.
 
-### B18 — A typed client for the API
+### B18 — a typed client for the API
 
 **What:** One helper the App's client code uses for every call, such as `apiFetch(url, schema)`, which parses each response with its `/contracts` schema instead of trusting it, and handles conditional requests: it keeps each entity's ETag itself and fetches with `cache: 'no-store'` and its own `If-None-Match`, because the browser's HTTP cache otherwise turns a 304 into a 200. "Page updated" polls on focus, visibility and every 30 seconds and shows a banner, never an automatic reload ([[D210]]).
 
@@ -181,7 +181,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With the first UI that calls the API (the 3b playground).
 
-### B19 — Dates in the user's time zone
+### B19 — dates in the user's time zone
 
 **What:** Server-rendered dates in the user's zone, so server and browser render the same time: the browser sets a time-zone cookie from `Intl`, a profile preference overrides it, and Vercel's `x-vercel-ip-timezone` covers the first request; next-intl's `timeZone` request setting takes it. Also: a calendar date (a task's due date) is a `date` column, not a timestamp, so "Friday" never becomes Thursday west of UTC. The API accepts only ISO 8601 with a zone and answers in UTC.
 
@@ -189,7 +189,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** Time zones with i18n in lesson I1; `date` columns with the first entity that has a due date (War Room, Phase 7).
 
-### B20 — Validate large request bodies before the transaction
+### B20 — validate large request bodies before the transaction
 
 **What:** The guard reads the body as text before the transaction opens ([[D333]], 2026-12-30), so a slow client holds no pooled connection and no lock. Only the parse stays inside the transaction, under the user lock: a large body (an upload) still holds up the user's other writes while it parses. A route that accepts large bodies should parse, or stream, before the transaction opens.
 
@@ -197,7 +197,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With the first route that accepts large bodies.
 
-### B21 — Test plumbing repeated per package
+### B21 — test plumbing repeated per package
 
 **What:** `signInAs` is copied into each package's `tests/helpers.ts` (the two sandbox providers and Synergy), because it is typed against core's Supabase client and `@sidekick/test-utils` imports no workspace package ([[D261]]). Route tests also rebuild each route's `feature` option by hand, which can drift from the route file. (Since [[D333]] the lock follows the method, so a test no longer rebuilds `lockUser`.)
 
@@ -205,7 +205,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a fourth package needs it, or if a route file's options drift from its tests: a test entry in core (`@sidekick/core/testing`), or route definitions exported from each package and mounted by the app.
 
-### B22 — Feature names and descriptions in catalogs
+### B22 — feature names and descriptions in catalogs
 
 **What:** A feature's `MANIFEST` holds its `name` and `description` as English strings, not keys in the feature's catalog, which every other user-visible word must be.
 
@@ -213,7 +213,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a screen first shows a feature's name or description, or in lesson I1 when catalogs arrive, whichever comes first.
 
-### B24 — Outbox bookmarks, pruning and a lag alert
+### B24 — outbox bookmarks, pruning and a lag alert
 
 **What:** Each outbox reader's bookmark (the last `(xact_id, id)` it processed), reads bounded by `pg_snapshot_xmin`, a job that deletes events behind every bookmark and older than 90 days, an alert when a reader's oldest unprocessed event gets too old, and a deliberate step to retire a reader. `outbox_reader` has no login yet. Old `idempotency_keys` rows wait for the same first pruning job ([[03-system-design/non-functional/api/idempotent-api|Idempotent API]]).
 
@@ -221,7 +221,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With the first reader (notifications, search indexing or push).
 
-### B26 — Move the attention rule into SQL
+### B26 — move the attention rule into SQL
 
 **What:** The roll-up reads every live outgoing reference of an entity with one query and decides each one in TypeScript (`decideRelationshipStaleness`, then `decideRollUp`). The same rule could run inside the query, so the database counts the references that need attention and returns only their ids.
 
@@ -229,7 +229,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When profiling shows the roll-up query, or the TypeScript loop over its rows, among the slow parts of an entity read. Then pin the SQL copy to the TypeScript rule with a test that runs both on the same rows.
 
-### B27 — Retype a list
+### B27 — retype a list
 
 **What:** A type change on a list answers 422 `type_fixed`, because every member copies its list's `type` and the composite foreign key refuses a member that differs. A retype would change the list row and all live members in one transaction, and re-run the cycle check for each member.
 
@@ -237,7 +237,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a screen lets the user change the type of a whole list.
 
-### B28 — The status a removed supersede returns to
+### B28 — the status a removed supersede returns to
 
 **What:** Removing the last `superseded-by` link sets the old entity to `active`, also when it was `deprecated` before the supersede ([[D206]] as written). The previous status is not stored, so it is lost.
 
@@ -245,7 +245,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a user reports a deprecated entity coming back as active, or when a status history is added.
 
-### B30 — A read that lists the referencers of an entity
+### B30 — a read that lists the referencers of an entity
 
 **What:** 409 `confirmation_required` on a supersede carries only `referencedBy`, a count. A paged read, for example `GET /api/synergy/entities/:id/referencers`, would list the entities with a live reference to it, with the entitlement check, reusing the count's query.
 
@@ -253,7 +253,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When the supersede confirmation screen (Phase 4) or a 3b screen shows who will see the change.
 
-### B31 — Dissolve a list
+### B31 — dissolve a list
 
 **What:** One action that turns each live member of a list into a solo relationship in place (same id, same snapshot: `role` becomes `solo`, `parent_id` and `position` become null) and tombstones the list row. Doing it by hand (`POST` solos, then `DELETE` the list) loses data: each new solo takes a fresh snapshot, so an unconfirmed "changed" mark disappears, and each gets a new id, so a target's mark on a member shows "No longer linked".
 
@@ -261,7 +261,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** When a user asks to split a list, or when the 3b links panel gets list editing.
 
-### B32 — Explain a blocked delete
+### B32 — explain a blocked delete
 
 **What:** `delete_blocked` carries only the referencer count. The screen that deletes an entity lists the direct referencers (reusing B30's read), each with an "Unlink" action, and offers the two alternatives that [[D117]] names: **Deprecate** the entity (it stays readable; each referencer gets a dot) or **Supersede** it with another entry (each referencer gets a dot and can point at the replacement, [[D115]]). A referencer that the entity also relies on, directly or through other references, gets a note that the two entries rely on each other, so one link must go before either can be deleted: the mixed loop that [[D295]] allows (B `derived-from` A, A `superseded-by` B).
 
@@ -269,7 +269,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** With B30, when the 3b or Phase 4 screen that deletes an entity is built. While B1 is open, that screen must not say "permanently", because the row and its content stay ([[D311]]).
 
-### B33 — Choose words at both ends of a link
+### B33 — choose words at both ends of a link
 
 **What:** One flow in which the author selects words in A, goes to B, selects words there, and then creates the link. The same picker moves an existing link to other words of its target, or to the whole target.
 
@@ -277,7 +277,7 @@ These items are known, intentional gaps — deferred, not forgotten.
 
 **When to implement:** After the shared editor and the link picker exist, when the two steps prove to be a real annoyance.
 
-### B34 — Show the associations a target removed
+### B34 — show the associations a target removed
 
 **What:** The links panel, and later a mention in the source's text, shows an association whose anchored words its target dropped as "removed", with the old words, until the source's author dismisses it or links again. The tombstone already keeps what it needs: the reason `anchor_removed`, the actor `system` and `anchored_text`. It needs a read that returns these tombstones, and a place to store "dismissed".
 
@@ -289,7 +289,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** With the 3b links panel.
 
-### B35 — Links that did not come back after a restore
+### B35 — links that did not come back after a restore
 
 **Waits for B36** ([[D323]], 2026-12-24): the MVP has no restore.
 
@@ -301,7 +301,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** With the full restore in B36, in the links panel beside B34.
 
-### B36 — Restore
+### B36 — restore
 
 **What:** Two levels. **Recover the content:** open a deleted entry's text and save it as a new entry, active and with no links. **Full restore:** bring back the entity, its status and its links with their ids, and undo one unlink.
 
@@ -313,7 +313,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** The first level when Pratik first misses a deleted entry. The second only when recovered text without its links proves too little.
 
-### B38 — The rest of tags
+### B38 — the rest of tags
 
 **What:** Aliases, merging one tag into another, deprecating a tag, an optional description of a tag, and tags on relationships ([[D92]], [[D106]], [[D107]]). Each is a new column or a new route; no existing row changes.
 
@@ -321,7 +321,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** When Pratik has duplicate tags that a rename can't fix.
 
-### B39 — Phase 3b features left out of the MVP
+### B39 — phase 3b features left out of the MVP
 
 **What** ([[D326]]):
 
@@ -341,7 +341,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** Links by type when a violations page is wanted. The render cache with the first card. The others when Pratik misses them.
 
-### B40 — Show a tag as the user typed it
+### B40 — show a tag as the user typed it
 
 **What:** Keep the spelling of a tag's first use (`ML`, `Area:Health`) and compare names without case, so `ML`, `Ml` and `ml` are one tag (Pratik, 2026-12-26). It needs a CHECK on `lower(name)` in place of the lowercase rule, a unique index on `(user_id, lower(name))`, and a sort and cursor on `lower(name)`. Each is a new constraint or index; no existing row changes, because every name is lowercase today ([[D330]]).
 
@@ -349,7 +349,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** When Pratik wants capitals in a tag, for example an acronym.
 
-### B42 — A backup, and a test that opens it
+### B42 — a backup, and a test that opens it
 
 **What:** A script in `packages/ops` that saves the whole database to a file outside Supabase, and a drill that restores the file into an empty database and compares the number of rows of each table. A copy that nobody has restored is not a backup. [Supabase](https://supabase.com/docs/guides/platform/backups) makes no backups on the Free plan, and recommends `supabase db dump` there. The Pro plan has daily backups for 7 days, so on that plan only the drill and a copy outside Supabase are missing.
 
@@ -357,7 +357,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** Before the first real note, so before task 4.13 of [[04-phases/04-taxila/00-plan|Taxila]] turns the feature on for Pratik's own account.
 
-### B43 — A rate limit on failed creates
+### B43 — a rate limit on failed creates
 
 **What:** A limit on how many creates one user can fail with 409 `id_in_use`. A create carries an id from the client, so a caller can send ids and learn from the 409 which ones are taken. The answer says "taken" and nothing more ([[D272]]), but only a limit stops the probing.
 
@@ -365,7 +365,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** In the hardening before external users arrive, or with API-key rate limiting in Phase 9, whichever comes first. The counter must survive the rolled-back request, so it needs B16.
 
-### B44 — Remove the App's sign-up page
+### B44 — remove the App's sign-up page
 
 **What:** Remove the sign-up link on the App's login page and the `/signup` page behind it.
 
@@ -373,7 +373,7 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 
 **When to implement:** When the login screen is next changed, for example in lesson M1.
 
-### B45 — Gather post-MVP items into one page per feature
+### B45 — gather post-MVP items into one page per feature
 
 **What:** Move the post-MVP items that are spread through the docs into a `post-mvp-opportunities.md` page for each feature. Where a move breaks the meaning of the source document, leave a link to the new page (Pratik, 2026-10-28).
 
