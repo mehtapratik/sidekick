@@ -16,7 +16,7 @@ tags:
    - wayfinder
 ---
 
-> **Retired 2026-11-05.** The outcome lives in the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo PRD]] and the [[02-prd/03-features/01-synergy/spec#One Repo|spec's One Repo section]]. This page stays as the record of how it was decided.
+> **Retired 2026-11-05.** The outcome lives in the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo PRD]] and the [[02-prd/03-features/01-synergy/spec#One repo|spec's One Repo section]]. This page stays as the record of how it was decided.
 
 ## Question
 
@@ -52,7 +52,7 @@ Every branch that touches the watch paths gets a public preview URL, `<branch>-s
 
 All apps take the `@sidekick/` scope: the site is `@sidekick/www`, the App becomes `@sidekick/app` in the `apps/app` rename (it is plain `web` today), and `@sidekick/cli` already has it. The root package stays `sidekick`. An npm name has one scope and one name, so a folder path such as `@sidekick/apps/www` is not valid.
 
-### In Lesson 0: PR 5 and the hosting step
+### In lesson 0: PR 5 and the hosting step
 
 A fifth squash PR, **Deploy the site on Workers**, adds `apps/www/wrangler.jsonc` and Wrangler and deletes `scripts/cf-build.sh`; the site's `AGENTS.md` names the new build and deploy commands. The hosting step then runs in this order:
 

@@ -21,6 +21,6 @@ tags:
 pnpm supports task orchestration with the exception of two features supported by Turborepo: task parallelization is only supported partially in pnpm and caching is not supported at all. Therefore, if you can manage without speed and caching features, `pnpm` is a sufficient task runner.  In case of Sidekick, we expect the repo to grow over time. And as the repo grows, managing this manually may become fragile and slow.  So, we’re using Turborepo from day one to avoid this.</section>
 </div>
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Why Turborepo

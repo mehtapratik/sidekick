@@ -20,9 +20,9 @@ tags:
 
 **Note:** This is the only place in the repo that uses `tsup`. All other packages are compiled by their consumers (Next.js, or the test runner).
 
-**Consequence:** the root `eslint.config.js` loads the plugin from `dist/`, so a rule change reaches nothing until the plugin is rebuilt. `pnpm lint` builds it first through Turbo. An editor's ESLint server loads it once and keeps it: after a rebuild, restart the server (**ESLint: Restart ESLint Server**), or a newly configured rule makes it stop linting the files that rule covers, silently ([[08-engineering/workflows/developing-lint-rules|Developing Lint Rules]]).
+**Consequence:** the root `eslint.config.js` loads the plugin from `dist/`, so a rule change reaches nothing until the plugin is rebuilt. `pnpm lint` builds it first through Turbo. An editor's ESLint server loads it once and keeps it: after a rebuild, restart the server (**ESLint: Restart ESLint Server**), or a newly configured rule makes it stop linting the files that rule covers, silently ([[08-engineering/workflows/developing-lint-rules|Developing lint rules]]).
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · ESLint Rules to Use tsup
 - 2026-12-24 · corrected · The plugin compiles to an ES module, not to CommonJS

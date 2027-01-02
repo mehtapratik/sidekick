@@ -35,6 +35,6 @@ A globally installed pnpm via `npm install -g pnpm` has no enforcement — diffe
 
 **The SHA512 hash:** The `packageManager` field stores a cryptographic fingerprint of the pnpm binary. Corepack verifies this on download, preventing tampered binaries from being used even if the package registry is compromised.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Use Corepack

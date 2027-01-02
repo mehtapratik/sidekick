@@ -65,6 +65,6 @@ The original plan included a `POST /api/auth/profile` route for this purpose. Th
 
 \> **Simpler codebase.** One less API route. One less thing that can drift or be forgotten when adding a new auth provider.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · User Profile Creation by DB Trigger

@@ -59,7 +59,7 @@ After the site lessons, in S7, with no downtime ([[D222]]):
 
 **Sign-up stays off** in Supabase until Open House, and the site shows no link to the App ([[D219]]).
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Vercel (on the Vercel page)
 - 2026-11-06 · accepted · Hosting and domains in one page; `apps/app` root directory and Skip deployment ([[D54]] revised)

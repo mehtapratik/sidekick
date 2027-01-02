@@ -141,7 +141,7 @@ After breaking the policy, Pratik broke the `REVOKE` without restoring the polic
 
 At the end of the lesson, the review surfaced that Pratik's coding standard ("prefer `undefined` over `null`") contradicted the lesson 2 contract, where `resolveApiCaller` returned `null`. Pratik chose the standard, so it now returns `undefined` ([sidekick#16](https://github.com/mehtapratik/sidekick/pull/16)) and contracts, the plan and the lesson 2 notes were updated. The same note had no frontmatter, which broke every arkive build until it got `publish: false` frontmatter.
 
-## After the lesson: Supabase's Data API roles
+## After the lesson: Supabase's data API roles
 
 Step 6's grants query on dev showed a gap no test had covered. Pratik's instinct was right: nobody but `postgres` and maybe `service_role` should hold anything, and `anon` not even `SELECT`.
 

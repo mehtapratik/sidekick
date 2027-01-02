@@ -1,7 +1,7 @@
 ---
 publish: false
 id: glossary.relationship-type
-title: Relationship type
+title: Relationship Type
 created: 2026-12-09
 updated: 2026-12-09
 kind: glossary

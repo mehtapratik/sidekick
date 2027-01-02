@@ -13,7 +13,7 @@ tags:
 status: accepted
 ---
 
-For implementation rules, see [[08-engineering/standards/react|React and Interface Copy]].
+For implementation rules, see [[08-engineering/standards/react|React and interface copy]].
 
 **D240** `decision` #i18n: Sidekick ships in English only but stays i18n-ready: adding a language means adding catalogs and an entry in the locale config, with no other code change.
 
@@ -92,7 +92,7 @@ The App has one dev-only test page (`/dev/i18n`, which returns 404 in production
 
 - **Other consumers of keys.** The API returns keys and `MessageRef`s ([[D201]], [[D250]]), so `apps/cli`, bots and third parties need the catalogs to show words: Synergy's catalog is exported from the package, and a catalog endpoint can come later. Nothing in Phase 3 needs it.
 
-## Decision History
+## Decision history
 
 - 2026-11-05 · accepted · English only, i18n-ready, with next-intl and use-intl; replaces Centralized Copy (D36) when lesson I1 lands
 - 2026-11-06 · accepted · `ui` holds no words ([[D249]]); locale and time zone from the device ([[D242]] revised, [[D253]]); the temporary site leaves i18n out ([[D241]] revised); `no-literal-string` in `jsx-only` mode

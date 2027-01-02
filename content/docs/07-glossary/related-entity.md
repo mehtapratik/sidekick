@@ -1,7 +1,7 @@
 ---
 publish: false
 id: glossary.related-entity
-title: Related entity
+title: Related Entity
 created: 2026-12-09
 updated: 2026-12-09
 kind: glossary

@@ -1,7 +1,7 @@
 ---
 publish: true
 id: prd.synergy.one-repo.ticket-04
-title: "Lesson 0: the Import"
+title: "Lesson 0: The Import"
 created: 2026-11-03
 kind: plan
 type: grilling
@@ -16,7 +16,7 @@ tags:
    - wayfinder
 ---
 
-> **Retired 2026-11-05.** The outcome lives in the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo PRD]] and the [[02-prd/03-features/01-synergy/spec#One Repo|spec's One Repo section]]. This page stays as the record of how it was decided.
+> **Retired 2026-11-05.** The outcome lives in the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo PRD]] and the [[02-prd/03-features/01-synergy/spec#One repo|spec's One Repo section]]. This page stays as the record of how it was decided.
 
 ## Question
 
@@ -30,7 +30,7 @@ Grilled with Pratik on 2026-11-04 and 2026-11-05. Lesson 0 is five PRs and a hos
 
 Set the `mehtapratik/arkive` description to "Moved to mehtapratik/sidekick", then archive the repo so nothing can land by mistake. Archiving is read-only and can be undone; old PR links keep working. The old Cloudflare Pages project keeps serving its last deployment, so arkive.blog stays up until the hosting step.
 
-### PR 1: the Import (the one merge commit)
+### PR 1: the import (the one merge commit)
 
 History plus only what CI needs to go green. Merged as a merge commit (merge commits switched on for this PR, then off again).
 

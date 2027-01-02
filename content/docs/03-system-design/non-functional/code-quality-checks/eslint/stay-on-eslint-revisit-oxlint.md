@@ -33,6 +33,6 @@ status: accepted
 
 **Sources:** [Oxc: type-aware linting stable](https://oxc.rs/blog/2026-07-22-type-aware-linting-stable), [Oxc: JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins), [Oxc: built-in plugins](https://oxc.rs/docs/guide/usage/linter/plugins).
 
-## Decision History
+## Decision history
 
 - 2026-10-16 · accepted · Stay on ESLint, Revisit Oxlint

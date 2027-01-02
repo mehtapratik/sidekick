@@ -87,7 +87,7 @@ Every brief has the same parts: what gets built, the concepts, what the coach re
 - `getEnabledFeatures` takes the guard's RLS transaction and returns feature keys, so `packages/core` stays feature-agnostic.
 - Users can read their own entitlements but can't write any. Only the privileged role writes them.
 - The guard checks scope before opening the transaction and checks the feature inside it.
-- Lesson 1: features are identified by `key` (not `slug`), object shapes are `interface`s, and rollout gating stays out of the registry (post-MVP, [[backlogged-unplanned#B5 — Feature rollout gating|B5]]).
+- Lesson 1: features are identified by `key` (not `slug`), object shapes are `interface`s, and rollout gating stays out of the registry (post-MVP, [[backlogged-unplanned#B5 — feature rollout gating|B5]]).
 - Lesson 2: the caller variants are named interfaces with `kind: 'key'`, and any `Authorization` header resolves to no caller, even alongside a valid session.
 - Lesson 3: entitlements use a composite primary key `(user_id, feature_key)` with no surrogate `id`, `user_id` references `profiles`, and `app_runtime` can only `SELECT` them.
 - After lesson 3: `resolveApiCaller` returns `undefined`, not `null`, for no caller (coding standard: prefer `undefined`).
@@ -107,7 +107,7 @@ Every brief has the same parts: what gets built, the concepts, what the coach re
 
 **Carried forward, not built in Phase 2:**
 
-- `ops` follow-ups: a `revoke` command, a `pnpm ops <noun> <verb>` dispatcher with the second command, and a `--target` check once a second environment exists ([[backlogged-unplanned#B6 — Ops command follow-ups|B6]]).
+- `ops` follow-ups: a `revoke` command, a `pnpm ops <noun> <verb>` dispatcher with the second command, and a `--target` check once a second environment exists ([[backlogged-unplanned#B6 — ops command follow-ups|B6]]).
 - CLI design belongs to Phase 9's `apps/cli`, which calls the API with a key. `ops` logic moves into admin endpoints when a command is retired; only its interface carries over ([[04-phases/09-terminal/00-plan]]).
-- A public liveness probe would be a recorded exception to `require-api-guard`, decided by Pratik ([[backlogged-unplanned#B7 — Public liveness probe|B7]]).
-- `getClaims()` instead of `getUser()` is the known latency lever, at the cost of revoked sessions working until their token expires ([[backlogged-unplanned#B8 — Faster session checks|B8]]).
+- A public liveness probe would be a recorded exception to `require-api-guard`, decided by Pratik ([[backlogged-unplanned#B7 — public liveness probe|B7]]).
+- `getClaims()` instead of `getUser()` is the known latency lever, at the cost of revoked sessions working until their token expires ([[backlogged-unplanned#B8 — faster session checks|B8]]).

@@ -42,6 +42,6 @@ A violation has no status. **Open** is a live `violates` link. **Resolved** is u
 - After the MVP ([[D326]], backlog B39; first planned for 3b), one route adds `GET /relationships?type=`. Its `(user_id, type)` index is already there (migration `0014`).
 - Arkive's datum markers already use both words (`apps/www/AGENTS.md` and `apps/www/src/lib/datums.mjs`), so the product and the docs that describe it share one vocabulary.
 
-## Decision History
+## Decision history
 
 - 2026-11-01 · accepted · Violations and Exceptions

@@ -20,7 +20,7 @@ I am working on Project Sidekick to solve the challenges of my current digital s
 
 I know, I know – this corporate mumbo-jumbo doesn’t clarify a thing. If anything, it raises more questions than it answers. So let me break apart this definition and explain each piece in layman’s terms.
 
-## What’s a Personal Operating System?
+## What’s a personal operating system?
 
 **Personal Operating System (POS)** is just a fancy name for a personalized productivity application to manage and run a person’s daily routines. Like the kernel of an operating system, everything that POS does is defined by a set of rules and values you set to match your habits and priorities. This isn’t new; it’s a digitized version of the frameworks influential figures have been using since at least 500 BC – from the Stoic discipline of Marcus Aurelius’ _Meditations_ and the pragmatic strategy of Machiavelli’s _The Prince_ to the foundational wisdom of _Chanakyaniti_ and _Arthashastra_.
 

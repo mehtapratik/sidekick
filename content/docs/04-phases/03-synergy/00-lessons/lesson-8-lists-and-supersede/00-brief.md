@@ -96,7 +96,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Every new migration** comes from `pnpm db:generate` at the root (its `.sql`, snapshot and journal move together), then `pnpm db:migrate`. When drizzle-kit asks a question (a rename, for example), run it from `packages/platform/synergy` instead, because Turbo blocks the arrow keys. Never edit an applied migration ([[D280]]).
 
-### Segment 1: The list columns and the composite FK
+### Segment 1: the list columns and the composite FK
 
 **Model:** Sonnet 5.5, high. **Brief step:** 1. **Pratik designs and writes the FK and the CHECKs** (the brief's "good to write yourself").
 
@@ -162,7 +162,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - **Counts.** Integration: core 41, synergy 123 (116 + 7), sandbox-notes 11, sandbox-tasks 11. `--output-logs=errors-only` hides the pass counts; to see them: `pnpm test:integration --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "`. The standard Verify passes (35 of 35 tasks, Prettier clean). Dev is migrated through Synergy `0019`.
 - **Segment 2 facts.** `fractional-indexing` v4 gives `a0` for an empty list, `a1` after `a0`, `Zz` before `a0`, `a0V` between `a0` and `a1`, and 50 inserts at one place reach `a000000000G` (11 characters). `Zz` sorts first only under byte order, which is why the column is `COLLATE "C"`. `src/repository/positions.ts` does not exist yet.
 
-### Segment 2: The position helper and the list contracts
+### Segment 2: the position helper and the list contracts
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 2 and the contracts for 3.
 
@@ -212,7 +212,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
    - Parameter style: Pratik wrote `before?: string, after?: string`; I prefer `string | undefined` (a caller must state "no neighbour"). Left as Pratik wrote it.
 - **Counts.** Unit: synergy 76 (57 + 19). Integration unchanged: core 41, synergy 123, sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean). The first `typecheck` of `@sidekick/www` failed on a missing `@emnapi/core` in Pratik's `node_modules` (a local install problem after `pnpm add`, not a code problem); `pnpm install --frozen-lockfile` fixed it and the lockfile has only the `fractional-indexing` lines.
 
-### Segment 3: Create a list, add a member, read a list in order
+### Segment 3: create a list, add a member, read a list in order
 
 **Model:** Sonnet 5.5, high. **Brief step:** 3 (create and read).
 
@@ -277,7 +277,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - **Backlog for the close-out** (with segment 6's list): `Relationship` as a discriminated union on `role` (a list has no target; a solo has one; a member has one, plus `parentId` and `position`; a list read has `members`), to be decided at Checkpoint 3a before any 3b screen reads it; the naming rule above; the overview's error table (`not_a_list`, `not_a_member`: 422) and API table (`POST /relationships` roles, `GET /relationships/:id`).
 - **Counts.** Unit: synergy 103 (76 + 27). Integration: core 41, synergy 159 (123 + 36), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean).
 
-### Segment 4: Move and remove members, delete a list
+### Segment 4: move and remove members, delete a list
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 3 (move) and 2 ("moving and removing a member writes one row").
 
@@ -333,7 +333,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
    - The `z.uuid()` path-id check is in eight handlers; the `parseRouteId` helper is due (not touched here).
 - **Counts.** Unit: synergy 114 (103 + 11). Integration: core 41, synergy 175 (159 + 16), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean).
 
-### Segment 5: Supersede with confirmation
+### Segment 5: supersede with confirmation
 
 **Model:** Sonnet 5.5, high. **Brief step:** 4.
 
@@ -397,7 +397,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
    - The `z.uuid()` path-id check is still in eight handlers (`parseRouteId`).
 - **Counts.** Unit: core 43 (41 + 2), synergy 117 (114 + 3). Integration: core 41, synergy 186 (175 + 11), sandbox-notes 11, sandbox-tasks 11. The standard Verify passes (35 of 35 tasks, Prettier clean).
 
-### Segment 6: The scenario tests and the exit check
+### Segment 6: the scenario tests and the exit check
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 5 and the exit check.
 

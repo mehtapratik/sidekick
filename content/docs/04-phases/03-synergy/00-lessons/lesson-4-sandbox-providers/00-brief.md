@@ -36,7 +36,7 @@ Lesson 3 ([[04-phases/03-synergy/00-lessons/lesson-3-entity-index/01-walkthrough
 - **Decide in this lesson: take the user lock at the start of every provider write.** A provider writes its own row before calling Synergy, so the lock isn't first in the transaction. Once Synergy writes a provider row under the lock (lesson 10's `addAnchor`), two tabs can deadlock: tab 1 holds note N's row and waits for the user lock; tab 2 holds the user lock and waits for N's row. Recommendation (Pratik's idea, 2026-11-14): move the lock function into core and give `withRLS` an option (`{ lockUser: true }`) that takes it right after setting the user, used by every provider write route; keep `withUserLock` in Synergy as the guarantee (a second lock in one transaction is free). It changes core's public `withRLS`, so it's its own step with a test.
 - **Names:** a database row type is `<Table>Row` (`EntityIndexRow`); `/contracts` keeps the plain noun (`Entity`) for its zod-inferred types, with a mapper from row to contract ([[08-engineering/standards/naming|Naming]]). Inferred types are named as interfaces (`interface X extends Y {}`, allowed by lint).
 - **Every exported member gets a short JSDoc line** saying what it does (Pratik, 2026-11-14), from this lesson on.
-- **Editor gotcha:** after changing `eslint-plugin-sidekick`, rebuild it and restart the editor's ESLint server ([[08-engineering/workflows/developing-lint-rules|Developing Lint Rules]]).
+- **Editor gotcha:** after changing `eslint-plugin-sidekick`, rebuild it and restart the editor's ESLint server ([[08-engineering/workflows/developing-lint-rules|Developing lint rules]]).
 
 ## Steps
 

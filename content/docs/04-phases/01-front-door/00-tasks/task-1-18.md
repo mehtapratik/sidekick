@@ -33,7 +33,7 @@ Before declaring Phase 1 complete:
 
 ---
 
-## Packages to Install (Summary)
+## Packages to install (summary)
 
 | Package                  | Target           | Purpose                                 |
 | ------------------------ | ---------------- | --------------------------------------- |
@@ -53,7 +53,7 @@ Before declaring Phase 1 complete:
 
 ---
 
-## Key Concepts Introduced in Phase 1 (Learning Reference)
+## Key concepts introduced in phase 1 (learning reference)
 
 | Concept                             | Where                           | Why                                                           |
 | ----------------------------------- | ------------------------------- | ------------------------------------------------------------- |
@@ -68,7 +68,7 @@ Before declaring Phase 1 complete:
 
 ---
 
-## What's Out of Scope for Phase 1
+## What's out of scope for phase 1
 
 - `withApiGuard()` — Phase 2
 - Feature entitlements — Phase 2
@@ -78,7 +78,7 @@ Before declaring Phase 1 complete:
 
 ---
 
-## Archival Note
+## Archival note
 
 Save this document to:
 `docs/plans/phase-1-supabase-and-auth-shell/sidekick-phase1_plan.md`

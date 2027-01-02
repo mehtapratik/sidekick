@@ -22,6 +22,6 @@ Sidekick to add `export const dynamic = 'force-dynamic'` to the layout of every 
 
 **Scope:** This only affects the layout and its children. Route groups that don't touch Supabase can remain statically rendered.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Force Dynamic

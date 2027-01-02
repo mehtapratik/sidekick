@@ -23,6 +23,6 @@ Installing TypeScript at the root ensures every package in the monorepo uses the
 
 **What "hoisting" means:** pnpm makes root-level packages available to all workspace packages by placing them in the root `node_modules`. Individual packages don't need their own copy.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · TypeScript Hoisting

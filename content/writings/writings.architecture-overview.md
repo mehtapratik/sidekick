@@ -137,7 +137,7 @@ Each Core Drive entry stores, from day one:
 - `kernel` — boolean marking Tier 0 membership
 - Applicability via global tags (5.3); usage tracking (e.g. `lastLoadedAt`) so dead-weight entries become visible for curation
 
-#### 5.2.3 The Context Assembler
+#### 5.2.3 The context assembler
 
 A single **Context Assembler** service in `packages/core/ai` (alongside the model router, 5.5) is the only way features obtain AI context. Input: a task descriptor `(feature, taskType, effortLevel)`. Output: an assembled context bundle (kernel + applicable Tier 1 entries + relevant Tier 2 state, within budget). No feature ever hand-rolls its own context gathering — the same enforced-convention philosophy as `withApiGuard`: one choke point, impossible to drift.
 
@@ -242,7 +242,7 @@ _(Schema details pending)_
 
 ---
 
-## 9. Row-Level Security (RLS)
+## 9. Row-level security (RLS)
 
 ### 9.1 Canonical pattern
 
@@ -277,7 +277,7 @@ The `USING` clause is a guard for existing rows (applied to rows already in the 
 > [!question]
 > What happens to a user’s data when their profile is deleted? Since user content is _syncable_ (soft-deleted) and the profiles table is _non-syncable_ (hard-deleted), how will we manage the permanent erasure of user content to comply with GDPR requirements?
 
-### 9.2 RLS Helper
+### 9.2 RLS helper
 
 The application MUST NEVER manually inject RLS context inline. We will always use the RLS helper: `withRLS(userId, ...)`.
 
@@ -507,7 +507,7 @@ The CLI is a first-class architectural citizen. It must use the same public API 
 
 The architecture requires an installable web app, manifest, service workers, and an offline mobile-compatible shell.
 
-### 19.13 Capacitor / iOS Strategy
+### 19.13 Capacitor / iOS strategy
 
 The MVP native strategy remains **Capacitor + hosted Next.js application**. The architecture intentionally delays embedded offline databases and native sync engines until post-MVP.
 

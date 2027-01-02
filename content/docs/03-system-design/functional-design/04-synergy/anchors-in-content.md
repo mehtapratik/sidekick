@@ -94,7 +94,7 @@ Each save of B reports the anchors its content still has (`extractRefs`). Synerg
 - **An `entity_anchors` table.** One link has one passage, so the row would repeat the relationship.
 - **The `relationship` mark for both ends.** See "It is not the `relationship` mark" above.
 
-## Decision History
+## Decision history
 
 - 2026-12-24 · accepted · Anchors stay in the MVP; pasted text loses its links ([[D326]]); [[D318]] deferred with restore (scope review)
 - 2026-12-24 · revised · Which version a restored reference names ([[D318]]) (review of the lesson 11 plan)

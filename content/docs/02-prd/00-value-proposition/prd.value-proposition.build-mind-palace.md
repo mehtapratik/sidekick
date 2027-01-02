@@ -1,6 +1,6 @@
 ---
 id: prd.value-proposition.build-mind-palace
-title: Build mind palace
+title: Build Mind Palace
 created: 2026-10-31
 version: 1.0.0
 kind: prd

@@ -51,7 +51,7 @@ HTTP requires an ETag to stand for the whole response (RFC 9110). Lesson 4's `ET
 - An editor whose document changed elsewhere (another tab, another device, an agent) gets 409 on its next save and must merge. A planned task for the editor lesson.
 - Overrides PRD page 07 items 5 and 11, and the spec's Contracts, which keyed concurrency, the ETag and the cache on revision.
 
-## Decision History
+## Decision history
 
 - 2026-12-22 · accepted · No anchor write by the server: an anchor is part of the target's own save ([[D301]])
 - 2026-10-31 · accepted · Content Sequence

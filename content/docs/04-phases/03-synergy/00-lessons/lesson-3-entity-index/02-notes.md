@@ -78,7 +78,7 @@ These notes record what lesson 3 taught: the mental models, Pratik's questions a
 - **An editor's file move** added Synergy's `utils.ts` to core's `tsconfig.json` `include`, crossing the dependency direction. Reverted.
 - **Tests sharing a row only pass in one order.** The strict-restore case reused a row an earlier test had already restored.
 - **Drizzle wraps database errors** (`DrizzleQueryError`, *Failed query: …*), with the trigger's message on `cause`.
-- **The editor's ESLint server keeps the old plugin** after a rebuild and silently stops linting files a new rule covers. Documented in [[08-engineering/workflows/developing-lint-rules|Developing Lint Rules]].
+- **The editor's ESLint server keeps the old plugin** after a rebuild and silently stops linting files a new rule covers. Documented in [[08-engineering/workflows/developing-lint-rules|Developing lint rules]].
 - **A core migration generated into Synergy** with the wrong `--filter`, and a core comment placed in `features/entitlements.ts` instead of the schema file. Both caught in review.
 
 ## Owed after this lesson

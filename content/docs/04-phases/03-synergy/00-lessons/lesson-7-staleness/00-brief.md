@@ -86,7 +86,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Every Verify** ends with `pnpm turbo typecheck lint test build --force --output-logs=errors-only` and `pnpm prettier:check`, because `next build` catches route typing that typecheck misses.
 
-### Segment 1: The marks function
+### Segment 1: the marks function
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 1. **Pratik designs and writes it** (the brief's "good to write yourself").
 
@@ -142,7 +142,7 @@ Segment 1 ran 2026-12-10 to 2026-12-11, commit `a6f327c` on `feat/synergy/stalen
 - **Backlog: rename `RelationshipState` to `RelationshipAvailability`** (field `availability`): `state` sits next to the entity `status` and confuses. Its own PR and decision entry after lesson 7; Pratik to confirm the word. This lesson keeps `state`.
 - Close-out doc edits: red → urgent, null → left out, the roll-up ids rule, the renamed function.
 
-### Segment 2: Marks in the relationships list
+### Segment 2: marks in the relationships list
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 2.
 
@@ -198,7 +198,7 @@ Segment 2 ran 2026-12-11, commit `94414ff` on `feat/synergy/staleness` (pushed).
 - Segment 4's roll-up reads only outgoing references, so `target` is always the related end there; reuse the same `decideRelationshipState(target)` then `decideRelationshipStaleness` order.
 - Close-out: the walkthrough explains the backlink rule with the NoteA/TaskA table from this segment (one row, two readers).
 
-### Segment 3: The snapshot route
+### Segment 3: the snapshot route
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 3.
 
@@ -265,7 +265,7 @@ Segment 3 ran 2026-12-11 to 2026-12-12 on `feat/synergy/staleness` (Pratik commi
 - **Candidate:** a `parseRouteId` helper for the UUID check in seven handlers now (lesson 6 listed six).
 - Segment 4's roll-up reads outgoing references and reuses `decideRelationshipState` then `decideRelationshipStaleness`; the integration test for "moving the snapshot clears the roll-up" (segment 5) calls this route with the target's counters.
 
-### Segment 4: The roll-up on the entity read
+### Segment 4: the roll-up on the entity read
 
 **Model:** Sonnet 5.5, **high**. **Brief steps:** 4 and 6.
 
@@ -331,7 +331,7 @@ Segment 4 ran 2026-12-12 to 2026-12-13, commit `13647e6` on `feat/synergy/stalen
 - Segment 5's backlog item (the attention rule in SQL if the roll-up gets slow) stands; the roll-up now also runs on every status change.
 - Close-out: the walkthrough shows the `EXPLAIN` plan in plain words and the ETag-order story; the API docs note that a status change answers the read representation.
 
-### Segment 5: The scenario tests and the exit check
+### Segment 5: the scenario tests and the exit check
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 5 and the exit check.
 

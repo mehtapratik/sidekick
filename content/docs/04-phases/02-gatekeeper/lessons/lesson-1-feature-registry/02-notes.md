@@ -32,7 +32,7 @@ The thread running through the lesson: **a check that never ran looks exactly li
 | Question                        | Answered by                                      | When                  |
 | ------------------------------- | ------------------------------------------------ | --------------------- |
 | Who is calling?                 | `resolveApiCaller`, then RLS on every query      | Phase 2, lesson 2     |
-| Is the feature ready to show?   | rollout gating ([[backlogged-unplanned#B5 — Feature rollout gating\|B5]]) | post-MVP |
+| Is the feature ready to show?   | rollout gating ([[backlogged-unplanned#B5 — feature rollout gating\|B5]]) | post-MVP |
 | Is this user provisioned for it? | a row in `user_feature_entitlements`            | Phase 2, lesson 3     |
 
 The manifest answers none of them. It only **describes** the feature, the same for every user, and changes only with a deploy. Per-user state lives in the database. Rollout gating changes without a deploy, which is why it stays out of the manifest. When it exists, it runs before the entitlement check: there's no point asking whether someone is provisioned for a feature nobody can see yet.

@@ -46,6 +46,6 @@ The public site (`apps/www`) is the one exception to "All TypeScript": it is tem
 
 **Not adopted (yet):** `import/order` — Prettier sorts imports since 2026-11-11 ([[03-system-design/non-functional/code-quality-checks/prettier-at-repo-level|Prettier at repo level]]), so a lint rule would check the same thing twice. `jsx-a11y` — worth revisiting when the UI grows.
 
-## Decision History
+## Decision history
 
 - 2026-10-16 · accepted · ESLint Best Practice Rules

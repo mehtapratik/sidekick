@@ -41,6 +41,6 @@ GraphQL could replace or augment the REST layer without a full architectural rew
 - REST routes that serve the CLI and external agents could remain as-is (REST is a better fit for scripting)
 - `withApiGuard` would need a GraphQL resolver adapter — wrapping resolvers instead of route handlers — but the core auth → entitlement → RLS → handler chain would remain the same
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · deferred · GraphQL Relay

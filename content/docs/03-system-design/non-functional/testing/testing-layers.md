@@ -59,7 +59,7 @@ A screenshot per component state, compared with a committed baseline, so upgrade
 
 A playground page (such as Synergy's, behind the sandbox entitlements) is for looking, not asserting. It is the natural target for end-to-end and visual tests later. A component catalogue (Storybook or Ladle) is added only if one is wanted.
 
-## Test Framework: Vitest
+## Test framework: Vitest
 
 **D59** `decision` #testing: Vitest is the single unit and integration test framework for the whole monorepo.
 
@@ -90,7 +90,7 @@ A playground page (such as Synergy's, behind the sandbox entitlements) is for lo
 - **Tests only:** packages list it as a devDependency, and `import-x/no-extraneous-dependencies` lets only test and config files import devDependencies. Its own boundaries element (`test-utils`) is importable from every layer's tests except the site's and ops'.
 - **No workspace imports:** core's tests depend on it, so an import of core would make the two depend on each other, and Turbo refuses a cyclic graph. Lint refuses the import before Turbo does.
 - **Not foundation:** foundation is product code any layer imports at runtime; test helpers never ship.
-- A helper moves here when a second package needs it; until then it stays in its package (core's `mocks.ts` is built from core's own types). One exception so far: `signInAs` (Synergy lesson 4) sits in each package's `tests/helpers.ts` (the two sandbox providers and Synergy), because it is typed against core's Supabase client and test-utils imports no workspace package ([[backlogged-unplanned#B21 — Test plumbing repeated per package|B21]]).
+- A helper moves here when a second package needs it; until then it stays in its package (core's `mocks.ts` is built from core's own types). One exception so far: `signInAs` (Synergy lesson 4) sits in each package's `tests/helpers.ts` (the two sandbox providers and Synergy), because it is typed against core's Supabase client and test-utils imports no workspace package ([[backlogged-unplanned#B21 — test plumbing repeated per package|B21]]).
 
 **Route tests (Synergy lesson 4).** A package tests its routes through the real `withApiGuard`, built with the same options as the route file, against the integration database. Only the session is faked: the test mocks `@sidekick/core/supabase/server`, and `signInAs(userId)` makes its `getUser()` return that user, so the guard's real `resolveApiCaller` runs. Each test checks the database afterwards as `postgres` and parses every success with the response's schema. Core's catalog test lists every table with its delete model and checks its RLS, triggers and policy in Postgres's catalog; a table a test creates and drops must end in `_probe`, because packages' suites run in parallel against one database. Integration tests only run through the root `pnpm test:integration`.
 - `tests/stubs/` — test-only stand-ins. For example, `server-only` throws outside Next.js's `react-server` condition, so `vitest.config.ts` aliases it to an empty stub.
@@ -100,7 +100,7 @@ A playground page (such as Synergy's, behind the sandbox entitlements) is for lo
 - **End-to-end:** async Server Components and full user flows cannot be rendered by any unit-test runner. Use Playwright when there are flows worth testing that way. This is a separate layer, not a second unit-test framework.
 - **Visual regression (planned):** the tools and the rule for baselines are in [4. Visual regression](#4-visual-regression) above: Vitest browser mode for components, Playwright for pages.
 
-## Why These Layers
+## Why these layers
 
 ### Why
 
@@ -109,7 +109,7 @@ A playground page (such as Synergy's, behind the sandbox entitlements) is for lo
 - Vitest is already the test framework; browser mode adds a real browser without a second tool. A component catalogue would duplicate the playground for now.
 - Visual baselines are only worth keeping once there is styling to protect.
 
-## Decision History
+## Decision history
 
 - 2026-10-14 · accepted · Vitest
 - 2026-10-30 · accepted · Testing Layers

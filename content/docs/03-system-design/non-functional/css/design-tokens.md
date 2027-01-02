@@ -24,6 +24,6 @@ A design token is a named design decision (`--sk-surface`, `--sk-font-body`) tha
 
 Built in lesson M1, which moves the design handover's `tokens.css` into `ui` as the contract and the theme; S1 reuses them for the site ([[04-phases/03-synergy/00-plan|Synergy plan]]).
 
-## Decision History
+## Decision history
 
 - 2026-11-06 · accepted · Token names in `ui`, values in an opt-in theme file, a contract check

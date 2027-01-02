@@ -1,7 +1,7 @@
 ---
 publish: false
 id: glossary.public-site
-title: Public site
+title: Public Site
 created: 2026-11-08
 updated: 2026-11-08
 kind: glossary

@@ -16,7 +16,7 @@ tags:
    - wayfinder
 ---
 
-> **Retired 2026-11-05.** The outcome lives in the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo PRD]] and the [[02-prd/03-features/01-synergy/spec#One Repo|spec's One Repo section]]. This page stays as the record of how it was decided.
+> **Retired 2026-11-05.** The outcome lives in the [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo PRD]] and the [[02-prd/03-features/01-synergy/spec#One repo|spec's One Repo section]]. This page stays as the record of how it was decided.
 
 ## Question
 
@@ -38,7 +38,7 @@ A build of arkive.blog on 2026-11-05 put 50 items in `dist/rss.xml`, all of them
 - **Description:** the entry's summary, as today. No full text, which would mean rendering prose and plates into the feed.
 - **Title and description of the feed:** the site's name and blurb, which become Sidekick's when the site is renamed.
 
-### Why Writings only
+### Why writings only
 
 - **Writings are what readers subscribe for.** They are finished essays written for readers. Docs are working notes (tickets, plans, lesson notes) that churn several times a day while work runs, and anyone who wants them can browse the site.
 - **No docs feed for now.** A `/docs/rss.xml` has no reader yet, and Sidekick does not build foundations without a near-term use. It can be added later if someone asks.

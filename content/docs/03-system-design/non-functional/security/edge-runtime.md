@@ -22,7 +22,7 @@ Sidekick to have a dedicated `createProxyClient(request, response)` Supabase cli
 
 **The runtime is Node.js, not Edge.** Next.js 16 renamed `middleware.ts` to `proxy.ts` and always runs it on Node.js; the `edge` runtime is not supported there ([upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16)). This page used to give the Edge runtime as the reason for the separate client. The rule is the same; the reason is the cookies.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Edge Runtime
 - 2026-12-24 · corrected · The proxy runs on Node.js since Next.js 16; the separate client is for the request and response cookies

@@ -88,7 +88,7 @@ export const createNoteEndpoint = defineEntityEndpoint({
 
 Validate required environment variables at startup (when the server boots), not lazily when a route is first called. A missing `ANTHROPIC_API_KEY` should fail loudly at boot, not silently produce `undefined` errors in production at 2am.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Runtime Validations
 - 2026-11-06 · accepted · Errors are keys ([[D252]])

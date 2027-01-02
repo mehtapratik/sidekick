@@ -42,14 +42,14 @@ status: completed
 - `pnpm turbo dev` (web starts)
 - dependency-boundary enforcement is automated (lint fails if `packages/*` imports from `apps/*`).
 
-## Primary files we’ll create/touch in Phase 0
+## Primary files we’ll create/touch in phase 0
 
 - Root: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `.eslint*`, `.prettierrc*`, `README.md`
 - Apps: `apps/web/*`, `apps/cli/*`
 - Packages: `packages/core/*`, `packages/ui/*`, `packages/features-registry/*`
 - Persistence: `docs/progress/phase-0.md`, `docs/decisions/phase-0.md`
 
-### Out of scope for Phase 0 (explicitly)
+### Out of scope for phase 0 (explicitly)
 
 - Supabase project creation, auth, RLS, Drizzle migrations orchestration (`pnpm db:migrate`) — starts Phase 1.
 - Implementing `withApiGuard`, feature entitlements, or any `/api/v1/*` routes — starts Phase 2.

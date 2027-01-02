@@ -43,7 +43,7 @@ depends_on:
 > [!note]
 > Core Drive is a separate feature for now and may fold into Taxila later — see [[03-system-design/functional-design/01-core-drive/02-may-become-part-of-taxila|May Become Part of Taxila]] for the rationale and revisit criteria. Context is loaded via the [[03-system-design/functional-design/01-core-drive/00-tiered-context-model|tiered model]]: kernel entries injected wholesale under a hard token budget; the rest retrieved by applicability tags. **Domain knowledge belongs in Taxila** — Core Drive entries link to it through Synergy, never store it. Hard boundary: _Core Drive never stores state; War Room/Factory never store values._
 
-### 6B — Provider-agnostic AI foundation
+### 6B — provider-agnostic AI foundation
 
 | #     | Task                                                                                                                                                                                                                                                                           | Complexity | Learning |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | -------- |

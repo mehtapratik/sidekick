@@ -67,7 +67,7 @@ status: accepted
 - Per-mention display types let each side of a link show it the way its own text needs.
 - A link held only in a field would otherwise never tell its source that the target moved.
 
-## Decision History
+## Decision history
 
 - 2026-12-25 · built · No `entity_mentions` table ([[D314]]) and `untyped` as an association ([[D325]]) (Synergy lesson 11)
 - 2026-12-24 · accepted · `untyped` is an association ([[D325]]); the restore rules ([[D315]] to [[D317]]) are deferred with restore ([[D323]]) (scope review)
