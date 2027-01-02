@@ -47,4 +47,4 @@ How strictly to pin depends on whether something already records the exact versi
 
 **Why third-party actions pin a commit SHA:** a tag can be moved to different code after you adopt it. A SHA cannot, so a compromised third-party action cannot change what CI runs.
 
-See [[08-engineering/workflows/updating-dependencies|Updating Dependencies]].
+See [[08-engineering/workflows/updating-dependencies|Updating dependencies]].

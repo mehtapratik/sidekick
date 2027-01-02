@@ -27,7 +27,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Background — The Gap Phase 1.1 Addresses
+## Background — the gap phase 1.1 addresses
 
 After Phase 1, security enforcement existed at the application layer but not the database layer. Three concrete problems:
 
@@ -39,7 +39,7 @@ Phase 1.1 closes all three gaps.
 
 ---
 
-## Task 1.1.1 — Understand Why Superuser Bypasses RLS
+## Task 1.1.1 — understand why superuser bypasses RLS
 
 > **What and why:** Before making changes, understand what you are fixing. This mental model will make every subsequent step obvious.
 
@@ -61,7 +61,7 @@ The fix: create a non-superuser role (`app_runtime`) and switch `DATABASE_URL` t
 
 ---
 
-## Task 1.1.2 — Create the `app_runtime` PostgreSQL Role
+## Task 1.1.2 — create the `app_runtime` PostgreSQL role
 
 > **What and why:** `app_runtime` is a non-superuser role that Drizzle will use for all runtime queries. Creating the role is a **one-time manual step in the Supabase SQL Editor** — it must never be in a migration file because it requires a password, and the repository is public. Credentials in version control are a security incident.
 
@@ -87,7 +87,7 @@ Save this password somewhere secure (your password manager). You will need it in
 
 ---
 
-## Task 1.1.3 — Run Migration 0001: Grant Permissions to `app_runtime`
+## Task 1.1.3 — run migration 0001: grant permissions to `app_runtime`
 
 > **What and why:** A role with no grants can connect but cannot touch any tables. `GRANT` statements authorize `app_runtime` to read and write the tables it needs. These statements are safe to commit — they contain no secrets.
 
@@ -143,7 +143,7 @@ You should see rows listing `profiles` (and any other tables) with `SELECT`, `IN
 
 ---
 
-## Task 1.1.4 — Run Migration 0002: Formalize the Profiles RLS Policy
+## Task 1.1.4 — run migration 0002: formalize the profiles RLS policy
 
 > **What and why:** The RLS policy from Phase 1 was created via the Supabase dashboard — it exists in the database but not in version control. This migration brings it under version control and upgrades it to the stronger policy pattern for Phase 1.1.
 
@@ -195,7 +195,7 @@ pnpm db:migrate
 
 ---
 
-## Task 1.1.5 — Run Migration 0003: Define Shared Soft-Delete Trigger Functions
+## Task 1.1.5 — run migration 0003: define shared soft-delete trigger functions
 
 > **What and why:** The architecture requires soft deletes on all syncable tables. Two invariants must hold even for the Supabase service role (superuser): (1) hard deletes are prohibited — use `deleted_at` instead; (2) updates on already-soft-deleted rows are prohibited — restore first. BEFORE triggers enforce both invariants for _all callers_, including superusers. The functions are defined once here; Phase 3 feature migrations bind them with `CREATE TRIGGER` per table.
 
@@ -257,7 +257,7 @@ pnpm db:migrate
 
 ---
 
-## Task 1.1.6 — Update `DATABASE_URL` to Connect as `app_runtime`
+## Task 1.1.6 — update `DATABASE_URL` to connect as `app_runtime`
 
 > **What and why:** Grants are in place. Now switch Drizzle's runtime connection to use `app_runtime` instead of the superuser. This is the step that activates RLS enforcement for all Drizzle queries.
 
@@ -277,7 +277,7 @@ Leave `DATABASE_DIRECT_URL` unchanged. It still uses the superuser `postgres` cr
 
 ---
 
-## Task 1.1.7 — Fix `withRLS` to Use a Real Transaction
+## Task 1.1.7 — fix `withRLS` to use a real transaction
 
 > **What and why:** Phase 1's `withRLS` called `set_config('app.current_user_id', userId, true)` outside a transaction. The `true` third argument means "local to the current transaction" — but without an explicit transaction, there is no transaction to scope to. The setting persists on the connection indefinitely. In Supabase Supavisor's transaction pooler (port 6543), connections are reused across requests. A leaked `app.current_user_id` from request A can persist when the same connection serves request B — the wrong user ID would be used for RLS filtering.
 
@@ -338,7 +338,7 @@ const profile = await withRLS(userId, async (tx) => {
 
 ---
 
-## Task 1.1.8 — Clean Up the Stale Dashboard Policy
+## Task 1.1.8 — clean up the stale dashboard policy
 
 > **What and why:** Migration 0002 ran `DROP POLICY IF EXISTS "users_own_profile"`. But the original Phase 1 policy was created via the Supabase dashboard under a different name — `"Users can manage their own profile"`. The `DROP` in the migration did not drop it (the name did not match). The `profiles` table now has two policies. Duplicate policies with identical predicates are harmless but confusing. Drop the old one manually.
 
@@ -364,7 +364,7 @@ You should see one row: `users_own_profile`, command `ALL`, with a `qual` and `w
 
 ---
 
-## Task 1.1.9 — Verify the Full Setup
+## Task 1.1.9 — verify the full setup
 
 > **What and why:** Each component was verified independently. Now confirm the end-to-end chain is working: Drizzle connects as `app_runtime`, RLS filters queries correctly, and the application loads without errors.
 
@@ -411,7 +411,7 @@ If you see a database error on load, the most likely cause is the `app_runtime` 
 
 ---
 
-## What Changed in `packages/core`
+## What changed in `packages/core`
 
 | File                                                 | Change                                                                                    |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -430,7 +430,7 @@ If you see a database error on load, the most likely cause is the `app_runtime` 
 
 ---
 
-## Going Further
+## Going further
 
 **Binding triggers to feature tables (Phase 3):** When Phase 3 introduces `notes` and other syncable tables, each feature migration needs two `CREATE TRIGGER` lines:
 
@@ -459,7 +459,7 @@ await db.transaction(async (tx) => {
 
 ---
 
-## Post note — Lock Out Supabase's Data API Roles (added 2026-10-23)
+## Post note — lock out Supabase's data API roles (added 2026-10-23)
 
 Sidekick found this gap at the end of Phase 2 lesson 3 and fixed it in [sidekick#17](https://github.com/mehtapratik/sidekick/pull/17) (migration `0008`). If you're following along, do it here, at the end of Phase 1.1, as your next custom migration. Your migration number will differ; the end state is the same.
 
@@ -510,7 +510,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 
 Every later table (Phase 2's `user_feature_entitlements` included) is covered by the default privileges, so it never gets these grants. Pre-2's integration tests prove it; see the post note there.
 
-## Post note — Functions Created After 0008 Stayed Executable (added 2026-11-11)
+## Post note — functions created after 0008 stayed executable (added 2026-11-11)
 
 The last default-privileges statement above doesn't do what its comment says for functions. Postgres keeps default privileges at two levels, global and per schema, and a per-schema rule (`IN SCHEMA public`) can only add to the global one, never take it back. The built-in global default lets `PUBLIC` (every role, `anon` and `authenticated` included) execute every new function, so each function created after `0008` was executable through the Data API. Tables and sequences were covered; functions weren't. Nothing showed it until Synergy lesson 2 created the first function after `0008` and the shared test database ran core's Data API test against it ([sidekick#53](https://github.com/mehtapratik/sidekick/pull/53)).
 

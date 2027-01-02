@@ -13,7 +13,7 @@ tags:
 
 An overarching system framework designed to do work on behalf of its user, evaluate requests, offer recommendations, and provide guidance.
 
-## Scenario & Dilemma
+## Scenario & dilemma
 
 I purchased a book expecting to like it, but after reading one-third of it, I realize I am not enjoying it at all. The content differs completely from the back-cover description. I have another book on my reading list that I want to read instead. Should I drop this current book unfinished and buy the new one?
 
@@ -31,7 +31,7 @@ I purchased a book expecting to like it, but after reading one-third of it, I re
 1. Owns a Kindle and occasionally reads e-books, though physical books remain the primary preference.
 2. Utilizes Spotify and Libby for listening to audiobooks.
 
-## System’s Chain of Thoughts and Decision
+## System’s chain of thoughts and decision
 
 The user faces a clash between two core principles: **Cut Your Losses** and **No Do-Overs**. The **No Do-Overs** rule exists because the user frequently abandons projects when obstacles emerge or priorities shift, rarely returning to complete them and instead restarting from scratch. Conversely, **Cut Your Losses** dictates that one should refrain from throwing more resources into a clear dead end.
 Since reading fiction is a leisure activity, it is vital to discern whether the user is simply distracted by a shiny new option or genuinely disliking the current book's plot:

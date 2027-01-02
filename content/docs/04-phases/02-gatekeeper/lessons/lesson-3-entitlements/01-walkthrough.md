@@ -21,8 +21,6 @@ applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-3-entitlements/00-brief]]"
 ---
 
-# Phase 2 Lesson 3 Walkthrough — Entitlements
-
 This guide reproduces lesson 3 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: tasks 2.8 and 2.9, which record which features each user has and let the guard read them. It assumes lesson 2 is merged ([[04-phases/02-gatekeeper/lessons/lesson-2-resolve-api-caller/01-walkthrough|lesson 2 walkthrough]]) and that the latest migration is `0005`.
 
 The result shipped as [sidekick#15](https://github.com/mehtapratik/sidekick/pull/15). The design is recorded in [[04-phases/02-gatekeeper/01-contracts#Entitlements|contracts]] (version 2.4.0).
@@ -31,7 +29,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Step 1 — Design the Table
+## Step 1 — design the table
 
 > **What and why:** An entitlement says "user X has feature Y". A present row means enabled; disabling deletes the row. Design the columns from three questions: what identifies an entitlement, can a user have the same feature twice, and what happens when the user is deleted?
 
@@ -91,7 +89,7 @@ export * from './user-feature-entitlements';
 
 ---
 
-## Step 2 — Generate the Migration
+## Step 2 — generate the migration
 
 > **What and why:** Drizzle Kit compares the schema with the last snapshot in `migrations/meta/` and writes only the difference. It doesn't connect to the database, but the config still needs `.env.local` to load.
 
@@ -109,7 +107,7 @@ pnpm --filter @sidekick/core db:generate --name user_feature_entitlements
 
 ---
 
-## Step 3 — Lock It Down
+## Step 3 — lock it down
 
 > **What and why:** Who may write this table? Not `app_runtime`: every user request runs as that role, so one careless route would let a user grant themselves a feature. Only the privileged `postgres` role (`DATABASE_DIRECT_URL`) writes rows, and it needs nothing granted: it owns the table, and it has `BYPASSRLS`, which beats even `FORCE`. Nobody updates rows: granting is an insert and revoking is a delete.
 
@@ -149,7 +147,7 @@ Don't copy `0002`'s `FOR ALL … WITH CHECK` policy. `FOR ALL` with `WITH CHECK`
 
 ---
 
-## Step 4 — Read It
+## Step 4 — read it
 
 > **What and why:** The guard (lesson 4) opens `withRLS(caller.userId, …)` and needs the caller's feature keys inside that transaction.
 
@@ -189,7 +187,7 @@ The database call and the pure transform are separate functions, and `getEnabled
 
 ---
 
-## Step 5 — Prove It
+## Step 5 — prove it
 
 > **What and why:** Unit tests can't prove RLS or grants; only a real Postgres can. `tests/with-test-db.sh` builds a throwaway PostgreSQL 17 from the Supabase stand-ins and every migration, runs the command and deletes the cluster. Install the tools once with `brew install postgresql@17`.
 
@@ -246,7 +244,7 @@ The second row is the reason both walls exist: without the `REVOKE`, a forbidden
 
 ---
 
-## Step 6 — Apply to Dev
+## Step 6 — apply to dev
 
 > **What and why:** Put the table on the dev Supabase project, which is a real database, so commit first.
 
@@ -271,7 +269,7 @@ order by grantee, privilege_type;
 
 ---
 
-## Step 7 — Verify Like CI and Ship
+## Step 7 — verify like CI and ship
 
 1. Run everything uncached:
 
@@ -306,7 +304,7 @@ Next: [[04-phases/02-gatekeeper/lessons/lesson-4-with-api-guard/00-brief|lesson 
 
 ---
 
-## Post note — Found at the End of This Lesson (added 2026-10-23)
+## Post note — found at the end of this lesson (added 2026-10-23)
 
 Three follow-ups came out of this lesson. If you're following along, they're already folded into earlier walkthroughs as post notes, so you do them before wrapping up those phases:
 

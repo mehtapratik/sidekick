@@ -94,7 +94,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Counts at the start** (lesson 8 Handover): integration core 41, synergy 189, sandbox-notes 11, sandbox-tasks 11; unit core 43, synergy 117. To see pass counts: `pnpm test:integration --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "`.
 
-### Segment 1: The mark, `extractRefs` and the save contracts
+### Segment 1: the mark, `extractRefs` and the save contracts
 
 **Model:** Opus 5.5, medium. **Brief steps:** 1, 2, and the contracts for 3 and 4. No database change.
 
@@ -131,7 +131,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - **Q&A:** (1) Set or Map for `relationshipIds`? No for the contract: zod and JSON need an array, and segment 4's SQL takes one (`unnest`, `ANY`); build a local `Set` where TypeScript looks ids up (segment 5). (2) Names refused for the new-link schema: `createMentionRelationshipRequestSchema` (reads as a fourth `role` of `POST /relationships`, and it is not a request body), `newMentionsFromTiptapSchema` ("mention" is an `entity_mentions` row; plural; nothing in the shape is Tiptap), `createRelationshipFromMentionSchema` (a mark can mention a link that already exists, such as a target's mark, and creates nothing).
 - **Open:** none for segment 2. The close-out corrects [[D292]]'s "422" (decision 3) and uses the names above.
 
-### Segment 2: Two cycle graphs
+### Segment 2: two cycle graphs
 
 **Model:** Opus 5.5, medium. **Brief step:** 5. **Pratik writes the walk** (the brief's "good to write yourself").
 
@@ -202,7 +202,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - **Close-out items (Pratik, 2026-12-21):** glossary `mention`: drop the attached kind (in code `mentioned` and `entity_mentions` mean content mentions only; the attached holder is the `attached` flag) and change its last line to "a link lives while it is attached or its source mentions it"; new glossary page `mark`: the Tiptap mark (`TIPTAP_MARK_TYPE_FOR_RELATIONSHIP`, attribute `relationshipId`), kept apart from the staleness mark (`RELATIONSHIP_MARKS`); new glossary page `holder`: one of the two reasons a relationship stays live, each its own column (`attached`: the source attaches it; `mentioned`: the source's content mentions it); a relationship with neither is unheld and becomes a tombstone (`isRelationshipUnheld`, `relationships_live_check`). "Link" is the user-facing word for a relationship (D277), not the way it is shown.
 - **Open for segment 4:** `completeRelationshipRemoval` is private to `relationships.ts`; if the save lives in another file, export it (or put the save beside it). The save builds each row's `next` from the marks and tombstones with `mentionedChanges && isRelationshipUnheld(next)` (the two-part rule in Departures), then calls `completeRelationshipRemoval`; rows that change only `mentioned` record no event (decision 7).
 
-### Segment 4: The comparison, and the note routes report their marks
+### Segment 4: the comparison, and the note routes report their marks
 
 **Model:** Opus 5.6, high. **Brief steps:** 3 (the comparison) and 6. **Pratik writes the comparison**: first a sketch of which rows change, then the SQL.
 
@@ -256,7 +256,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
    2. The editor creates a note on New (empty body, a default title from `packages/copy`), so its marks always arrive in a `PUT`; it must also handle notes that were never edited. The API keeps the 422 for a create with an unknown mark, and segment 5's `newRelationships` covers API clients.
    3. Close-out (Pratik, 2026-12-21): "attached" is not a kind of mention. Remove the three-kind wording from `07-glossary/mention.md`, the Synergy relationships PRD (lines 81, 84, 113), `mentions-and-link-lifetime.md` (D67's text through a dated amendment, lines 24 and 48) and `anchors-survey.md` (lines 119, 128). Segment 6 fixes the comment on `relationships_live_check`.
 
-### Segment 5: Links from content
+### Segment 5: links from content
 
 **Model:** Opus 5.6, medium. **Brief step:** 4.
 
@@ -307,7 +307,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 - **For segment 6:** `save` and `putNote` in `note-mentions.test.ts` take `newRelationships` as their last argument.
 - **Open:** split `saveTask` into `updateTask` and its handler, as `updateNote`. Not in the backlog: a small refactor PR does it after the code PR merges and before the close-out (Pratik, 2026-12-22). The close-out adds B32 to the agent guide's list.
 
-### Segment 6: The scenario tests and the exit check
+### Segment 6: the scenario tests and the exit check
 
 **Model:** Opus 5.6, medium. **Brief step:** 7.
 

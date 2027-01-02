@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Code, Part 3 — Entities, Tags and Versions
-
 
 This page has the final code of Synergy without its largest noun: the entry points, what two or more nouns use (`commons/`), and the nouns `entity`, `tag` and `version-history`. Relationships are [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/07-code-synergy-relationships|part 4]]. If you read only one folder, read `tag/`: four small operations show the whole pattern.
 

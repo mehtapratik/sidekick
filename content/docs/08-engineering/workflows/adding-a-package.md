@@ -20,7 +20,7 @@ New product work begins with its PRD and plan phase. Create an isolated feature 
 
 **D13** `rule` #features: Feature manifests remain the canonical feature contract.
 
-Check [[03-system-design/non-functional/monorepo/dependency-flow|Dependency Flow]], [[08-engineering/standards/package-structure|Package Structure]] and [[08-engineering/standards/dependencies|Dependencies]]. If the package manages entities, follow [[08-engineering/standards/features/synergy|Synergy]].
+Check [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]], [[08-engineering/standards/package-structure|Package structure]] and [[08-engineering/standards/dependencies|Dependencies]]. If the package manages entities, follow [[08-engineering/standards/features/synergy|Synergy]].
 
 ## Add a package
 

@@ -19,8 +19,6 @@ applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-6-health/00-brief]]"
 ---
 
-# Phase 2 Lesson 6 Walkthrough — `/api/health` and Guard Verification
-
 This guide reproduces lesson 6 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: tasks 2.11 and 2.12. It adds Sidekick's first real API route, `GET /api/health`, wrapped in `withApiGuard`, and proves the 401, 200 and 403 behaviour end to end. It assumes lesson 5 is merged ([[04-phases/02-gatekeeper/lessons/lesson-5-logging/01-walkthrough|lesson 5 walkthrough]]).
 
 The result shipped as [sidekick#21](https://github.com/mehtapratik/sidekick/pull/21). The design is recorded in [[04-phases/02-gatekeeper/01-contracts#Health route|contracts]] (version 2.7.0).
@@ -29,7 +27,7 @@ The code is five lines. The lesson is everything around it: how Next.js turns a 
 
 ---
 
-## Step 1 — Understand Route Handlers
+## Step 1 — understand Route Handlers
 
 > **What and why:** The App Router serves two kinds of file. A page renders HTML for people; a route handler answers HTTP requests for programs. Every Sidekick API is a route handler, so know exactly what one is before writing it.
 
@@ -67,7 +65,7 @@ git switch -c feature/P2L6-health
 
 ---
 
-## Step 2 — Break It First
+## Step 2 — break it first
 
 > **What and why:** Write the route the way the Next.js docs show it, without the guard, and watch the lint rule refuse it. A guard you've never seen fail is a guard you're only assuming works.
 
@@ -96,7 +94,7 @@ error  Route handler GET must be exported as `export const GET = withApiGuard(ha
 
 ---
 
-## Step 3 — Wrap It in the Guard
+## Step 3 — wrap it in the guard
 
 > **What and why:** The fix is one import and one wrapper. The decision worth making is which options to pass, and for health the answer is none.
 
@@ -120,7 +118,7 @@ Run `pnpm lint` and `pnpm typecheck` in `apps/web` again. Both pass.
 
 ---
 
-## Step 4 — Read the Build
+## Step 4 — read the build
 
 > **What and why:** Lint checks the files we wrote. The build checks what Next.js will actually serve. Read both outputs and know which layer catches what.
 
@@ -142,7 +140,7 @@ verify-endpoints: every served endpoint is a lint-checked route handler.
 
    With **Cache Components** on (`cacheComponents: true` in `next.config.ts`, which Sidekick doesn't set), `GET` handlers behave like pages instead: Next pre-renders them at build time unless they touch request data. `/api/health` would still be dynamic, because the guard reads `req.url`, `cookies()` and the database. That matters: a pre-rendered guarded route would run once at build time with no session and serve that frozen `401` to everyone.
 
-2. **`verify-endpoints.mjs` checks where each endpoint came from.** `apps/web/scripts/verify-endpoints.mjs` runs after `next build` and reads the manifests in `.next/server/`. It fails the build on any served endpoint that didn't come from a `route.*` file: a Server Action (every `'use server'` function is a public `POST` endpoint), a Pages Router file, or a generated route such as `sitemap.ts`. Lint can't see those, because nobody wrote a `route.ts` for them.
+2. **`verify-endpoints.mjs` checks where each endpoint came from.** `apps/web/scripts/verify-endpoints.mjs` runs after `next build` and reads the manifests in `.next/server/`. It fails the build on any served endpoint that didn't come from a `route.*` file: a Server Action (every `'use server'` function is a public `POST` endpoint), a Pages Router file, or a generated route such as `sitemap.ts` ([[D341]]). Lint can't see those, because nobody wrote a `route.ts` for them.
 
 3. **The build doesn't lint.** `next build` stopped running ESLint in Next.js 16 (`next lint` was removed). Prove it: add an unguarded `apps/web/src/app/api/ping/route.ts`:
 
@@ -160,7 +158,7 @@ Delete `apps/web/src/app/api/ping/` before you go on.
 
 ---
 
-## Step 5 — Try It by Hand
+## Step 5 — try it by hand
 
 > **What and why:** Tests call the guard with synthetic requests. Now send real HTTP to a real server, with and without credentials, and read both the response and the server's log.
 
@@ -221,7 +219,7 @@ Keep these outputs: they go in the PR description.
 
 ---
 
-## Step 6 — Prove the 403
+## Step 6 — prove the 403
 
 > **What and why:** `/api/health` sets no `feature`, so it can never answer `403`. The `FEATURE_DISABLED` path is proven by lesson 4's integration test instead, on a real database.
 
@@ -252,7 +250,7 @@ Why health can't cover this:
 
 ---
 
-## Step 7 — Create the Database Client on First Use
+## Step 7 — create the database client on first use
 
 > **What and why:** The PR's first CI run failed in `pnpm build`, although every check passed locally. `/api/health` is the first route that imports the database, and the database module refused to load without `DATABASE_URL`. CI has no `.env.local`.
 
@@ -348,7 +346,7 @@ This changes code from Pre-2; the [[04-phases/01-front-door/02-hardening/01-walk
 
 ---
 
-## Step 8 — Verify Like CI and Ship
+## Step 8 — verify like CI and ship
 
 1. Run everything uncached:
 
@@ -387,7 +385,7 @@ Next: [[04-phases/02-gatekeeper/lessons/lesson-7-ops/00-brief|lesson 7]], a seed
 
 ---
 
-## Post note — Check Required Variables When the Server Starts (added 2026-10-23)
+## Post note — check required variables when the server starts (added 2026-10-23)
 
 Sidekick added this right after the lesson ([sidekick#22](https://github.com/mehtapratik/sidekick/pull/22)), as the follow-up to Step 7. Do it after Step 7.
 

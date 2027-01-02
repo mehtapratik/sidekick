@@ -17,8 +17,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-1-layer-folders/00-brief]]"
 ---
 
-# Synergy Lesson 1 Walkthrough — Layer Folders and Lint
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-1-layer-folders/00-brief|lesson 1]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Every layer gets its own folder: `core`, `ui` and `copy` move into `packages/foundation/`, an empty `@sidekick/synergy` appears in `packages/platform/synergy`, and lint fails a package that sits in no layer. The public site becomes a `site` element that may import foundation except `core`, with a minimal lint of its own. It implements [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]] 1.8.0 and [[03-system-design/non-functional/code-quality-checks/eslint/eslint-plugin-boundaries|eslint-plugin-boundaries]] 2.4.0.
 
 It shipped as [sidekick#48](https://github.com/mehtapratik/sidekick/pull/48), one squash-merged PR. What was learned along the way is in [[04-phases/03-synergy/00-lessons/lesson-1-layer-folders/02-notes|the notes]].
@@ -30,12 +28,12 @@ Every step explains what you are doing and why. Run everything from the Sidekick
 - **The foundation workspace glob comes in step 1, not step 3.** The reinstall at the end of step 1 needs it: `packages/*` matches one level only, so without `packages/foundation/*` pnpm drops `core`, `ui` and `copy` from the workspace and every `workspace:*` dependency on them fails to install.
 - **`packages/*` stays in `pnpm-workspace.yaml`.** It is what picks up the singletons. Naming them instead would leave a package created outside the layer folders outside the workspace, where Turbo never lints, type-checks or tests it. With the glob it joins the workspace and fails lint. The catch-all that goes is the boundaries one.
 - **The site may import foundation except `core`.** D258 said "only foundation", but `core` is a foundation package, so that policy let the site import it. The policy now denies `core` by name, and D258's wording says what it meant.
-- **The Next.js rules need no `ignores`.** They already target `apps/app/**`. Only the Pages Router ban, which targets every app's `src/pages/`, reached the site.
+- **The Next.js rules need no `ignores`.** They already target `apps/app/**`. Only the Pages Router ban ([[D341]]), which targets every app's `src/pages/`, reached the site.
 - **Two additions the brief didn't foresee:** a global ignore for Astro's generated `.astro/` folder, and an exemption from the no-layer rule for repo-root files, which editors lint.
 
 ---
 
-## Step 1 — Move foundation
+## Step 1 — move foundation
 
 ### 1.1 Branch and move
 
@@ -76,7 +74,7 @@ The lockfile's `importers:` section is keyed by folder, so `packages/core:` beco
 
 `core`'s `with-test-db.sh`, `drizzle.config.ts` and `vitest.config.ts` use paths relative to `core` itself, so they need nothing.
 
-## Step 2 — Create the platform package
+## Step 2 — create the platform package
 
 `packages/platform/synergy/package.json`:
 
@@ -125,7 +123,7 @@ export {};
 
 Don't reinstall yet: nothing in `pnpm-workspace.yaml` matches `packages/platform/*` until step 3.
 
-## Step 3 — Globs
+## Step 3 — globs
 
 `pnpm-workspace.yaml`:
 
@@ -165,7 +163,7 @@ Three tools find packages three ways, which is why two files change:
 - **The ESLint import resolver** reads `tsProjects` to turn an import such as `@sidekick/core/db` into a file path. boundaries and `import-x/no-cycle` both need that path: boundaries can only judge an import once it knows which element the target file sits in.
 - **boundaries** matches file paths against its own `elements` patterns (step 4).
 
-## Step 4 — Boundaries
+## Step 4 — boundaries
 
 ### 4.1 Elements and the no-layer rule
 
@@ -306,7 +304,7 @@ The plugin goes in the root `devDependencies` because `eslint.config.js` imports
             'apps/www/public/**',
    ```
    boundaries reports the generated `.astro/*.d.ts` files as being in no element: its patterns skip dot-folders, like most globs.
-3. In the Pages Router block (`files: ['apps/*/pages/**', 'apps/*/src/pages/**']`):
+3. In the Pages Router block ([[D341]]) (`files: ['apps/*/pages/**', 'apps/*/src/pages/**']`):
    ```js
          // Astro's file router, not Next.js's Pages Router
          ignores: ['apps/www/**'],
@@ -348,7 +346,7 @@ Flat config applies every matching block in order, and a later block overrides a
 
 It is clean, and reads all 14 `.astro` files.
 
-## Step 5 — Prove the policies
+## Step 5 — prove the policies
 
 Commit the lesson's work first, so the probes can be thrown away without touching it:
 
@@ -393,7 +391,7 @@ git branch -D scratch/prove-boundaries
 pnpm install
 ```
 
-## Step 6 — Prove the move
+## Step 6 — prove the move
 
 ```bash
 pnpm turbo run build lint typecheck test --force

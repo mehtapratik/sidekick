@@ -1,11 +1,11 @@
 ---
 publish: true
 id: harness.model-selection.ai-data-handling
-title: AI Data Handling
+title: Data Privacy When Using AI
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.1.0
+version: 1.1.1
 tags:
    - guidance
    - privacy

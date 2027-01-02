@@ -5,24 +5,38 @@ title: Tag Taxonomy
 created: 2026-09-19
 updated: 2027-01-01
 kind: guidance
-version: 1.2.0
+version: 1.4.0
 tags:
    - guidance
    - taxonomy
    - discovery
 ---
 
-# Tag taxonomy
-
 Use frontmatter tags to find the smallest authoritative set of notes for a task. Tags are lower-kebab-case, additive, and limited to high-signal concepts.
+
+## Find an existing tag
+
+Before adding a tag, check the complete local index. Run these commands from the repository root.
+
+```bash
+pnpm -C apps/www exec node scripts/document-tags.mjs
+pnpm -C apps/www exec node scripts/document-tags.mjs rls
+```
+
+The first command lists every tag in `content/docs/` alphabetically with its counts and categories. The second lists every note that uses `rls`. Replace `rls` with any tag. Both commands include unpublished and retired notes and exclude personal writings.
+
+- **Notes** counts distinct notes across all three sources.
+- **Frontmatter** counts notes that list the tag in `tags`.
+- **Datums** counts individual datums that use the tag, once per datum.
+- **Inline** counts each mention in other prose. For example, “Use #rls policies on the table” adds one inline mention. Tags in code examples do not count.
+
+The [public documentation tag index](/document-tags/) includes only current published notes. Expand a tag to see its notes.
 
 ## Tag groups
 
-- **Domain:** `api`, `database`, `security`, `authentication`, `monorepo`, `nextjs`, `ai`, `rag`, `observability`, `cli`, `pwa`, `testing`.
-- **Technology:** `supabase`, `drizzle`, `postgresql`, `typescript`, `eslint`, `prettier`, `pnpm`, `turborepo`, `vercel`, `mantine`, `vitest`.
-- **Cross-cutting constraint:** `rls`, `api-guard`, `soft-delete`, `idempotency`, `repository-pattern`, `embedding`, `graph`.
-- **Product module:** `taxila`, `zinsser`, `core-drive`, `alter-ego`, `war-room`, `factory`, `parrot`.
-- **Document role:** `prd`, `system-design`, `plan`, `walkthrough`, `guidance`, `glossary`. A decision has no tag of its own: it lives in the page about the thing it decides, and the [[06-decisions/log|decisions log]] lists them all.
+Reuse the most specific tag that fits. Combine a subject such as `api`, a technology such as `drizzle`, a constraint such as `rls` or a module such as `synergy` with a document role such as `system-design` or `guidance`.
+
+A tag may belong to several categories. For example, `rls` appears under Database and Security. New tags appear automatically under Uncategorized until you assign them to one or more categories in `apps/www/src/lib/document-tags.ts`.
 
 `private` is retired. Only `publish: true` puts a page on the public site, and the site's build fails if a published page still carries `private`.
 

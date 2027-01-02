@@ -48,7 +48,7 @@ The outbox carries change events for later readers (notifications, Factory autom
 
 Each row stores `pg_current_xact_id()`, and this can't be rebuilt for rows written without it. On its own it is not commit order: a transaction gets its id at its first write, so transaction 100 can commit after 101, the same gap a `bigserial` id has (corrected in Synergy lesson 5). A reader therefore reads in `(xact_id, id)` order and only below `pg_snapshot_xmin(pg_current_snapshot())`, the oldest transaction still running, so no event can commit behind its bookmark. The [[03-system-design/functional-design/04-synergy/00-overview|overview]] lists every event kind. Readers connect as the read-only role `outbox_reader`, which a `SELECT` policy lets see every row of the outbox and nothing else, because readers work across users. The outbox and idempotency keys are non-syncable and hard-deleted ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]).
 
-## Decision History
+## Decision history
 
 - 2026-10-30 · accepted · Synergy Store Choices
 - 2026-11-24 · accepted · Outbox: `xact_id` alone isn't commit order, readers stop at the snapshot's xmin; retention by reader bookmarks; the reader role is `outbox_reader` (Synergy lesson 5)

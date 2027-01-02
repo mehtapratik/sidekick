@@ -42,7 +42,7 @@ depends_on:
 | 4.10 | Build the **command-palette shell** — a single centered command box (Cmd+P style) for navigation and actions; replaces the placeholder sidebar dashboard as the primary surface  | 🔴         | 🧩 🎨    |
 | 4.11 | Build Taxila list + detail/edit pages, reachable via the palette                                                                                                                 | 🟡         | 🧩 🎨    |
 | 4.12 | "New note" / "new source" flows with client-generated UUIDs and a default title (below); soft-delete with confirmation                                                              | 🟡         | 🧩 🎨    |
-| 4.13 | Enable the `taxila` feature for your own account with `pnpm ops:entitlements:grant`. Your first real note comes after this, so the backup of [[backlogged-unplanned#B42 — A backup, and a test that opens it\|B42]] works first | 🟢         |          |
+| 4.13 | Enable the `taxila` feature for your own account with `pnpm ops:entitlements:grant`. Your first real note comes after this, so the backup of [[backlogged-unplanned#B42 — a backup, and a test that opens it\|B42]] works first | 🟢         |          |
 | 4.14 | Manually test the full loop via both palette-driven UI and direct API calls (curl/Postman)                                                                                       | 🟢         |          |
 
 **Phase 4 Exit Criteria:** Notes and knowledge sources can be created, enriched with tags/links, edited, listed, and soft-deleted through the command-palette-driven UI. The API layer enforces auth and feature entitlement. All queries filter `where(isNull(table.deletedAt))`.
@@ -57,8 +57,8 @@ depends_on:
 
 Example: a principle says "No work after 6 pm", and a task cites it. The principle changes, and the task shows a red dot. Its author asks what the principle said before, and only this table can answer. The MVP has no screen for it. The table must exist from the first real note, because a text that nobody stored cannot come back ([[D321]]; Pratik, 2026-12-31, review before 3b). The erasure job (backlog B1) must cover it.
 
-**Delete model and RLS for the feature tables.** Each table chooses a [[03-system-design/non-functional/database/delete-models|delete model]], names it in its schema file, and takes the policy and the triggers of that model from [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/soft-delete-support|Soft-delete support]].
+**Delete model and RLS for the feature tables.** Each table chooses a [[03-system-design/non-functional/database/delete-models|delete model]], names it in its schema file ([[D264]]), and takes the policy and the triggers of that model from [[03-system-design/non-functional/security/row-level-security|Row-level security]] and [[03-system-design/non-functional/database/soft-delete-support|Soft-delete support]].
 
-Do not use the combined policy from Phase 1.1 that this plan used to show (`user_id::text = …` with `deleted_at IS NULL` in `USING`). It has two faults: the cast to text stops PostgreSQL from using the index on `user_id` ([[D172]]), and the policy refuses the soft delete itself (planning of Synergy lesson 11, 2026-12-23).
+Do not use the combined policy from Phase 1.1 that this plan used to show (`user_id::text = …` with `deleted_at IS NULL` in `USING`). It has two faults: the cast to text stops PostgreSQL from using the index on `user_id` ([[D172]]), and the policy refuses the soft delete itself ([[D340]], planning of Synergy lesson 11, 2026-12-23).
 
 ---

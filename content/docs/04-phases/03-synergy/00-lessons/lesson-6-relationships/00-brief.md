@@ -73,7 +73,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Models:** Sonnet 5.5 at medium effort, except segment 4 (cycle check and idempotency) at high effort. Move one segment to Opus only when a design question stalls it, never the whole lesson.
 
-### Segment 1: Relation types
+### Segment 1: relation types
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 1.
 
@@ -137,7 +137,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Open items:** none for segment 2. Segment 4's link create uses `getRelationType` to refuse unknown or deprecated types.
 
-### Segment 2: The relationships table and its events
+### Segment 2: the relationships table and its events
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 2, and the outbox kinds from the Handover from lesson 5.
 
@@ -197,7 +197,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 
 **Open items:** none for segment 3.
 
-### Segment 3: Registration (server half) and link state
+### Segment 3: registration (server half) and link state
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 3, and the unit-test candidate.
 
@@ -263,7 +263,7 @@ All commands run from the repo root, `~/Projects/sidekick`. One branch for the l
 **Open items:** none for segment 4 beyond the app's dependency above.
 
 
-### Segment 4: The cycle check and creating links
+### Segment 4: the cycle check and creating links
 
 **Model:** Sonnet 5.5, high. **Brief steps:** 4 and `POST /links` from 5. **Pratik writes** the cycle-check query, after the coach explains recursive CTEs and the `CYCLE` clause.
 
@@ -364,7 +364,7 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 - Candidates: move `decideLinkState` into `registration/`; a lint rule that bans importing `server.ts` from inside Synergy; add `invalid_idempotency_key` to the overview's error list.
 
 
-### Segment 5: Changing and deleting links
+### Segment 5: changing and deleting links
 
 **Model:** Sonnet 5.5, medium. **Brief step:** 5, `PATCH` and `DELETE`.
 
@@ -412,7 +412,7 @@ The 14 create-link cases: link with label and type and snapshot; untyped default
 
 **Open items:** `noUncheckedIndexedAccess` is its own PR: turning it on fails 58 places in 14 files, mostly `const [row] = await ….returning()` (plan: one `requireRow(rows)` helper in core's `db`, then the sweep; the coach writes it, Pratik reviews); a `parseRouteId` helper (the UUID check is in five handlers); the `createLink` builder's name; multi-user link removal is an open question for the sharing phase (follow the right to edit the source end).
 
-### Segment 6: Listing links, and the exit check
+### Segment 6: listing links, and the exit check
 
 **Model:** Sonnet 5.5, medium. **Brief steps:** 5, `GET /entities/:id/relationships`, and 6.
 

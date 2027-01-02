@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Code, Part 2 — Core
-
 
 This page has the final code of `@sidekick/core`: how every endpoint is defined, how a failure travels, how the guard opens the transaction, and the policy helper. Core imports nothing of Synergy, so you write it first.
 

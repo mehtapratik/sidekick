@@ -59,7 +59,7 @@ depends_on:
 - **Pre-2.1 deliberately edited an applied migration.** `0001` now creates `app_runtime NOLOGIN` if missing. Safe because Drizzle never re-runs an applied migration and the block is a no-op wherever the role exists.
 - **Pre-2.3 also pinned `search_path = ''`** on the `SECURITY DEFINER` profile trigger function.
 - **Pre-2.5/2.6 pin PostgreSQL 17** (Supabase's major) in tests and CI; `tests/with-test-db.sh` fails loudly on any other major. Principle recorded in [[pin-versions]].
-- **Pre-2.9 grew beyond one lint rule:** Server Actions, the Pages Router and `pageExtensions` are banned, and `apps/web`'s build verifies Next.js's endpoint manifests ([[server-actions]], [[with-api-guard]]).
+- **Pre-2.9 grew beyond one lint rule:** Server Actions, the Pages Router and `pageExtensions` are banned, and `apps/web`'s build verifies Next.js's endpoint manifests ([[D341]], [[with-api-guard]]).
 - **Pre-2.10 deleted a dead workflow** (`trigger-arkive-deploy.yml`) and runs `scripts/setup-docs.mjs` on `pnpm install`.
 - **Added beyond the original list:** an ESLint best-practice rule set with `verbatimModuleSyntax` ([[03-system-design/non-functional/code-quality-checks/eslint/best-practice-rules]]), Vitest as the monorepo test framework ([[03-system-design/non-functional/testing/testing-layers]]), and Node pinned through `.nvmrc` + `engineStrict` (22, then 24).
 - **GitHub Pages** for the Sidekick repo was publishing `docs/` and failing since `docs/` became a symlink; it should stay disabled.

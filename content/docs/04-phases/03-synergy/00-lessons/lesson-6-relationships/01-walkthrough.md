@@ -26,7 +26,7 @@ applies_to:
 
 > **Post note (2026-12-30):** Synergy now has one folder for each noun and one file for each operation ([[D332]]). This page keeps the code and the paths of the lesson, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/04-where-the-code-moved|one page]] says where each file is now. Follow the lessons in order, and [[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/01-walkthrough|lesson 14]] brings your code to the code of today.
 
-# Synergy Lesson 6 Walkthrough — Relationships, Relationship Types and Cycles
+<span id="synergy-lesson-6-walkthrough--relationships-relationship-types-and-cycles"></span>
 
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-6-relationships/00-brief|lesson 6]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Synergy gets the stored connection between two entities. You build: the vocabulary of relationship types; the `relationships` table; the registration that tells Synergy which feature gates a type; the cycle check that refuses a reference loop; idempotency keys; the routes to create, change, delete and list relationships; and, last, a rule that a repeated id never answers 500. It implements the [[03-system-design/functional-design/04-synergy/00-overview|Synergy overview]] (Type registration, Tables, Write path, API), [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]], [[03-system-design/functional-design/04-synergy/synergy-store-choices|Synergy store choices]] and [[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]].
 
@@ -70,7 +70,7 @@ Expected: green. Write down the integration test counts per package. At this poi
 
 ---
 
-# Segment 1 — Relationship types
+## Segment 1 — relationship types
 
 **Goal:** the seeded vocabulary every relationship's type points at, and `GET /api/synergy/relationship-types`.
 
@@ -80,7 +80,7 @@ Three decisions come first. Write down the answers; the code follows them.
 2. **A global table.** The vocabulary is the same for every user, so the table has no `user_id`. `app_runtime` may only read it: RLS forced, a `SELECT` policy `USING (true)`, no write grants. Rows come only from migrations. It is never deleted from (a type is deprecated by status).
 3. **A symmetric type has the same key on both sides** (`related-to` reads `related-to` from either end).
 
-## Step 1.1 — The table
+### Step 1.1 — the table
 
 > **What and why:** one row per type. `source_key` is the identity: how the source reads the relationship ("cites"). `target_key` is how the target reads it ("cited-by"). `kind` says whether the source relies on the target (reference: it goes stale, blocks deletes, cannot cycle) or only connects (association).
 
@@ -202,7 +202,7 @@ export {
 
 > **How:** the CHECKs are generated from the constants (D266: text plus CHECK, never a Postgres enum). The policy `USING (true)` is declared in the schema, so drizzle-kit writes it.
 
-## Step 1.2 — The migration and the seed
+### Step 1.2 — the migration and the seed
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --name=relationship_types
@@ -251,7 +251,7 @@ pnpm db:migrate
 >
 > **Gotcha:** a later migration that changes a `relationship_types` row must run `ALTER TABLE relationship_types NO FORCE ROW LEVEL SECURITY` first and `FORCE` again after, or it runs as a role that bypasses RLS ([[D280]]).
 
-## Step 1.3 — The repository
+### Step 1.3 — the repository
 
 `packages/platform/synergy/src/repository/relationship-types.ts`:
 
@@ -297,7 +297,7 @@ export async function getRelationshipType(
 
 > **What and why:** `listRelationshipTypes` serves the route. `getRelationshipType` returns the row or `undefined`; the create and update paths in segments 4 and 5 use it to refuse an unknown or deprecated type.
 
-## Step 1.4 — The handler and the route
+### Step 1.4 — the handler and the route
 
 `packages/platform/synergy/src/api/list-relationship-types.ts`:
 
@@ -346,7 +346,7 @@ export const GET = withApiGuard(listRelationshipTypesHandler);
 
 > **Gotchas:** a handler with no route segments is typed `ApiHandler<unknown>`, not `ApiHandler<never>`: Next calls every route with `{ params }`, and `never` fails `next build` (segment 4 fixed this). The file must be named exactly `route.ts`, and tests `*.test.ts`, or lint and Vitest skip them. The repo's TypeScript `lib` has no `toSorted`; use `.sort()` on a copy.
 
-## Step 1.5 — Tell the catalog test about the table
+### Step 1.5 — tell the catalog test about the table
 
 In `packages/foundation/core/tests/integration/catalog.test.ts`, add one entry to `TABLES`:
 
@@ -356,7 +356,7 @@ In `packages/foundation/core/tests/integration/catalog.test.ts`, add one entry t
 
 > **What and why:** the catalog test checks every table's RLS and triggers against its delete model ([[D267]]). A hard-delete table needs RLS forced and no soft-delete triggers.
 
-## Step 1.6 — The test
+### Step 1.6 — the test
 
 `packages/platform/synergy/tests/integration/relationship-types.test.ts`:
 
@@ -474,7 +474,7 @@ describe('relationship_types as app_runtime', () => {
 });
 ```
 
-## Verify segment 1
+### Verify segment 1
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -488,13 +488,13 @@ Commit and push to `feat/synergy/links`.
 
 ---
 
-# Segment 2 — The relationships table and its events
+## Segment 2 — the relationships table and its events
 
 **Goal:** the `relationships` table for solo links, with RLS, triggers and indexes, and the outbox kinds its writes record.
 
 Decisions (as recommended): the columns for lesson 8's lists and lesson 10's anchors come **later**, each with its writer (a column with no writer is a foundation with no use). The outbox kind `relationship.restored` comes in lesson 11.
 
-## Step 2.1 — Outbox kinds first
+### Step 2.1 — outbox kinds first
 
 The `outbox.kind` CHECK is generated from `OUTBOX_EVENT_KINDS`, so add the kinds before you generate. In `packages/platform/synergy/src/db/schema/outbox.ts`, the list becomes:
 
@@ -548,7 +548,7 @@ interface OutboxPayloads {
 
 > **How:** payloads never carry the label (user content). Every relationship event carries both ends, so a reader can filter by entity without reading `relationships`.
 
-## Step 2.2 — The table
+### Step 2.2 — the table
 
 `packages/platform/synergy/src/db/schema/relationships.ts`:
 
@@ -650,7 +650,7 @@ export * from './relationships';
 
 > **What and why:** `to_version` and `to_revision` are the snapshot: what the target looked like when the relationship was made, so lesson 7 can tell when the target moved on. They have no default; the repository writes the target's current counters. `attached` and `mentioned` are two independent flags: `attached` means the relationship is held outside the content (a field, a panel or the API); `mentioned` means the source's text mentions the target (set by saves, lesson 9). The live-row CHECK says a live row needs one of them. There is no unique index on `(from_id, to_id, type)`: the PRD allows the same pair twice with different labels.
 
-## Step 2.3 — The migration and the hand-written part
+### Step 2.3 — the migration and the hand-written part
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --name=relationships
@@ -685,7 +685,7 @@ pnpm db:migrate
 >
 > **Gotcha for lesson 11:** a tombstone written with `attached` and `mentioned` both false cannot be restored by the strict trigger, because clearing `deleted_at` alone leaves a live row with no reason to live, and `relationships_live_check` refuses it. This lesson's delete leaves the flags as they were, so a restore stays possible.
 
-## Step 2.4 — The catalog test
+### Step 2.4 — the catalog test
 
 In `packages/foundation/core/tests/integration/catalog.test.ts`, add to `TABLES`:
 
@@ -693,7 +693,7 @@ In `packages/foundation/core/tests/integration/catalog.test.ts`, add to `TABLES`
    relationships: 'tombstones visible',
 ```
 
-## Verify segment 2
+### Verify segment 2
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -704,13 +704,13 @@ Expected: pass. Counts: **core 39** (the catalog test adds RLS-forced and delete
 
 ---
 
-# Segment 3 — Registration (server half) and relationship state
+## Segment 3 — registration (server half) and relationship state
 
 **Goal:** Synergy receives a map of linkable types as data, and decides a relationship's state from it, without importing a provider ([[D200]]).
 
 Decision: state precedence is `unknown` (no registration for the target's provider and type), then `locked` (the caller lacks the type's entitlement), then `deleted`. A locked target must not reveal that it was deleted. A target with no index row is `unknown`.
 
-## Step 3.1 — The registration types
+### Step 3.1 — the registration types
 
 `packages/platform/synergy/src/registration/linkable-type.ts`:
 
@@ -744,7 +744,7 @@ export function buildLinkableTypeKey(provider: string, type: string): string {
 
 > **What and why:** a provider hands Synergy a `LinkableTypeServer`: which provider and type it registers, and which feature key gates it. `resolve` arrives in phase 3b and `addAnchor` in lesson 10. The map is keyed by `provider/type`. It lives in `registration/`, not in `contracts/`: it is server-only and never crosses the API boundary.
 
-## Step 3.2 — The state as a pure function
+### Step 3.2 — the state as a pure function
 
 `packages/platform/synergy/src/contracts/relationship-state.ts`:
 
@@ -923,7 +923,7 @@ export {
 
 > **What and why:** the decision is a pure function of the target's index row, the registry map and the caller's enabled features, so one unit test per state and per precedence rule proves it. `RelationshipTarget` picks three fields from `EntityIndexRow`, so the row passes in as it is.
 
-## Step 3.3 — Each sandbox provider registers its type
+### Step 3.3 — each sandbox provider registers its type
 
 In `packages/features/_sandbox/notes/src/server.ts` (notes), add:
 
@@ -959,7 +959,7 @@ export const LINKABLE_TYPES: ReadonlyArray<LinkableTypeServer> = [
 
 Add the `LinkableTypeServer` type import from `@sidekick/synergy` in each (your editor offers it).
 
-## Step 3.4 — The registry builds the map
+### Step 3.4 — the registry builds the map
 
 Core exports the entitlements reader. In `packages/foundation/core/package.json`, the `exports` get one more line:
 
@@ -1132,7 +1132,7 @@ pnpm install --prefer-offline
 
 > **How:** `buildLinkableTypes` throws on a duplicate key, so two features cannot claim one type. `server-only` makes the module throw if a client bundle imports it; the Vitest alias to a stub lets the unit test import it. `pnpm install --offline` fails on an unrelated Astro package, so use `--prefer-offline`.
 
-## Verify segment 3
+### Verify segment 3
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -1144,7 +1144,7 @@ Expected: pass. The database did not change, so integration counts stay (core 39
 
 ---
 
-# Segment 4 — The cycle check and creating relationships
+## Segment 4 — the cycle check and creating relationships
 
 **Goal:** `POST /api/synergy/relationships` creates an attached relationship, refuses a reference that would close a loop, and is safe to retry.
 
@@ -1157,7 +1157,7 @@ Decisions:
 5. **The flags.** A create sets `attached = true`, `mentioned = false`. A relationship starts as the author's choice outside the text; `mentioned` is set by saves (lesson 9).
 6. **No `relationship.mentioned` or `.omitted` events**: nothing writes `mentioned` before lesson 9.
 
-## Step 4.1 — The cycle check (Pratik writes this)
+### Step 4.1 — the cycle check (Pratik writes this)
 
 Why a cycle matters: lesson 7 follows "who relies on me" backwards from a changed entity. A loop of references would make an entity both above and below another, and deleting either would stay blocked forever. Only `reference` relationships are walked; associations may cycle.
 
@@ -1239,7 +1239,7 @@ export async function wouldCloseCycle(
 
 > **What and why:** the question is "does a path of live references already lead from the new relationship's target back to its source?" If it does, the new edge closes a loop. An entity linked to itself returns `true` before the query runs. The walk joins `relationship_types` and keeps `kind = 'reference'`, so different reference types still form one cycle (`explained-by` one way, `exception-to` back). Pratik's first version had four faults, found by running it against a planted graph: `deletedAt` for `deleted_at`, `firstRow[0]` instead of `firstRow?.forms_cycle` (always false), no join to the types (associations walked), and no self rule.
 
-## Step 4.2 — The idempotency table
+### Step 4.2 — the idempotency table
 
 `packages/platform/synergy/src/db/schema/idempotency-keys.ts`:
 
@@ -1320,7 +1320,7 @@ In `packages/foundation/core/tests/integration/catalog.test.ts`, add to `TABLES`
 
 > **What and why:** the table is hard-delete and not syncable (like the outbox), with no soft-delete triggers, so a pruning job can delete old keys. It has no `updated_at` and no provenance: it is written once and holds no user content. Pruning waits for the first pruning job.
 
-## Step 4.3 — The idempotency repository
+### Step 4.3 — the idempotency repository
 
 `packages/platform/synergy/src/repository/idempotency.ts`:
 
@@ -1382,7 +1382,7 @@ export const saveStoredResponse = withUserLock(
 );
 ```
 
-## Step 4.4 — Error codes and the contract
+### Step 4.4 — error codes and the contract
 
 `packages/platform/synergy/src/contracts/errors.ts`:
 
@@ -1501,7 +1501,7 @@ export {
 } from './relationship';
 ```
 
-## Step 4.5 — The repository: `createRelationship`
+### Step 4.5 — the repository: `createRelationship`
 
 In `packages/platform/synergy/src/repository/relationships.ts`, write these (the file grows in segments 5 and 6):
 
@@ -1684,7 +1684,7 @@ export const createRelationship = withUserLock(
 >
 > **The two bugs caught in review:** `tx.user.id` instead of `currentUserId`, and an import of Synergy's own `server.ts` from inside `repository/` (a cycle once `server.ts` exports `createCreateRelationshipHandler`). Inside a package, import the file that defines the thing ([[D275]]).
 
-## Step 4.6 — The handler
+### Step 4.6 — the handler
 
 `packages/platform/synergy/src/api/relationship.ts` (the list mapper comes in segment 6):
 
@@ -1929,7 +1929,7 @@ export { createCreateRelationshipHandler } from './api/create-relationship';
 
 > **How:** `createCreateRelationshipHandler(linkableTypes)` returns the route handler, because the app passes in the registry's map. (D273: a `create*` function builds a value.) The handler reads the key, replays a stored response, or runs `createRelationship`, stores the 201 and answers.
 
-## Step 4.7 — The route
+### Step 4.7 — the route
 
 `apps/app/package.json` needs the registry:
 
@@ -1963,7 +1963,7 @@ export const POST = withApiGuard(
 
 > **Gotcha:** the route is `apps/app/src/app/api/synergy/relationships/route.ts`. Pratik first put it in `api/links` and imported `LINKABLE_TYPES` from one sandbox package (an array) instead of the registry (the map).
 
-## Step 4.8 — The test
+### Step 4.8 — the test
 
 `packages/platform/synergy/tests/integration/create-relationship.test.ts`. This is the file as merged, up to its thirteenth case. Segment 7 adds six more cases at the end (step 7.5), so close the `describe` with `});` for now:
 
@@ -2332,11 +2332,11 @@ describe('POST /api/synergy/relationships', () => {
 });
 ```
 
-## Step 4.9 — The rename `cited` to `attached` (history)
+### Step 4.9 — the rename `cited` to `attached` (history)
 
 Pratik first named the flag `cited`. It clashed with the relationship type `cites`, so it became `attached` before segment 4 ended. You write `attached` from the start (the schema above already does). The SQL he ran is in [History: the two renames](#history-the-two-renames).
 
-## Verify segment 4
+### Verify segment 4
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -2348,7 +2348,7 @@ Expected at the end of segment 4: **core 41** (two checks for `idempotency_keys`
 
 ---
 
-# Segment 5 — Changing and deleting relationships
+## Segment 5 — changing and deleting relationships
 
 **Goal:** a relationship's label, type and `attached` change in place; a retype is checked like a create; a delete leaves a tombstone.
 
@@ -2359,7 +2359,7 @@ Decisions (record them as [[D272]], [[D276]], [[D279]] and [[D281]]):
 3. **Decide in a pure function, act in a thin shell.** `createRelationshipUpdatePlan` decides; `updateRelationship` reads, checks, writes and records. Rules are data (`filter` and `map`); no `let`, no `push`, no FP library; a generic helper only by the rule of three.
 4. **Never cache authorization across requests.** An entitlement is one cheap query inside the open transaction.
 
-## Step 5.1 — The pure update plan
+### Step 5.1 — the pure update plan
 
 `packages/platform/synergy/src/contracts/relationship.ts` gets the update request:
 
@@ -2585,7 +2585,7 @@ describe('createRelationshipUpdatePlan', () => {
 
 > **What and why:** the plan takes the current row and the requested change and returns the next row, the changed fields, the flag changes and three verdicts: `changesNothing`, `onlyRemoves`, `becomesTombstone`. It touches no database, so six unit cases prove the rules. `createRelationshipUpdateEvents` returns the events as rules-as-data.
 
-## Step 5.2 — Record many events in order
+### Step 5.2 — record many events in order
 
 In `packages/platform/synergy/src/repository/outbox.ts`, add `recordEvents` next to `recordEvent`. It records a list of events in order, so a detach that also tombstones writes `detached`, then `deleted`:
 
@@ -2604,7 +2604,7 @@ export async function recordEvents(
 }
 ```
 
-## Step 5.3 — The repository shell
+### Step 5.3 — the repository shell
 
 In `packages/platform/synergy/src/repository/relationships.ts`, add:
 
@@ -2882,7 +2882,7 @@ export const deleteRelationship = withUserLock(
 
 > **How:** `requireAllowedChange` applies decision 1: a removal returns early, an add or change checks the ends and the new type (active; reference runs the cycle check). `readMovedSnapshot` reads the target's current counters only for association to reference. A `require*` function only checks and throws; what the caller needs afterwards comes from a `read*` function.
 
-## Step 5.4 — The handlers
+### Step 5.4 — the handlers
 
 `packages/platform/synergy/src/api/relationship.ts` gets the route params type:
 
@@ -3016,7 +3016,7 @@ export { createUpdateRelationshipHandler } from './api/update-relationship';
 export { deleteRelationshipHandler } from './api/delete-relationship';
 ```
 
-## Step 5.5 — The route
+### Step 5.5 — the route
 
 `apps/app/src/app/api/synergy/relationships/[id]/route.ts`:
 
@@ -3042,7 +3042,7 @@ export const DELETE = withApiGuard(deleteRelationshipHandler, {
 });
 ```
 
-## Step 5.6 — The tests
+### Step 5.6 — the tests
 
 `packages/platform/synergy/tests/integration/update-relationship.test.ts`:
 
@@ -3637,7 +3637,7 @@ describe('DELETE /api/synergy/relationships/:id', () => {
 });
 ```
 
-## Verify segment 5
+### Verify segment 5
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -3647,11 +3647,11 @@ pnpm prettier:check
 
 Expected: integration core 41, **synergy 71** (10 update cases, 4 delete cases), notes 6, tasks 6; unit: synergy gains 6. (Pratik's count was 72, because of his 14th create case.)
 
-## Step 5.7 — The rename "link" to "relationship" (history)
+### Step 5.7 — the rename "link" to "relationship" (history)
 
 After segment 5, one commit renamed the API side's "link" to "relationship" ([[D277]]): routes, files, types and tests. The code in this page already uses the final names. The renamed files: `api/create-relationship.ts`, `update-relationship.ts`, `delete-relationship.ts`, `relationship.ts`, `relationship-state.ts`, `contracts/relationship.ts`, `contracts/relationship-state.ts` and the three `*-relationship.test.ts`. "Linkable" (`LinkableTypeServer`, `LINKABLE_TYPES`) stays: it is a verb form and the overview's name.
 
-## Step 5.8 — Three small PRs merged into the branch
+### Step 5.8 — three small PRs merged into the branch
 
 These came from the coach, reviewed by Pratik, and were merged into `feat/synergy/links` (#75, #76, #77) before segment 6. Each is a standing rule now.
 
@@ -4053,13 +4053,13 @@ Then change every relative import that points at a barrel (`from '../contracts'`
 
 ---
 
-# Segment 6 — Listing relationships, and the exit check
+## Segment 6 — listing relationships, and the exit check
 
 **Goal:** an entity's relationships in either direction, filtered by type, paged, each with its state; then the whole exit check green.
 
 Decisions: page size 20, newest first, ties broken by `id`. `direction` is an enum (`out`, `in`); a `both` value waits until a screen needs one merged list. The code says "relationship" and "relationship type" everywhere ([[D277]]); Pratik renamed `relation type` before this segment (step 6.7).
 
-## Step 6.1 — `parseQueryParams` in core
+### Step 6.1 — `parseQueryParams` in core
 
 A bad `direction` needs the same 400 as a bad body. Core's `packages/foundation/core/src/api/validation.ts` gets one private `parseInput` that both parsers call, and a new `parseQueryParams`:
 
@@ -4227,7 +4227,7 @@ describe('parseQueryParams', () => {
 });
 ```
 
-## Step 6.2 — The paging helper
+### Step 6.2 — the paging helper
 
 The versions list (lesson 5) is the first paged list; this is the second. The rule of three has two real cases now, so the shared pieces move into one file: the opaque cursor, the `limit + 1` read, the `{ items, nextCursor }` page. Each list keeps its own page size.
 
@@ -4454,7 +4454,7 @@ git rm packages/platform/synergy/src/api/version-cursor.ts packages/platform/syn
 
 The versions integration tests stay green, unchanged.
 
-## Step 6.3 — The list contract
+### Step 6.3 — the list contract
 
 In `packages/platform/synergy/src/contracts/relationship.ts` add:
 
@@ -4513,7 +4513,7 @@ export interface RelationshipsPage extends z.infer<
 
 > **What and why:** an item is the relationship plus its `state` and the `relatedEntity`, the entity at the other side from the one you list. A locked item carries name, provider, type and status, and no content.
 
-## Step 6.4 — The query
+### Step 6.4 — the query
 
 In `packages/platform/synergy/src/repository/relationships.ts` add:
 
@@ -4592,7 +4592,7 @@ export async function listRelationships(
 >
 > **Gotcha:** Postgres keeps microseconds and a JavaScript `Date` keeps milliseconds. A cursor on the raw column repeats a row on two pages. The query compares `date_trunc('milliseconds', created_at)` instead.
 
-## Step 6.5 — The handler and the route
+### Step 6.5 — the handler and the route
 
 In `packages/platform/synergy/src/api/relationship.ts` add the list mapper:
 
@@ -4759,7 +4759,7 @@ import { createListRelationshipsHandler } from '@sidekick/synergy/server';
 export const GET = withApiGuard(createListRelationshipsHandler(LINKABLE_TYPES));
 ```
 
-## Step 6.6 — The test
+### Step 6.6 — the test
 
 `packages/platform/synergy/tests/integration/list-relationships.test.ts`:
 
@@ -5121,11 +5121,11 @@ describe('GET /api/synergy/entities/:id/relationships', () => {
 });
 ```
 
-## Step 6.7 — Rename `relation type` to `relationship type` (history)
+### Step 6.7 — rename `relation type` to `relationship type` (history)
 
 Pratik renamed the vocabulary before this segment: one noun, `relationship`, because `relation` clashes with Postgres and Drizzle's `relations`, and `link` clashes with Tiptap's `Link` mark, `next/link` and `LinkableTypeServer` ([[D277]]). The code on this page already has the new names. The SQL he ran is in [History: the two renames](#history-the-two-renames).
 
-## The exit check
+### The exit check
 
 The brief's step 6, line by line, each with the test that proves it:
 
@@ -5142,7 +5142,7 @@ The brief's step 6, line by line, each with the test that proves it:
 | `type=violates` returns only violations                          | "returns only the relationships of the type asked for"                                                                                |
 | Another user's ids are `not_found`                               | each of the three files has a case                                                                                                    |
 
-## Verify segment 6
+### Verify segment 6
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -5158,7 +5158,7 @@ Pratik opened the code PR here: `feat(synergy): relationships, relationship type
 
 ---
 
-# Segment 7 — A repeated id never answers 500
+## Segment 7 — a repeated id never answers 500
 
 **Goal:** a create that repeats a client-generated `id`, with or without an `Idempotency-Key`, answers with the existing row's response or a 409, never 500. It covers notes, tasks and relationships. It closes the open item from lesson 5.
 
@@ -5170,11 +5170,11 @@ Decisions ([[D272]]):
 4. **jsonb rule** ([[D278]]): every jsonb column is read through one mapper (`toNote`) that parses with the contracts schema. No `as` cast on a database value, and no `$type<>()` in place of a check.
 5. **A test earns its place by failing for a mistake no other test catches.** Check it by planting the mistake. `matches` compares the current stored row, so a repeat of a create after an edit is 409.
 
-## Step 7.1 — The error code
+### Step 7.1 — the error code
 
 `ID_IN_USE` (`'id_in_use'`, 409) is already in `packages/platform/synergy/src/contracts/errors.ts` from step 4.4.
 
-## Step 7.2 — `registerEntity` refuses a taken id
+### Step 7.2 — `registerEntity` refuses a taken id
 
 In `packages/platform/synergy/src/repository/entities.ts`, `registerEntity` inserts with `.onConflictDoNothing({ target: entityIndex.id })` and throws `id_in_use` when no row comes back:
 
@@ -5289,7 +5289,7 @@ describe('registerEntity with a taken id', () => {
 });
 ```
 
-## Step 7.3 — The helper in core
+### Step 7.3 — the helper in core
 
 `packages/foundation/core/src/api/create-or-replay.ts`:
 
@@ -5394,7 +5394,7 @@ It is exported from `@sidekick/core/api`; the export is in the diff shown in ste
 
 > **How:** the helper returns `{ ok: true, row }` or `{ ok: false }` and knows no database and no Synergy type. The caller turns `{ ok: false }` into `createSynergyErrorResponse(new SynergyError(ID_IN_USE))`. That line now exists three times (notes, tasks, relationships); the rule of three says a shared one-liner may follow.
 
-## Step 7.4 — Notes and tasks
+### Step 7.4 — notes and tasks
 
 The notes provider reads its jsonb `body` through `toNote`; a create is repeat-safe. In `packages/features/_sandbox/notes/src/server.ts`:
 
@@ -6329,7 +6329,7 @@ describe('tasks routes', () => {
 
 > **Caught in review:** dead code left after a `catch` (neither typecheck nor lint flags it), and a missing `[ ]` in `const [createdRow] = await …returning()`. An array is always truthy, so the `id_in_use` check never fired; typecheck named the line.
 
-## Step 7.5 — Relationships
+### Step 7.5 — relationships
 
 The handler of step 4.6 already holds the `createOrReplay` call; read it again with this in mind: it runs after the `Idempotency-Key` path, and `matches` is "live, attached, same `fromId`, `toId`, `type` (default `untyped`) and `label ?? null`". The repository's `.onConflictDoNothing({ target: relationships.id })` is the fallback for ids the handler cannot see.
 
@@ -6455,7 +6455,7 @@ Work test-first: write the cases, watch them fail, then make the handler pass. A
    });
 ```
 
-## Step 7.6 — The final import blocks
+### Step 7.6 — the final import blocks
 
 The two biggest files, as merged (your editor writes most of these):
 
@@ -6518,7 +6518,7 @@ import { hashRequest, readIdempotencyKey } from './idempotency';
 import { toRelationship } from './relationship';
 ```
 
-## Verify segment 7
+### Verify segment 7
 
 ```bash
 pnpm turbo typecheck lint test build --force --output-logs=errors-only
@@ -6539,7 +6539,7 @@ Expected, the end of the lesson: integration **core 41, synergy 90, sandbox-note
 
 ---
 
-# History: the two renames
+## History: the two renames
 
 You wrote the final names from the start. Pratik did not, so the merged repo has two more migrations. If a database already ran the old names, these two bring it to the same schema.
 
@@ -6578,7 +6578,7 @@ pnpm exec dotenv -e ../../../.env.local -- drizzle-kit generate --name=<name>
 
 After you generate a rename, run it again: `drizzle-kit` must answer "No schema changes". In the merged repo the migration numbers are `0013` types, `0014` relationships, `0015` rename to `attached`, `0016` idempotency keys, `0017` rename to `relationship_types`. Dev is migrated through `0017`.
 
-# After the lesson
+## After the lesson
 
 1. Pratik commits and pushes to `feat/synergy/links`. CI runs `prettier:check`, `check:content`, `lint`, `typecheck`, `build`, `test`, then `test:integration`.
 2. The squash-merged PR is [sidekick#80](https://github.com/mehtapratik/sidekick/pull/80). The title is a Conventional Commit: `feat(synergy): relationships, relationship types and cycle check`.

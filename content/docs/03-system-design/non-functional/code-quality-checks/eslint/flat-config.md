@@ -25,6 +25,6 @@ Sidekick to have Eslint 9+ flat config format: `eslint.config.js`.
 
 **Why `.js` and not `.json`:** ESLint 9's flat config requires a JavaScript file. There is no official JSON alternative. This is the one unavoidable exception to the project's [[prefer-json-config]] rule.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Flat Config

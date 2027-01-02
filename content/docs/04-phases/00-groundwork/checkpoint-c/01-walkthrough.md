@@ -13,15 +13,13 @@ tags:
 status: completed
 ---
 
-# Checkpoint C — Step-by-Step Walkthrough
-
 > **Goal:** Verify `pnpm turbo build` and `pnpm turbo dev` work end-to-end from the monorepo root. Fix any build warnings. Add the root `README.md`.
 >
 > **Prerequisite:** Checkpoint B completed — lint and typecheck pipelines pass across all packages.
 
 ---
 
-## Step 1 — Run `pnpm build` and check for warnings
+## Step 1 — run `pnpm build` and check for warnings
 
 ```bash
 pnpm build
@@ -41,7 +39,7 @@ There are two causes to fix.
 
 ---
 
-## Step 2 — Remove stray lockfiles
+## Step 2 — remove stray lockfiles
 
 **Cause 1: `apps/web/pnpm-workspace.yaml`**
 
@@ -59,7 +57,7 @@ If there's an npm `package-lock.json` in your home directory or a parent folder 
 
 ---
 
-## Step 3 — Set `turbopack.root` in `apps/web/next.config.ts`
+## Step 3 — set `turbopack.root` in `apps/web/next.config.ts`
 
 Tell Next.js exactly where the monorepo root is so it stops guessing based on lockfile locations.
 
@@ -82,7 +80,7 @@ export default nextConfig
 
 ---
 
-## Step 4 — Run `pnpm build` again
+## Step 4 — run `pnpm build` again
 
 ```bash
 pnpm build
@@ -99,7 +97,7 @@ The 4 cached packages are `packages/core`, `packages/ui`, `apps/cli`, and `packa
 
 ---
 
-## Step 5 — Run `pnpm dev` and verify
+## Step 5 — run `pnpm dev` and verify
 
 ```bash
 pnpm dev
@@ -109,7 +107,7 @@ Open `http://localhost:3000` in your browser. The default Next.js page should lo
 
 ---
 
-## Step 6 — Create `README.md`
+## Step 6 — create `README.md`
 
 Create `README.md` at the repo root covering:
 - What Sidekick is (1–2 paragraph product description)
@@ -123,7 +121,7 @@ Create `README.md` at the repo root covering:
 
 ---
 
-## Checkpoint C Exit Criteria
+## Checkpoint C exit criteria
 
 - [ ] `pnpm turbo build` — 5 packages, clean, no warnings
 - [ ] `pnpm turbo dev` — `apps/web` starts at `localhost:3000`
@@ -132,6 +130,6 @@ Create `README.md` at the repo root covering:
 
 ---
 
-## What's Next
+## What's next
 
 Checkpoint D adds the `.env.example` template, pushes to GitHub, and links the repo to Vercel.

@@ -8,6 +8,7 @@
       "dev": "astro dev",
       "lint": "eslint .",
       "preview": "astro preview",
+      "test": "node --test src/lib/*.test.ts",
       "typecheck": "astro check"
    },
    "dependencies": {

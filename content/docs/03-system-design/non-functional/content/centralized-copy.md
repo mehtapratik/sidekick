@@ -40,7 +40,7 @@ import { copy } from '@sidekick/copy'
 
 \> **Quicker iteration.** Non-technical collaborators can review or contribute copy by editing a single file without reading component code.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Centralized Copy
 - 2026-11-05 · superseded · by [[03-system-design/non-functional/content/internationalization|Internationalization]] (D243), effective when lesson I1 lands

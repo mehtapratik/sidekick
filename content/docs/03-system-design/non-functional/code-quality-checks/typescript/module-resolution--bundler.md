@@ -24,6 +24,6 @@ tags:
 
 Since all our code runs through Next.js (SWC) or another bundler, `"bundler"` is the right choice. It has the least friction and the most accurate behavior.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Module Resolution: Bundler

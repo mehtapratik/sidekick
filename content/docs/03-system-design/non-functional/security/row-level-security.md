@@ -3,9 +3,9 @@ publish: true
 id: system-design.non-functional.security.row-level-security
 title: Row-Level Security
 created: 2026-09-19
-updated: 2026-12-31
+updated: 2027-01-01
 kind: spec
-version: 2.6.0
+version: 2.7.0
 tags:
    - system-design
    - security
@@ -16,9 +16,11 @@ tags:
 
 1. Enforce RLS on all non-superuser roles, including table owners (`FORCE ROW LEVEL SECURITY`).
 2. Always use `drizzle-orm` through `withRLS` for regular user queries.
-3. Choose the policy by the table's [[03-system-design/non-functional/database/delete-models|delete model]].
+3. Choose the policy by the table’s [[03-system-design/non-functional/database/delete-models|delete model]] ([[D264]]).
 
 Compare `user_id` as a `uuid`: `nullif(current_setting('app.current_user_id', true), '')::uuid`. The `true` returns NULL on a connection that never set the user; `nullif` turns the `''` a pooled connection reads back after an earlier `withRLS` transaction into NULL, where `''::uuid` would raise an error. Either way the comparison is never true, so the query sees no rows. Comparing `uuid` to `uuid` (not `user_id::text = …`, as core's first two policies did until core migration 0011) lets an index on `user_id` serve the filter.
+
+**D340** `decision` #database #rls #soft-delete: For tables that support soft deletion, RLS enforces ownership. Keep `deleted_at` out of policies and filter for live rows in repository queries. This lets an owner soft-delete a row without the policy rejecting the update. related-to [[D264]] related-to [[D11]] related-to [[D66]]
 
 ## Hard delete and tombstones visible
 
@@ -39,14 +41,14 @@ Synergy, notes and tasks write this policy through a Drizzle helper (`createOwnR
 
 ## Tombstones hidden
 
-The same policy as above: own rows, with no `deleted_at` term. **The queries hide the tombstones, not the policy.** Each query asks for live rows (`isNull(table.deletedAt)`, D11), and the trigger `block_update_on_deleted` freezes a deleted row.
+Use the ownership policy above. Every query for this model filters with `isNull(table.deletedAt)` ([[D11]]). The trigger `block_update_on_deleted` freezes a deleted row.
 
 **Why the policy must not hide them.** Until Synergy lesson 11 this template had `AND deleted_at IS NULL` in `USING`, and the app could not soft-delete a row. `WITH CHECK` left `deleted_at` out, but PostgreSQL also applies `USING` to the new version of a row when the `UPDATE` has to read the table, as any `UPDATE … WHERE id = …` does:
 
 1. `UPDATE sandbox_notes SET deleted_at = now() WHERE id = …` finds the live row, and `USING` accepts it.
 2. The new version of the row has a `deleted_at`, so `USING` rejects it: "new row violates row-level security policy".
 
-**The cost:** a query that forgets the filter shows deleted rows of the same user. It can't change them, because of the trigger. Core's catalog test fails when the policy of a "tombstones hidden" table names `deleted_at`. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
+**The cost:** a query that forgets the filter shows deleted rows of the same user. It can't change them, because of the trigger. For both soft-delete models, Core’s catalog test checks for `deleted_at IS NULL` in policy `USING` expressions. Tables in this model don't restore (see [[03-system-design/non-functional/database/delete-models|Delete models]]).
 
 ## Insert-only, with a reader role
 
@@ -119,9 +121,9 @@ export async function withRLS<T>(
 1. Always use `withRLS` (`@sidekick/core/db`) to set the RLS context. Never set it inline or any other way.
 2. **Caution:** `set_config` must run inside the transaction with `is_local = true`, so the user id ends with the transaction. Without it, the user id would leak to every later request on the pooled connection.
 
-## Decision History
+## Decision history
 
-- 2026-12-25 · revised · The "tombstones hidden" policy lost its `deleted_at` term, and the queries hide deleted rows (Synergy lesson 11)
+- 2026-12-25 · revised · [[D340]] The "tombstones hidden" policy lost its `deleted_at` term, and the queries hide deleted rows (Synergy lesson 11)
 - 2026-12-23 · corrected · The "tombstones hidden" policy refuses the soft delete itself (planning of Synergy lesson 11)
 - 2026-11-17 · deferred · A central ownership function for every policy ([[D267]]), Synergy lesson 4
 - 2026-11-24 · accepted · Insert-only with a reader role, for the outbox (Synergy lesson 5)

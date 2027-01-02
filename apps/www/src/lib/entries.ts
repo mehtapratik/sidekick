@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
+import { normaliseTag } from './document-tags';
 import { deriveTitle } from './vault.mjs';
 
 /** Applies to every entry whose frontmatter has no `license:`. */
@@ -34,10 +35,6 @@ export interface Entry {
 }
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
-
-/** Lower-cased, trimmed, no leading `#`. Near-duplicates are an authoring fix, not merged. */
-export const normaliseTag = (t: string) =>
-   t.trim().replace(/^#+/, '').toLowerCase();
 
 function firstParagraph(html: string): string {
    const m = html.match(/<p>([\s\S]*?)<\/p>/);

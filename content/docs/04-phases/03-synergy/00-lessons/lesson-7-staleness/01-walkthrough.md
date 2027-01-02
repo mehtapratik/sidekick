@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief]]"
 ---
 
-# Synergy Lesson 7 Walkthrough — Staleness Dots and the Roll-Up
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-7-staleness/00-brief|lesson 7]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. A reference is a relationship that says "I rely on the target". In lesson 6 a reference stored a snapshot of its target's counters. In this lesson Synergy compares that snapshot with the target on every read. You build: a pure function that decides a reference's mark and attention level; the marks in the relationships list; a route that confirms "this link still holds" and moves the snapshot; the roll-up of an entity's outgoing references on its read response; and a file of scenario tests that proves the rules from a reader's view.
 
 It implements the overview's Read path and API ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]), [[03-system-design/functional-design/04-synergy/mentions-and-link-lifetime|Mentions and link lifetime]] (only references carry the rules about change; the roll-up) and [[02-prd/03-features/01-synergy/04.prd.features.synergy.keeping-links-true|Keeping links true]].
@@ -74,11 +72,11 @@ Four rules from the brief decide what the code does:
 
 ---
 
-# Segment 1 — The marks function
+## Segment 1 — the marks function
 
 **Goal:** a pure function that decides a relationship's mark and attention, and the roll-up reducer. No database.
 
-## Step 1.1 — The vocabulary
+### Step 1.1 — the vocabulary
 
 > **What and why:** the words the API uses for staleness, as constants and zod schemas. The mark says what moved. The attention level says how loudly to show it. The roll-up schema is used later by the entity read.
 
@@ -139,7 +137,7 @@ export {
 
 **How:** `RELATIONSHIP_MARKS` and `RELATIONSHIP_ATTENTION_LEVELS` are tuples with `as const`, so the types come from the values. `relationshipRollUpSchema` is the shape of the roll-up. Both of its fields are plain: `attention` is optional, `relationshipIds` is always an array.
 
-## Step 1.2 — The pure function
+### Step 1.2 — the pure function
 
 > **What and why:** `decideRelationshipStaleness` takes the relationship's kind, its state (already decided by `decideRelationshipState`), its snapshot and the target's counters and status. It returns `{ mark, attention }`. It takes the state as input so the "locked before deleted" order stays in one place. `decideRollUp` reduces many such results to one answer.
 
@@ -287,7 +285,7 @@ export function decideRollUp(
 
 **How:** the function leaves early for an association and for a `locked` or `unknown` state. Then it decides the mark from the two counters (version first, so `changed` wins), then the attention from the mark, the state and the target's status. `decideRollUp` finds the strongest level that any item has, and keeps only the items at that level.
 
-## Step 1.3 — The unit tests
+### Step 1.3 — the unit tests
 
 File: `SYN/src/api/relationship-staleness.test.ts` (new)
 
@@ -431,7 +429,7 @@ describe('decideRollUp', () => {
 ```
 
 
-## Verify segment 1
+### Verify segment 1
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only
@@ -450,7 +448,7 @@ Commit: `feat(synergy): decide a relationship's staleness` (the lesson branch ha
 
 ---
 
-# Segment 2 — Marks in the relationships list
+## Segment 2 — marks in the relationships list
 
 **Goal:** every item of `GET /api/synergy/entities/:id/relationships` carries `mark` and `attention`.
 
@@ -459,7 +457,7 @@ Two decisions come first:
 1. **How the list learns `kind`.** An inner join to `relationship_types` on `relationships.type = relationship_types.source_key`. `type` is a foreign key, so no row drops out.
 2. **Which entity is the target for `direction=in`.** The marks always describe the target. For `direction=out` the target is the related entity. For `direction=in` the target is the listed entity, which the handler already loaded.
 
-## Step 2.1 — The query learns the kind
+### Step 2.1 — the query learns the kind
 
 File: `SYN/src/repository/relationships.ts`. Add the two imports to the import block (final block shown in step 3.4). Replace `RelationshipListRow` and `listRelationships` with:
 
@@ -520,7 +518,7 @@ export async function listRelationships(
 
 **How:** `kind` joins the select list, and the second `innerJoin` adds `relationship_types`. The `relatedEntity` and `relationship` parts are the same as in lesson 6.
 
-## Step 2.2 — The contract, the mapper and the handler
+### Step 2.2 — the contract, the mapper and the handler
 
 > **What and why:** these three change together. The mapper gets a new parameter, so the handler breaks until both change.
 
@@ -640,7 +638,7 @@ File: `SYN/src/api/list-relationships.ts`. Replace the body construction at the 
 
 **How:** for `direction=in`, the item's `state` describes the related entity (the source), but the staleness needs the state of the target (the listed entity). So `toRelationshipListItem` decides the target's state again with `decideRelationshipState`. For `direction=out` the two are the same pure call, run twice. It is cheap and keeps one path for both directions.
 
-## Step 2.3 — The tests
+### Step 2.3 — the tests
 
 File: `SYN/tests/integration/list-relationships.test.ts`. Change the `saveEntityContent` import:
 
@@ -744,7 +742,7 @@ describe('GET /api/synergy/entities/:id/relationships: staleness', () => {
 ```
 
 
-## Verify segment 2
+### Verify segment 2
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -758,7 +756,7 @@ Commit: `feat(synergy): marks in the relationships list` (`94414ff`).
 
 ---
 
-# Segment 3 — The snapshot route
+## Segment 3 — the snapshot route
 
 **Goal:** `PATCH /api/synergy/relationships/:id/snapshot` moves a reference's snapshot to the counters the author confirmed, and records `relationship.snapshot_moved`.
 
@@ -768,7 +766,7 @@ Three decisions come first:
 2. **The response.** 200 with the relationship (`toRelationship`), the same shape as the other relationship routes, for a move and for a repeat.
 3. **The pure decision.** `decideSnapshotMove` returns `move`, `unchanged` or `outdated`, in `repository/relationship-snapshot-plan.ts`, beside `relationship-update-plan.ts` ([[D276]]).
 
-## Step 3.1 — The event kind and its migration
+### Step 3.1 — the event kind and its migration
 
 File: `SYN/src/db/schema/outbox.ts`. Add the kind to the end of `OUTBOX_EVENT_KINDS`:
 
@@ -823,7 +821,7 @@ pnpm db:migrate
 
 Expected: the migration runs with no error. Never regenerate or edit an applied migration ([[D280]]).
 
-## Step 3.2 — Error codes and the request schema
+### Step 3.2 — error codes and the request schema
 
 File: `SYN/src/contracts/errors.ts`. Add the two codes to `SYNERGY_ERROR_CODE` and their statuses to `SYNERGY_ERROR_STATUS`:
 
@@ -858,7 +856,7 @@ export interface MoveRelationshipSnapshotRequest extends z.infer<
 ```
 
 
-## Step 3.3 — The pure decision and its test
+### Step 3.3 — the pure decision and its test
 
 File: `SYN/src/repository/relationship-snapshot-plan.ts` (new)
 
@@ -987,7 +985,7 @@ describe('decideSnapshotMove', () => {
 
 Run `pnpm turbo test --filter=@sidekick/synergy --output-logs=errors-only`. Expected: the unit tests go from 51 to **57** (6 new).
 
-## Step 3.4 — The repository function
+### Step 3.4 — the repository function
 
 File: `SYN/src/repository/relationships.ts`. Final import block:
 
@@ -1126,7 +1124,7 @@ export const moveRelationshipSnapshot = withUserLock(
 
 **How:** the function runs in `withUserLock`, so two tabs run one after the other. It checks in this order: the relationship is live (`requireLiveRelationship`); the type is a reference, else `not_a_reference`; both ends are live and unlocked (`requireLiveEnds`, [[D281]]), because the write changes a relationship. Then `decideSnapshotMove` decides. A `move` writes only `to_version`, `to_revision`, `updated_at` and the actor columns, and records one event. Nothing on `entity_index` changes: no counter moves on either end.
 
-## Step 3.5 — The handler, the export and the route
+### Step 3.5 — the handler, the export and the route
 
 File: `SYN/src/api/move-relationship-snapshot.ts` (new)
 
@@ -1225,7 +1223,7 @@ export const PATCH = withApiGuard(
 
 **How:** the handler checks the id with `z.uuid()` first. A malformed id answers 404, the same as a missing or foreign id ([[D282]]). Then `parseRequestBody` checks the body. The factory takes the registry's map of linkable types, as the other relationship handlers do.
 
-## Step 3.6 — The integration test
+### Step 3.6 — the integration test
 
 File: `SYN/tests/integration/move-relationship-snapshot.test.ts` (new)
 
@@ -1506,7 +1504,7 @@ describe('PATCH /api/synergy/relationships/:id/snapshot', () => {
 ```
 
 
-## Verify segment 3
+### Verify segment 3
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -1520,7 +1518,7 @@ Commit: `feat(synergy): move a reference's snapshot` (`2b8a2bd`).
 
 ---
 
-# Segment 4 — The roll-up on the entity read
+## Segment 4 — the roll-up on the entity read
 
 **Goal:** `GET /api/synergy/entities/:id` carries `rollUp: { attention?, relationshipIds }`, computed with one query, and the ETag covers it.
 
@@ -1530,7 +1528,7 @@ Three decisions come first:
 2. **The read contract.** `entityReadSchema = entitySchema.extend({ rollUp })`. `toEntity` stays for the create responses.
 3. **The handler needs the registry** to decide `locked` and `unknown`. So `readEntity` becomes `createReadEntityHandler(linkableTypes)`, like the list handler.
 
-## Step 4.1 — The query
+### Step 4.1 — the query
 
 File: `SYN/src/repository/relationships.ts`. Add at the end of the file:
 
@@ -1594,7 +1592,7 @@ ORDER BY r.created_at, r.id;
 
 The segment handover recorded this plan (from the test database): an index scan on `relationships_from_id_idx` with the filter `deleted_at IS NULL`, then lookups in `entity_index_pkey` and `relationship_types_pkey` (filter `kind = 'reference'`) in nested loops, then a sort. This SQL is the equivalent of the Drizzle query; it was not run again when this page was written.
 
-## Step 4.2 — The read contract
+### Step 4.2 — the read contract
 
 File: `SYN/src/contracts/entity.ts`. Add the import after `import { z } from 'zod';`:
 
@@ -1626,7 +1624,7 @@ File: `SYN/src/contracts/index.ts`. Add `entityReadSchema` and `type EntityRead`
    type EntityRead,
 ```
 
-## Step 4.3 — The mapper and the two handlers
+### Step 4.3 — the mapper and the two handlers
 
 File: `SYN/src/api/relationship.ts`. Add `toRollUpItem` at the end of the file (the final import block is in step 2.2):
 
@@ -1852,7 +1850,7 @@ export function createChangeEntityStatusHandler(
 
 **How:** `readEntityWithRollUp` builds the one representation both routes answer: the index fields and the roll-up. The `GET` hashes it for the ETag, then checks `If-None-Match`. The status `PATCH` answers the same body, so the ETag it returns is the one the next `GET` gives. The cost is one indexed query per status change.
 
-## Step 4.4 — The exports and the routes
+### Step 4.4 — the exports and the routes
 
 File: `SYN/src/server.ts`. Replace the two exports:
 
@@ -1890,7 +1888,7 @@ export const PATCH = withApiGuard(
 ```
 
 
-## Step 4.5 — The tests
+### Step 4.5 — the tests
 
 File: `SYN/tests/integration/entity-status.test.ts`. The two handlers take an empty map (these notes have no references), and the parsed schema is the read schema. Change the imports and the two handler lines:
 
@@ -2259,7 +2257,7 @@ describe('GET /api/synergy/entities/:id: the roll-up', () => {
 ```
 
 
-## Verify segment 4
+### Verify segment 4
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -2273,13 +2271,13 @@ Commit: `feat(synergy): the roll-up on the entity read` (`13647e6`).
 
 ---
 
-# Segment 5 — The scenario tests and the exit check
+## Segment 5 — the scenario tests and the exit check
 
 **Goal:** one test file that proves the lesson's rules from the note author's view, then the code PR.
 
 The earlier test files keep the edge cases of each route. This file tells the scenarios end to end: a note cites a task, the task moves, the note sees it, the author confirms.
 
-## Step 5.1 — The scenario file
+### Step 5.1 — the scenario file
 
 File: `SYN/tests/integration/staleness.test.ts` (new)
 
@@ -2640,7 +2638,7 @@ describe('staleness: a note cites a task that moves on', () => {
 
 **How:** `viewNote` reads the roll-up from `GET /entities/:id` and each link from `GET .../relationships?direction=out`. A target set to `superseded` directly in SQL (as the database owner) proves the `superseded` rule, because nothing sets that status before lesson 8. The last scenario retypes a `violates` link to `exception-to` after the rule moved: the retype takes the target's current counters, so nothing shows.
 
-## Step 5.2 — The backlog item
+### Step 5.2 — the backlog item
 
 File: `content/docs/04-phases/backlogged-unplanned.md`. Add B26 at the end:
 
@@ -2650,7 +2648,7 @@ File: `content/docs/04-phases/backlogged-unplanned.md`. Add B26 at the end:
 
 The item continues with its three paragraphs (What, Why deferred, When to implement); copy them from the file.
 
-## Verify segment 5
+### Verify segment 5
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -2664,7 +2662,7 @@ Run the closing check from segment 1. Then push the branch and open the code PR 
 
 ---
 
-# After the lesson
+## After the lesson
 
 1. The squash-merged PR is [sidekick#84](https://github.com/mehtapratik/sidekick/pull/84). Its `checks` job is the exit check.
 2. What stays open:

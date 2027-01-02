@@ -36,6 +36,6 @@ Synergy versions only content that Sidekick holds. A provider of external conten
 - No special statuses or columns in Synergy for external content. Phase 3 builds nothing for it.
 - The provider (Taxila, from Phase 4) owns capture, extraction, file storage and the Refresh action. Detect arrives with the AI layer.
 
-## Decision History
+## Decision history
 
 - 2026-10-30 · accepted · Capture External Content

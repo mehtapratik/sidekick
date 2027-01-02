@@ -10,11 +10,11 @@ tags:
    - terminology
 ---
 
-## Personal Information ( $p$ )
+## Personal information ( $p$ )
 
 Information created by you and accessible internally to Sidekick for decision-making.
 
-## Public Information ( $P$ )
+## Public information ( $P$ )
 
 Information not created by you, but available for consumption—such as news, web content, published articles, and the company wiki.
 

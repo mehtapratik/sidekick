@@ -50,7 +50,7 @@ Prettier operates on files, not packages. It doesn't understand the package depe
 
 Turborepo caching would also be counterproductive for formatting — Prettier rewrites files in place, which would constantly invalidate the cache.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · Why Prettier at Repo Level?
 - 2026-11-06 · accepted · `content/`, the site's ship-as-given files and `prettier-plugin-astro`

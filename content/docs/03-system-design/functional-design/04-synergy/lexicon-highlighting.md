@@ -32,6 +32,6 @@ Whether the Lexicon ships in the MVP or after it is decided when Taxila is scope
 - Synergy holds no aliases or definitions, and a platform package can't import a feature to read them.
 - A new platform package would own no data or rules of its own. Highlighting given phrases is domain-free mechanism, which is foundation by the [[03-system-design/non-functional/monorepo/dependency-flow|layer rule]].
 
-## Decision History
+## Decision history
 
 - 2026-10-30 · accepted · Lexicon Highlighting

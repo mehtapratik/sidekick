@@ -169,7 +169,7 @@ Each provider table has a deferrable foreign key to `entity_index(id)`, so a pro
 
 Synergy must see its own tombstones: a deleted target still shows its name, "No longer linked" must differ from "never existed", and undo and restore update deleted rows. Two of the database templates prevent that, so Synergy departs from them ([[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]):
 
-- **RLS compares only `user_id`.** The repository filters `deleted_at IS NULL` in each query that needs live rows. This is the same policy as every table has since lesson 11 ([[03-system-design/non-functional/security/row-level-security|Row-level security]]).
+- **RLS compares only `user_id`** ([[D340]]). The repository filters `deleted_at IS NULL` in each query that needs live rows. This is the same policy as every table has since lesson 11 ([[03-system-design/non-functional/security/row-level-security|Row-level security]]).
 - **Restore may update a deleted row.** The update trigger allows an update to a deleted row only when it restores it (`NEW.deleted_at IS NULL`) and changes nothing but `deleted_at` and the provenance columns ([[D263]]). Every other update to a tombstone is still refused.
 - **Hard delete only on the non-syncable tables** (outbox, idempotency keys), which carry no soft-delete triggers.
 
@@ -428,7 +428,7 @@ Integration tests through the guarded API are the main seam; the component is te
 - **Race tests with two database connections:** a save of the target while it is open elsewhere (the stale save gets 409, and the passage link it declares is not made), a delete and a new reference into the same target (one fails), and two references that would close a loop (one fails).
 - A test pinning spec story 71 ("dep wor" finds "deep work"), tuning trigram `word_similarity` until it passes.
 
-## Design Decisions
+## Design decisions
 
 Each decision lives in its own page here; the [[06-decisions/log|decisions log]] lists them with dates.
 
@@ -441,7 +441,7 @@ Each decision lives in its own page here; the [[06-decisions/log|decisions log]]
 - [[03-system-design/functional-design/04-synergy/tombstone-visibility|Tombstone visibility]]
 - [[03-system-design/functional-design/04-synergy/violations-and-exceptions|Violations and exceptions]]
 
-## Decision History
+## Decision history
 
 - 2026-12-31 · accepted · An editor never saves a note that it could not read ([[D338]]); a reader of the outbox reads the links again after `entity.content_saved` (review before 3b)
 - 2026-12-25 · accepted · Tags are added by name and removed by id ([[D328]]), only tags in use are listed ([[D329]]), the format ([[D330]]); `POST /tags`, `/tags/:id/applications` and `invalid_tag` are gone (planning of Synergy lesson 12)

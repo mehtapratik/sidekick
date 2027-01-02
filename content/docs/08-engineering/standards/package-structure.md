@@ -63,8 +63,8 @@ packages/platform/synergy/src/
 - **A unit test sits beside the file it tests**, as `<file>.test.ts`. Integration tests stay in `tests/integration/`.
 - **Synergy is the model.** The two sandbox packages have one noun each, and keep one `server.ts`.
 
-See [[08-engineering/standards/naming#File names inside a package|File names]] and [[08-engineering/workflows/adding-a-package|Adding a Package]].
+See [[08-engineering/standards/naming#File names inside a package|File names]] and [[08-engineering/workflows/adding-a-package|Adding a package]].
 
-## Decision History
+## Decision history
 
 - 2027-01-01 · revised · [[D21]] prohibits barrel exports in apps. Packages may re-export symbols through explicit public entry points. Internal imports still follow [[D275]].

@@ -24,6 +24,6 @@ The MVP's UI is primitive, and the platform now does what UI libraries used to (
 
 **Rejected:** keeping Mantine for good (two design systems, two dark-mode switches, and `ui` could never use it, since the site and third parties can't carry its provider); a headless library such as React Aria Components or Base UI (it solves hard widgets the MVP doesn't need, and native elements cover the rest); building complex widgets from scratch. If a need comes up that native HTML can't meet and building it would cost real time, a library is chosen for that one widget, and the reason is written here.
 
-## Decision History
+## Decision history
 
 - 2026-11-06 · accepted · Native HTML primitives in `ui`; Mantine removed in lesson M1

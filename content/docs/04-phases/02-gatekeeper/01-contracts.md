@@ -331,4 +331,4 @@ The shape stays minimal until the first feature package lands. Phase 4 (Taxila) 
 Decided in lesson 1:
 
 - The field is `key`, not `slug` (Pratik's choice). Columns and options follow it: `feature_key`, `GuardOptions.feature` takes a key.
-- The registry is only a catalog of what features exist. Whether a feature is ready to show anyone (rollout gating) is a separate system, built post-MVP ([[backlogged-unplanned#B5 — Feature rollout gating|B5]]). When it exists, the guard checks it before entitlements.
+- The registry is only a catalog of what features exist. Whether a feature is ready to show anyone (rollout gating) is a separate system, built post-MVP ([[backlogged-unplanned#B5 — feature rollout gating|B5]]). When it exists, the guard checks it before entitlements.

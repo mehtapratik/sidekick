@@ -34,4 +34,4 @@ This inventory includes planned choices. Check the [[04-phases/living-plan|livin
 | Public site  | Astro, static, temporary                                      |
 | Native Shell | Capacitor                                                     |
 
-See [[03-system-design/non-functional/monorepo/dependency-flow|Dependency Flow]], [[03-system-design/non-functional/css/native-ui|Native UI]] and [[03-system-design/non-functional/content/internationalization|Internationalization]] for design decisions.
+See [[03-system-design/non-functional/monorepo/dependency-flow|Dependency flow]], [[03-system-design/non-functional/css/native-ui|Native UI]] and [[03-system-design/non-functional/content/internationalization|Internationalization]] for design decisions.

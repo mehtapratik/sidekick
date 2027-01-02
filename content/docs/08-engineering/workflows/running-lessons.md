@@ -14,7 +14,7 @@ tags:
 
 ## Before the lesson
 
-Find the current phase in the [[04-phases/living-plan|Living Implementation Plan]]. Read its `00-plan.md`, the relevant product requirements and the lesson’s `00-brief.md`, including the previous handover. Identify the expected result and checks. Use the [[08-engineering/overview|engineering overview]] to select standards, including the feature’s own rules.
+Find the current phase in the [[04-phases/living-plan|Living implementation plan]]. Read its `00-plan.md`, the relevant product requirements and the lesson’s `00-brief.md`, including the previous handover. Identify the expected result and checks. Use the [[08-engineering/overview|engineering overview]] to select standards, including the feature’s own rules.
 
 ## During the lesson
 
@@ -41,9 +41,9 @@ Keep each phase in its numbered folder under `content/docs/04-phases/`, for exam
 
 ## At the end of a phase
 
-1. Verify all objectives in `00-plan.md` and review the [[04-phases/living-plan#Architectural Invariants to Review After Every Phase|architectural invariants]].
+1. Verify all objectives in `00-plan.md` and review the [[04-phases/living-plan#Architectural invariants to review after every phase|architectural invariants]].
 2. Write the phase walkthrough in `02-walkthrough.md`. Record lessons learned in `03-notes.md` with `publish: false`.
-3. Record outstanding work and deferred decisions. Mark the phase complete in its plan and update the [[04-phases/living-plan|Living Implementation Plan]].
+3. Record outstanding work and deferred decisions. Mark the phase complete in its plan and update the [[04-phases/living-plan|Living implementation plan]].
 
 ## Check every walkthrough
 

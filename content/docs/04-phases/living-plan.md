@@ -18,15 +18,13 @@ tags:
    - core-drive
 ---
 
-# Living implementation plan
-
 > Document Type: Master and Living Implementation Plan
 > Context: Solo developer, hobby-to-business trajectory, AI-assisted with full code review
 > Based on: System design and the high-level PRD (product requirements)
 
 ---
 
-## Plan ↔ PRD Traceability
+## Plan ↔ PRD traceability
 
 Product truth lives in `02-prd/` (the high-level PRD plus per-feature PRDs written before each feature's phase starts). This table maps PRD modules to plan phases; when a PRD changes, this table and the affected phases are revised — never the completed foundation phases.
 
@@ -49,7 +47,7 @@ Product truth lives in `02-prd/` (the high-level PRD plus per-feature PRDs writt
 
 ---
 
-## Reading This Document
+## Reading this document
 
 Tasks are grouped into **phases**. Each phase is a shippable milestone — by the end of it, something real and working exists that you can use, demo, or build on top of. Phases are sequenced to minimize re-work and to teach progressively harder concepts.
 
@@ -93,7 +91,7 @@ Tasks are grouped into **phases**. Each phase is a shippable milestone — by th
 
 ---
 
-## Recommended Learning Order
+## Recommended learning order
 
 If you're new to some of the tech in this stack, here's the minimum viable reading before each phase:
 
@@ -112,7 +110,7 @@ If you're new to some of the tech in this stack, here's the minimum viable readi
 
 ---
 
-## Architectural Invariants to Review After Every Phase
+## Architectural invariants to review after every phase
 
 Before moving to the next phase, verify:
 
@@ -131,7 +129,7 @@ Before moving to the next phase, verify:
 
 ---
 
-## Rough Effort Estimates (Solo, AI-assisted, Learning pace)
+## Rough effort estimates (solo, AI-assisted, learning pace)
 
 | Phase    | Estimated Sessions | Notes                                          |
 | -------- | ------------------ | ---------------------------------------------- |

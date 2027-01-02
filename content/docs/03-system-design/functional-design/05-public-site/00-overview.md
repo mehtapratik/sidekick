@@ -3,9 +3,9 @@ publish: true
 id: system-design.functional-design.public-site.overview
 title: "Public Site: System Design"
 created: 2026-11-06
-updated: 2026-12-24
+updated: 2027-01-01
 kind: spec
-version: 1.0.2
+version: 1.2.0
 tags:
    - system-design
    - site
@@ -50,6 +50,10 @@ The exemption covers this implementation only. A component worth keeping moves i
 
 A static Astro build, hosted on the `sidekick-www` Worker ([[03-system-design/non-functional/hosting-and-domains|Hosting and domains]]). It reads `content/` by path through `vault.mjs` at build time and makes no API calls, so it is not a consumer of the API under [[D48]] yet; when datums move into the database at Taxila beta, its datum index reads through the API. The pipeline (`vault.mjs`, `entries.ts`, `tree.ts`, the remark and rehype plugins, `arkive.js` and its JS budget, the one `58rem` breakpoint of [[D223]], which binds the site only) is described in `apps/www/AGENTS.md`.
 
+### Documentation tags
+
+The [documentation tag index](/document-tags/) groups tags from listed public docs. A tag can appear in several categories. Each tag lists its notes once and shows separate counts for frontmatter, datums and inline mentions. The [[08-engineering/reference/tag-taxonomy|tag taxonomy]] explains how to search the complete local index.
+
 ### Content components
 
 **D260** `decision` #site #content: Content components are listed in one map in `apps/www`, each name with its component and a zod schema for its props, and the remark plugin fails the build with the entry's path on an unknown name or props that don't parse. derived-from [[D238]] derived-from [[D49]]
@@ -70,6 +74,6 @@ The plugin finds a `sidekick:<name>` block, looks the name up, parses the YAML w
 | ------ | ----- | ----- |
 | (none) |       |       |
 
-## Decision History
+## Decision history
 
 - 2026-11-06 · accepted · `apps/www` is temporary ([[D256]]); contracts that outlive it ([[D257]]); the content component map ([[D260]])

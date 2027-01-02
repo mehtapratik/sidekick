@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief]]"
 ---
 
-# Synergy Lesson 11 Walkthrough — Delete
-
 This guide reproduces [[04-phases/03-synergy/00-lessons/lesson-11-delete-and-restore/00-brief|lesson 11]] of [[04-phases/03-synergy/00-plan|Phase 3]] step by step. Before this lesson nothing could be deleted, a plain mention counted as a dependency, and four Synergy routes answered about modules that the user does not have. After it, a user can delete a note or a task, unless a live reference points at it.
 
 You build: two migrations that clean up the store (`entity_mentions` goes, `untyped` becomes an association); one entitlement check for every route that names an entity; security policies that let the app soft-delete a row; `deleteEntity` and the two `DELETE` routes; and a save that names the links it can't create.
@@ -83,11 +81,11 @@ Expected: every task passes and Prettier is clean.
 
 ---
 
-# Step 1 — Clean up: no mentions table, and `untyped` is an association
+## Step 1 — clean up: no mentions table, and `untyped` is an association
 
 **Goal:** remove a table that nobody reads, and stop a plain mention from acting like a dependency. The commit is `refactor(synergy): drop entity_mentions and make untyped an association`.
 
-## Step 1.1 — Drop `entity_mentions`
+### Step 1.1 — drop `entity_mentions`
 
 > **What and why:** every save wrote this table and no application code read it. The note's body already holds the marks, and `relationships.mentioned` holds the one fact that Synergy uses ([[D314]]).
 
@@ -153,7 +151,7 @@ DROP TABLE "entity_mentions" CASCADE;
 
 Don't migrate yet. One run applies this migration and the next one.
 
-## Step 1.2 — `untyped` becomes an association
+### Step 1.2 — `untyped` becomes an association
 
 > **What and why:** "@Fix sink" in a daily note says "this note names the task", not "this note depends on it" ([[D325]]). As a reference, that mention would block the delete of the task.
 
@@ -190,7 +188,7 @@ No TypeScript changes, because every rule reads `kind` from this table. This one
 3. A revision may drop the words it points at. The link becomes a tombstone and the save succeeds.
 4. It shows no mark and no attention when the target changes.
 
-## Step 1.3 — The tests
+### Step 1.3 — the tests
 
 Written by the coach. File: `packages/foundation/core/tests/integration/catalog.test.ts`: delete the line `entity_mentions: 'hard delete',` from `TABLES`. Core loses two tests, because the catalog runs two for each table. (Step 3 changes this file again.)
 
@@ -629,7 +627,7 @@ describe('a link without a type is an association', () => {
 });
 ```
 
-## Verify step 1
+### Verify step 1
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -643,11 +641,11 @@ git add -A && git commit -m "refactor(synergy): drop entity_mentions and make un
 
 ---
 
-# Step 2 — A locked module does not answer
+## Step 2 — a locked module does not answer
 
 **Goal:** when Tasks is off, no Synergy route tells the user anything about a task that they name, and a link into a task shows its name but not its words ([[D324]]).
 
-## Step 2.1 — One check: `requireLiveEntity`
+### Step 2.1 — one check: `requireLiveEntity`
 
 > **What and why:** `withApiGuard` checks the feature of a route. One Synergy route serves every module, so the guard can't know which feature to ask for. The check must run after the entity's row is read.
 
@@ -837,7 +835,7 @@ async function requireLinkableTarget(
 }
 ```
 
-## Step 2.2 — The four entity routes call it
+### Step 2.2 — the four entity routes call it
 
 File: `SYN/src/api/read-entity.ts`:
 
@@ -1129,7 +1127,7 @@ export const GET = withApiGuard(
 );
 ```
 
-## Step 2.3 — Test the four routes
+### Step 2.3 — test the four routes
 
 Written by the coach. Two older test files registered no linkable types, so their entities would now answer 404. They register the notes type and grant its entitlement.
 
@@ -1594,7 +1592,7 @@ describe('an entity whose type nobody registers any more', () => {
 git add -A && git commit -m "feat(synergy): a locked module does not answer about its entities"
 ```
 
-## Step 2.4 — Hide the words of a locked target
+### Step 2.4 — hide the words of a locked target
 
 > **What and why:** `toRelationship` always copied `anchoredText`, so a link into a locked task showed words from that task. A locked target may show its name, type and status only ([[D113]]).
 
@@ -2023,7 +2021,7 @@ Two older tests call the renamed handler:
  const GET_ENTITY_RELATIONSHIPS = withApiGuard(
 ```
 
-## Verify step 2
+### Verify step 2
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -2035,11 +2033,11 @@ Expected: core 41, **synergy 216**, sandbox-notes 63, sandbox-tasks 11. (The fil
 
 ---
 
-# Step 3 — Tables that can delete
+## Step 3 — tables that can delete
 
 **Goal:** the app can set `deleted_at` on its own notes and tasks, and the outbox accepts the event `entity.deleted`.
 
-## Step 3.1 — A policy that permits the soft delete
+### Step 3.1 — a policy that permits the soft delete
 
 > **What and why:** the old policy had `deleted_at IS NULL` in `USING`, and that refused the soft delete itself.
 
@@ -2139,7 +2137,7 @@ export const sandboxTasks = pgTable(
 > [!warning] A copied name compiles
 > Pratik copied the policy from notes and left its name: `sandbox_notes_own_rows` on the table `sandbox_tasks`. It protected the rows correctly, so every test passed. The name had to be corrected with a second migration, because the first was already applied ([[D280]]).
 
-## Step 3.2 — Every query asks for live rows
+### Step 3.2 — every query asks for live rows
 
 File: `packages/features/_sandbox/notes/src/server.ts`:
 
@@ -2277,7 +2275,7 @@ async function updateTask(
 
 The cost of the new policy: a query that forgets `isNull(deletedAt)` shows deleted rows, where the policy hid them before. The trigger still freezes a deleted row, so such a query could show one but not change it.
 
-## Step 3.3 — The outbox kind
+### Step 3.3 — the outbox kind
 
 File: `SYN/src/db/schema/outbox.ts`:
 
@@ -2314,7 +2312,7 @@ File: `SYN/src/repository/outbox.ts`:
     'entity.version_bumped': { version: number };
 ```
 
-## Step 3.4 — The migrations
+### Step 3.4 — the migrations
 
 ```bash
 pnpm db:generate --filter=@sidekick/synergy -- --name=entity_deleted_event
@@ -2362,7 +2360,7 @@ ALTER POLICY "sandbox_notes_own_rows" ON "sandbox_tasks" RENAME TO "sandbox_task
 pnpm db:migrate
 ```
 
-## Step 3.5 — The catalog test
+### Step 3.5 — the catalog test
 
 Written by the coach. A "tombstones hidden" table must now have no `deleted_at` in its policy. File: `packages/foundation/core/tests/integration/catalog.test.ts` (the first change is from step 1.3):
 
@@ -2384,7 +2382,7 @@ Written by the coach. A "tombstones hidden" table must now have no `deleted_at` 
              case 'tombstones visible':
 ```
 
-## Verify step 3
+### Verify step 3
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -2398,11 +2396,11 @@ git add -A && git commit -m "feat(sandbox): let the app soft-delete its notes an
 
 ---
 
-# Step 4 — Delete an entity
+## Step 4 — delete an entity
 
 **Goal:** `DELETE /api/sandbox/notes/:id` and `DELETE /api/sandbox/tasks/:id`. A live reference refuses the delete. The entity's own links go with it.
 
-## Step 4.1 — The refusal
+### Step 4.1 — the refusal
 
 File: `SYN/src/contracts/errors.ts`. At the end of `SYNERGY_ERROR_CODE` (the second line is from step 5):
 
@@ -2458,7 +2456,7 @@ export {
 } from './errors';
 ```
 
-## Step 4.2 — Count the referencers, remove the outgoing links
+### Step 4.2 — count the referencers, remove the outgoing links
 
 File: `SYN/src/repository/relationships.ts`. Export `countReferencers`, with its new JSDoc:
 
@@ -2552,7 +2550,7 @@ export const removeOutgoingRelationships = withUserLock(
 
 The two functions look in opposite directions. `countReferencers` counts the links **into** the entity: "who depends on me?" `removeOutgoingRelationships` removes the links **out of** it: "on whom do I depend?" Example: A cites B, and B cites C. If B could be deleted, only "B cites C" would go. "A cites B" belongs to A.
 
-## Step 4.3 — `deleteEntity`
+### Step 4.3 — `deleteEntity`
 
 File: `SYN/src/repository/entity-deletion.ts` (new):
 
@@ -2656,7 +2654,7 @@ export {
 
 `removeOutgoingRelationships` is not exported there, so no provider can call it on an entity that stays live.
 
-## Step 4.4 — The two routes
+### Step 4.4 — the two routes
 
 File: `packages/features/_sandbox/notes/src/server.ts`. Add above `LINKABLE_TYPES`:
 
@@ -2791,7 +2789,7 @@ export const DELETE = withApiGuard(deleteTaskHandler, {
 });
 ```
 
-## Step 4.5 — The delete tests
+### Step 4.5 — the delete tests
 
 Written by the coach. File: `packages/features/_sandbox/notes/tests/integration/delete-note.test.ts` (new):
 
@@ -3335,7 +3333,7 @@ File: `packages/features/_sandbox/tasks/tests/integration/tasks.test.ts`. All ch
  });
 ```
 
-## Verify step 4
+### Verify step 4
 
 ```bash
 pnpm test:integration --output-logs=errors-only
@@ -3349,7 +3347,7 @@ git add -A && git commit -m "feat(synergy): delete an entity and its outgoing li
 
 ---
 
-# Step 5 — A save names the links it can't create
+## Step 5 — a save names the links it can't create
 
 **Goal:** a delete in one tab must not break autosave in another tab ([[D320]]).
 
@@ -3357,7 +3355,7 @@ git add -A && git commit -m "feat(synergy): delete an entity and its outgoing li
 2. Tab A saves. Before this step the answer was 404, which looks like "this note does not exist", and each later autosave failed the same way.
 3. Now the answer is 409 `save_conflict`, and it names the link. The editor can turn that mark into plain text and save again, so no typing is lost.
 
-## Step 5.1 — The contract
+### Step 5.1 — the contract
 
 File: `SYN/src/contracts/errors.ts`. The code and its status are the second lines in step 4.1. At the end of the file:
 
@@ -3392,7 +3390,7 @@ export interface SaveConflictBody extends z.infer<
 export type SaveConflict = SaveConflictBody['conflicts'][number];
 ```
 
-## Step 5.2 — The pure decision
+### Step 5.2 — the pure decision
 
 File: `SYN/src/repository/save-conflict-plan.ts` (new):
 
@@ -3499,7 +3497,7 @@ describe('decideSaveConflicts', () => {
 });
 ```
 
-## Step 5.3 — The check runs first in the save
+### Step 5.3 — the check runs first in the save
 
 File: `SYN/src/repository/entity-refs.ts`. Add above `createMentionedRelationships`:
 
@@ -3718,7 +3716,7 @@ Details to know:
 - **An `unknown` entity is no conflict.** The create answers 404, so a response never says whether another user's id exists ([[D209]]).
 - **Known gap:** a save that adds a member to a list that was itself unlinked still answers 404. This check looks at the list's source, not at the list. No screen makes lists in the MVP ([[D326]]).
 
-## Step 5.4 — The scenario tests
+### Step 5.4 — the scenario tests
 
 Written by the coach. File: `packages/features/_sandbox/notes/tests/integration/save-conflict.test.ts` (new):
 
@@ -4098,7 +4096,7 @@ describe('a save that declares links it cannot create', () => {
 });
 ```
 
-## Verify step 5
+### Verify step 5
 
 ```bash
 pnpm turbo test --filter=@sidekick/synergy --force --output-logs=full
@@ -4113,11 +4111,11 @@ git add -A && git commit -m "feat(synergy): name the links a save cannot create"
 
 ---
 
-# Step 6 — The names, the last tests and the PR
+## Step 6 — the names, the last tests and the PR
 
 **Goal:** names that don't confuse, and a test for every case in the brief. The coach did this step.
 
-## Step 6.1 — Rename
+### Step 6.1 — rename
 
 "List" was a verb in `listRelationships` and a role in `createRelationshipList`. Pratik read the first as "read the relationships that are lists".
 
@@ -4359,7 +4357,7 @@ File: `SYN/src/server.ts`. All changes of this lesson, to check the exports:
 
 Commit: `refactor(synergy): give the entity's relationships a name apart from lists`.
 
-## Step 6.2 — The last tests, and comments that became false
+### Step 6.2 — the last tests, and comments that became false
 
 The last tests are in the files above: "goes with its note, which can still be deleted" (`locked-entities.test.ts`), the save in the last test of `delete-note.test.ts`, and "answers 403 to a save and a delete once the module is off" (`tasks.test.ts`).
 
@@ -4404,7 +4402,7 @@ Three comments promised that lesson 11 restores a row. In `SYN/src/repository/en
              testAdminDb`UPDATE entity_index SET deleted_at = now() WHERE id = ${id}`,
 ```
 
-## Verify step 6
+### Verify step 6
 
 ```bash
 pnpm test:integration --force --output-logs=full 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests "
@@ -4423,7 +4421,7 @@ The PR title is `feat(synergy): delete entities and lock modules that are off`. 
 
 ---
 
-# After the lesson
+## After the lesson
 
 1. The squash-merged PR is [sidekick#107](https://github.com/mehtapratik/sidekick/pull/107). The plan row of lesson 11 is ✅.
 2. The dev database is migrated through Synergy `0024`, sandbox-notes `0002` and sandbox-tasks `0003`. Tests: integration core 41, synergy 217, sandbox-notes 81, sandbox-tasks 14; unit synergy 197.

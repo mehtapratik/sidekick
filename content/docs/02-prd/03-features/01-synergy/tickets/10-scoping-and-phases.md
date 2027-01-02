@@ -26,7 +26,7 @@ Which decisions on this map land in Phase 3, which in the MVP and which later, a
 
 The test for every item is how much it costs to add later, not whether it is frontend or backend. Something that is cheap to add after the MVP can wait, wherever it lives: type icons, status pills, a bulk endpoint. Something that forces a migration of data real modules depend on, or a rewrite of components every module already uses, ships now even if nothing uses it yet: a missing column, a query that can't scale, a component that can't page. So the MVP can look primitive, but its foundations can't be.
 
-### Backend foundations (from Phase 3)
+### Backend foundations (from phase 3)
 
 Each of these is cheap to build now and expensive to retrofit.
 
@@ -62,7 +62,7 @@ Each of these is cheap to build now and expensive to retrofit.
 
 14. **One public contract.** Typed request and response schemas, stable error codes (`delete_blocked` with the referencer count, `cycle`, `locked`) and idempotency keys on create, so a retried bot request doesn't link twice. Everything goes through `withApiGuard`, which also logs. Bulk endpoints can wait: adding them later changes nothing that exists.
 
-### Frontend foundations (from Phase 3)
+### Frontend foundations (from phase 3)
 
 Styling can wait. These can't, because every module will build on the component's contract.
 

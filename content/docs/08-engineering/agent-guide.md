@@ -1,18 +1,16 @@
 ---
 publish: true
 id: harness.agent-guide
-title: Agent Guide
+title: Sidekick Agent Guide
 created: 2026-09-19
 updated: 2027-01-02
 kind: guidance
-version: 1.35.0
+version: 1.36.0
 tags:
    - guidance
    - agent-guidance
    - ai-coding
 ---
-
-# Sidekick agent guide
 
 At the start of every session, load the `kitarp` skill and follow it. If your tool cannot load skills, read their Markdown files directly. Start with `.agents/skills/kitarp/SKILL.md`.
 
@@ -35,7 +33,9 @@ The user is building Sidekick to learn full-stack development. Follow the mentor
 
 The user chooses who implements each piece and can change their mind at any time. Follow the rules for paired and unattended sessions in `kitarp`. You have standing approval to implement `@sidekick/ui` components for review.
 
-Load `zinser` to write or review documentation. For `apps/www`, read `apps/www/AGENTS.md` first, then the [[03-system-design/functional-design/05-public-site/00-overview|public site design]]. The temporary site has separate rules.
+Load `zinser` to write or review documentation. Before adding tags, use the complete local index in [[08-engineering/reference/tag-taxonomy|Tag Taxonomy]].
+
+For `apps/www`, read `apps/www/AGENTS.md` first, then the [[03-system-design/functional-design/05-public-site/00-overview|public site design]]. The temporary site has separate rules.
 
 ## Keep project memory shared
 

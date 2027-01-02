@@ -19,8 +19,6 @@ applies_to:
    - "[[04-phases/02-gatekeeper/lessons/lesson-1-feature-registry/00-brief]]"
 ---
 
-# Phase 2 Lesson 1 Walkthrough — Feature Registry
-
 This guide reproduces lesson 1 of [[04-phases/02-gatekeeper/00-plan|Phase 2]] step by step: tasks 2.6 and 2.7, which give `packages/features-registry` its public surface. It assumes Pre-2 is complete ([[04-phases/01-front-door/02-hardening/01-walkthrough]]) and that `packages/features-registry` still holds only the Phase 0 placeholder (`export const placeholder = true;`).
 
 The result shipped as [sidekick#9](https://github.com/mehtapratik/sidekick/pull/9), with a lint rule added afterwards in [sidekick#10](https://github.com/mehtapratik/sidekick/pull/10). The decisions behind it are recorded in [[04-phases/02-gatekeeper/01-contracts]].
@@ -29,7 +27,7 @@ Every step explains what you are doing and why. Follow the reasoning, not just t
 
 ---
 
-## Step 1 — Orient and Branch
+## Step 1 — orient and branch
 
 > **What and why:** The registry is the catalog of every feature Sidekick offers. It sits between the apps and the feature packages, so it must exist before anything can refer to a feature by name. `main` accepts changes only through a pull request, so the work starts on a branch.
 
@@ -47,9 +45,9 @@ Every PR must pass the CI `checks` job, and merges are squash-only, so `main` ge
 
 ---
 
-## Step 2 — Define `FeatureManifest` (task 2.6)
+## Step 2 — define `FeatureManifest` (task 2.6)
 
-> **What and why:** A manifest describes a feature: what it is, the same for every user. Per-user state (whether someone is provisioned) lives in the database, and whether a feature is ready to show anyone at all (rollout gating) is a separate, post-MVP system ([[backlogged-unplanned#B5 — Feature rollout gating|B5]]).
+> **What and why:** A manifest describes a feature: what it is, the same for every user. Per-user state (whether someone is provisioned) lives in the database, and whether a feature is ready to show anyone at all (rollout gating) is a separate, post-MVP system ([[backlogged-unplanned#B5 — feature rollout gating|B5]]).
 
 Two other parts of the system need a feature's metadata:
 
@@ -88,7 +86,7 @@ export interface FeatureManifest {
 
 ---
 
-## Step 3 — Export `ALL_FEATURES` (task 2.7)
+## Step 3 — export `ALL_FEATURES` (task 2.7)
 
 > **What and why:** One list of every manifest, exported from the package root, so consumers import the type and the list from `@sidekick/features-registry` and nowhere deeper. It starts empty.
 
@@ -119,7 +117,7 @@ pnpm --filter @sidekick/features-registry typecheck
 
 ---
 
-## Step 4 — Make the Package Importable
+## Step 4 — make the package importable
 
 > **What and why:** Without an `exports` map (or a `main` field), resolving `@sidekick/features-registry` falls back to an `index.js` at the package root, which doesn't exist, so every import fails with _Module not found_. With one, only the paths it lists are public.
 
@@ -131,7 +129,7 @@ Pointing `exports` at `.ts` source works because the workspace consumes packages
 
 ---
 
-## Step 5 — Test the Registry
+## Step 5 — test the registry
 
 > **What and why:** No database table can check a feature key, so the rules on keys must be checked in code. The test runs on the empty list today, so the first real feature is checked the day it lands.
 
@@ -266,7 +264,7 @@ pnpm --filter @sidekick/features-registry test
 
 ---
 
-## Step 6 — Verify Like CI
+## Step 6 — verify like CI
 
 > **What and why:** CI starts with no Turbo cache. Locally, Turbo can replay a cached result after a config change it doesn't treat as an input; a cached `build` once hid a broken TypeScript 6 upgrade. `--force` makes your machine run everything the way CI does.
 
@@ -283,7 +281,7 @@ Every task should succeed with `0 cached`. `dist` should hold `index.js` and `ma
 
 ---
 
-## Step 7 — Ship It
+## Step 7 — ship it
 
 > **What and why:** The PR is the only way into `main`. With squash merges, the PR title becomes the single commit on `main`, so it follows Conventional Commits like every commit in `git log`.
 
@@ -311,7 +309,7 @@ Without `gh`, use the compare page: `https://github.com/mehtapratik/sidekick/com
 
 ---
 
-## Step 8 — Enforce `interface` for Object Shapes
+## Step 8 — enforce `interface` for object shapes
 
 > **What and why:** A follow-up PR (#10) makes the `interface` convention from step 2 a lint rule, so it doesn't depend on reviewers remembering it. `interface` reports clearer errors when extended and type-checks faster than `&` intersections; `type` stays for what an interface can't express.
 

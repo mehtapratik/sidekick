@@ -17,9 +17,9 @@ applies_to:
 publish: true
 ---
 
-The build-facing spec for Synergy's Phase 3. The why, and the full detail of each rule, live in the PRD starting at [[00.prd.features.synergy.overview|Overview of Synergy]]. Decisions trace to the tickets on the [[02-prd/03-features/01-synergy/map|map]]. [[#One Repo|One Repo]], at the end, specifies the move into one repo and the new public site.
+The build-facing spec for Synergy's Phase 3. The why, and the full detail of each rule, live in the PRD starting at [[00.prd.features.synergy.overview|Overview of Synergy]]. Decisions trace to the tickets on the [[02-prd/03-features/01-synergy/map|map]]. [[#One repo|One Repo]], at the end, specifies the move into one repo and the new public site.
 
-## Problem Statement
+## Problem statement
 
 Each Sidekick module holds a different kind of information, and the value comes from connecting them. Today nothing connects them. A War Room plan that relies on a Taxila note can't link to it in a way that survives: when the note is rewritten, deprecated or replaced, the plan keeps reading as well-founded and nobody is told. The only way to reuse a fact is to copy it, and copies drift apart. Nothing can say who relies on an entry before it is changed or deleted, and nothing finds entries across modules by title, type or tag. Bots, jobs and agents have no structured way to read or make these connections at all.
 
@@ -29,7 +29,7 @@ Synergy is a substrate in `packages/platform/synergy` that every module builds o
 
 Phase 3 proves all of this on two mock modules, notes and tasks, and a playground page where the owner can see real relationships, tags, fields and links rendered on mock entities.
 
-## User Stories
+## User stories
 
 A prefix in brackets names the only actors a story applies to. A story without one applies to the user.
 
@@ -160,7 +160,7 @@ A prefix in brackets names the only actors a story applies to. A story without o
 93. **D165** `requirement` #synergy #violations: Filter an entity's links or backlinks by type: "what violates this rule?" derived-from [[D72]]
 94. **D166** `requirement` #synergy #violations: List links of one type across every module: every open violation in one list (after the MVP, [[D326]]). derived-from [[D72]]
 
-## Implementation Decisions
+## Implementation decisions
 
 **Modules**
 
@@ -241,7 +241,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 
 - Postgres full-text search plus `pg_trgm` over display name, and exact matches on type, provider, status and tags. No body text. Filters and cursors on every query.
 
-## Testing Decisions
+## Testing decisions
 
 - **A good test checks what a consumer can observe, never how it is done.** It sends a request and asserts on the response and on what a second request then returns. It never asserts on table layout, SQL or internal function calls, so the store can be reshaped without rewriting tests.
 - **Main seam: the guarded HTTP API.** Integration tests call the real route handlers wrapped in `withApiGuard` with a `Request`, against a database built from the migrations, with only the signed-in caller mocked. Prior art: the integration guard and entitlement tests in `packages/foundation/core`, which already run this way inside the test-database script, with random per-file user ids so files run in parallel.
@@ -262,7 +262,7 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 - A test pins story 71 ("dep wor" finds "deep work"), tuning trigram `word_similarity` until it passes.
 - Each bug fixed later gets a regression test at the seam where it showed up.
 
-## Out of Scope
+## Out of scope
 
 - Any real module's entities, editor or renderer (Taxila, War Room, Zinsser, Alter Ego). They arrive in their own phases, each shipping a renderer.
 - Source and target anchors in a real editor. Phase 3 builds both in the API (lessons 9 and 10): the save reports its marks, and every save obeys the referenced-passage rule.
@@ -278,18 +278,18 @@ The prototype's resolved-link shape, trimmed (from the throwaway prototype in ti
 - Third-party integrations of Sneak Peek Links (Slack unfurls, Notion embeds, oEmbed). The component is host-agnostic from the start.
 - AI tag-merge suggestions (the user approves each merge).
 
-## Further Notes
+## Further notes
 
 - Phase 3 splits into 3a (store and rules) and 3b (render and find). See [[08.prd.features.synergy.scope-and-phases|Scope and phases]].
 - Settled in system design ([[03-system-design/functional-design/04-synergy/00-overview|Synergy]]): how word and sentence anchors survive edits (operation-based anchors are the bar to beat), how the referenced-passage check stays proportional to the change, how the cycle check scales, whether search uses a provider model, and which tool tests modules and components in isolation.
 - A throwaway prototype of the display types and states is linked from [[02-prd/03-features/01-synergy/tickets/08-sneak-peek-link-draft|ticket 08]].
 - Watch whether metadata on micronotes outweighs their content, and study how other tools handle it.
 
-## One Repo
+## One repo
 
 The build-facing spec for [[09.prd.features.synergy.one-repo|One Repo]]: Arkive's docs, writings and site move into `mehtapratik/sidekick`, and the site is rebuilt as the Sidekick public site at ossidekick.com. It is built in [[04-phases/03-synergy/00-lessons/lesson-0-one-repo/00-brief|Lesson 0]] and the site lessons of the [[04-phases/03-synergy/00-plan#Site lessons (the redesign)|Synergy plan]]. Decisions trace to the tickets on the retired [[02-prd/03-features/01-synergy/map-one-repo|one-repo map]].
 
-### Problem Statement
+### Problem statement
 
 Code and docs live in two repos. A change and the docs it makes false take two PRs that can land out of step, and Sidekick's install clones Arkive through a script and a `docs` symlink. The site is on arkive.blog under a retired name, carries its own npm lockfile and Node version, and is configured in a Cloudflare dashboard nobody reviews.
 
@@ -297,7 +297,7 @@ Code and docs live in two repos. A change and the docs it makes false take two P
 
 One repo with `content/` beside the code and the site as a workspace app, `@sidekick/www`, deployed as a Cloudflare Worker from Sidekick's `main`. The site is then redesigned from the handover and moves, with the App, to ossidekick.com in one cutover with no downtime. No published URL changes at any step.
 
-### User Stories
+### User stories
 
 A story with no prefix is the owner's. [Reader] is anyone reading the public site.
 
@@ -314,7 +314,7 @@ A story with no prefix is the owner's. [Reader] is anyone reading the public sit
 105. **D238** `requirement` #one-repo #content: An entry can show a component by naming it in a fenced block, and a wrong name or wrong props fail the build. derived-from [[D227]]
 106. **D239** `requirement` #one-repo #site: [Reader] On a phone the header holds the wordmark, Search and Menu, and the docs tree opens from a Contents button. derived-from [[D223]]
 
-### Implementation Decisions
+### Implementation decisions
 
 **Layout and packages**
 
@@ -349,7 +349,7 @@ A story with no prefix is the owner's. [Reader] is anyone reading the public sit
 - Notice: one hidden line in the layout, shown by the site script only when the URL has `from=arkive.blog`, which it then removes with `history.replaceState`. The canonical link is always the clean URL. The rules, the notice and its script are removed together when arkive.blog lapses, one year after the cutover.
 - App on the same day: DNS-only `app` CNAME to Vercel, the domain on the Vercel project, `NEXT_PUBLIC_APP_URL=https://app.ossidekick.com`, Supabase Site URL `https://app.ossidekick.com` with the `vercel.app` URL, localhost and the preview pattern kept in the Redirect URLs.
 
-### Testing Decisions
+### Testing decisions
 
 - **The sitemap diff is the URL test.** The paths in a new build's `sitemap.xml`, diffed against the live site's, print nothing. It runs at the end of Lesson 0 PR 1, on the Worker's `workers.dev` URL before arkive.blog moves, after each site lesson, and on ossidekick.com before arkive.blog becomes a redirect.
 - **History:** `git log --follow` on a doc shows its Arkive commits.
@@ -359,7 +359,7 @@ A story with no prefix is the owner's. [Reader] is anyone reading the public sit
 - **Redirect check after the cutover:** a script reads the old sitemap and, for every path, expects a 301 from arkive.blog to the same path on ossidekick.com with `from=arkive.blog`, then a 200. It also checks a URL with a query, `www.arkive.blog`, `www.ossidekick.com` and `app.ossidekick.com`.
 - **The new site:** the handover's acceptance checklist, with "3 of 13 milestones complete. Up next: Synergy" from today's plans, and Lighthouse accessibility 100 on Home, Writing, Doc and Folder pages in both themes.
 
-### Out of Scope
+### Out of scope
 
 - App features, and any change to the App beyond `apps/app` and its address.
 - A docs feed, MDX, interactive islands in content, and Mantine on the site.

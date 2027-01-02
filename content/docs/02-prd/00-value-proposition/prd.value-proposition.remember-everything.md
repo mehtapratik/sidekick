@@ -1,6 +1,6 @@
 ---
 id: prd.value-proposition.remember-everything
-title: Remember everything
+title: Remember Everything
 created: 2026-10-31
 version: 1.0.0
 kind: prd

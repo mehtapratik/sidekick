@@ -106,6 +106,6 @@ WHERE tablename = 'profiles';
 
 Non-superuser roles require explicit privilege grants. `ALTER DEFAULT PRIVILEGES` eliminates the per-table maintenance burden for future tables. Role creation and grants are versioned in migrations; the only manual step is enabling login with a password once per database, which is documented here as the single source of truth for that step.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · App Runtime Role for Drizzle

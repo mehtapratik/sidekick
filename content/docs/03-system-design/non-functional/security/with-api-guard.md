@@ -177,7 +177,7 @@ Every event carries `method`, `path` (no query string) and `userId` (`null` with
 
 ## Enforcement
 
-**Every route handler must be made by this wrapper.** Enforced in two layers, both in CI: the `sidekick/require-api-guard` ESLint rule on every `app/**/route.*` file in every app, and `apps/app/scripts/verify-endpoints.mjs`, which reads Next.js's build manifests and fails the build if anything is served that is not a lint-checked route handler (Server Actions, Pages Router entries, code-generated metadata routes). `next build` no longer runs ESLint (Next.js 16), so a local build serves an unguarded route: CI's `lint` step is the gate.
+**Every route handler must be made by this wrapper.** Enforced in two layers, both in CI: the `sidekick/require-api-guard` ESLint rule on every `app/**/route.*` file in every app, and `apps/app/scripts/verify-endpoints.mjs`, which reads Next.js's build manifests and fails the build if anything is served that is not a lint-checked route handler (Server Actions, Pages Router entries, code-generated metadata routes, [[D341]]). `next build` no longer runs ESLint (Next.js 16), so a local build serves an unguarded route: CI's `lint` step is the gate.
 
 The same rule checks the `feature` option: a route file that imports from `@sidekick/<feature>/server` must name `feature` in each guard call, such as `withApiGuard(withSynergyContext(saveNoteEndpoint), { feature: FEATURE_KEY })`. Without it, a user who does not have the module can still call its route, and no test fails. Endpoints of `core`, `synergy` and `features-registry` are open to every signed-in user, so they are the only exceptions.
 
@@ -388,7 +388,7 @@ export const GET = withApiGuard(healthEndpoint);
 
 `defineEndpoint` names no types: the context is `ApiContext` by default, and TypeScript infers the segments, the query and the body from the schemas. The queries in `handle` need no user filter: RLS limits `context.tx` to the caller's rows.
 
-## Decision History
+## Decision history
 
 - 2026-11-19 · accepted · An error response rolls back ([[D268]]), Synergy lesson 4. Retires the Phase 2 rule that a handler which writes and then returns an error response commits, and with it "handlers validate before they write".
 - 2026-12-30 · accepted · Every endpoint is a definition ([[D333]]) and an expected failure is a thrown `ApiError` ([[D334]]), Synergy review rows 14 and 16. Removes `ApiHandler`, the `lockUser` option (the lock follows the method), `createErrorResponse` and `ErrorResponseRollback`. [[D268]] now reads "whatever an endpoint throws rolls back".

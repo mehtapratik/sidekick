@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Code, Part 4 — Relationships
-
 
 This page has the final code of the noun `relationship`: the shapes of a relationship ([[D331]]), the eight operations, and what two or more of them share. The create and the save of refs are too long for one file, so each is a folder with the name of the operation.
 

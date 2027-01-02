@@ -1,0 +1,81 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { indexDocumentTags } from '../lib/document-tags';
+import { getListedEntries } from '../lib/entries';
+import { headingSlug } from '../lib/vault.mjs';
+
+const documents = (await getListedEntries()).filter(
+   (entry) => entry.collection === 'docs',
+);
+const index = indexDocumentTags(
+   documents.map(({ title, url, tags, source }) => ({
+      title,
+      url,
+      tags,
+      body: source.body ?? '',
+   })),
+);
+const groups = [
+   ...new Set(index.flatMap(({ categories }) => categories)),
+].sort();
+---
+
+<Layout
+   title="Documentation Tags"
+   description="Browse Sidekick documentation by topic and tag."
+>
+   <article>
+      <h1>Documentation Tags</h1>
+      <p class="deck">
+         Browse {index.length} tags in current public documentation. Expand a
+         tag to see its notes.
+      </p>
+      <div class="prose">
+         <p>
+            Notes count once per tag. The breakdown counts notes with the tag in
+            frontmatter, individual datums and inline mentions in other text.
+            See the{' '}
+            <a href="/docs/harness/reference/tag-taxonomy/">tag taxonomy</a> for
+            naming and retrieval rules.
+         </p>
+         <ul>
+            {groups.map((group) => (
+               <li>
+                  <a href={'#' + headingSlug(group)}>{group}</a>
+               </li>
+            ))}
+         </ul>
+         {groups.map((group) => (
+            <section>
+               <h2 id={headingSlug(group)}>{group}</h2>
+               {index
+                  .filter(({ categories }) => categories.includes(group))
+                  .map(
+                     ({
+                        tag,
+                        documents: notes,
+                        frontmatter,
+                        datums,
+                        inline,
+                     }) => (
+                        <details>
+                           <summary>
+                              <code>#{tag}</code> · Notes {notes.length} ·
+                              Frontmatter {frontmatter} · Datums {datums} ·
+                              Inline {inline}
+                           </summary>
+                           <ul>
+                              {notes.map((note) => (
+                                 <li>
+                                    <a href={note.url}>{note.title}</a>
+                                 </li>
+                              ))}
+                           </ul>
+                        </details>
+                     ),
+                  )}
+            </section>
+         ))}
+      </div>
+   </article>
+</Layout>

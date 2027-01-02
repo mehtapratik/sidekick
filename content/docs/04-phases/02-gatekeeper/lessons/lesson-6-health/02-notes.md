@@ -46,7 +46,7 @@ Same mode as lessons 4 and 5: the coach gave the exact code and commands for eac
 | Layer                        | Reads                          | Catches                                              | Misses                                      |
 | ---------------------------- | ------------------------------ | ---------------------------------------------------- | ------------------------------------------- |
 | `sidekick/require-api-guard` | every `app/**/route.*` file    | a route handler exported without `withApiGuard`      | endpoints that don't come from a route file |
-| `verify-endpoints.mjs`       | `.next/server/*-manifest.json` | Server Actions, Pages Router files, generated routes | what's inside a route file                  |
+| `verify-endpoints.mjs`       | `.next/server/*-manifest.json` | Server Actions, Pages Router files, generated routes ([[D341]]) | what's inside a route file                  |
 | CI `checks`                  | runs both, plus tests          | everything above, before merge                       | nothing that runs only on your machine      |
 
 ### The build doesn't lint (Pratik's probe)

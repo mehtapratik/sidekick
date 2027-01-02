@@ -12,7 +12,7 @@ tags:
    - cli
 ---
 
-For implementation rules, see [[08-engineering/standards/package-structure|Package Structure]].
+For implementation rules, see [[08-engineering/standards/package-structure|Package structure]].
 
 Dependencies flow one way, from apps down to the foundation. A package never imports an app, and a lower layer never imports a higher one. A layer may skip the layers between: an app may import a feature, a platform or a foundation package directly, and a feature may import a foundation package directly.
 
@@ -70,7 +70,7 @@ The public site is a static build on a public Worker. If it imported `core`, a b
 
 The questions this note used to leave open are settled: features live in `packages/features/*`, platform packages in `packages/platform/*`, the registry in `packages/features-registry`, and the boundaries rule enforces the layers instead of folder depth.
 
-## Platform Layer
+## Platform layer
 
 **D57** `decision` #monorepo #synergy: A platform layer, `packages/platform/*`, sits between features and the foundation, one package per shared service; Synergy is the first.
 
@@ -108,7 +108,7 @@ Foundation says _how_, platform says _what_, features say _which_. **Each layer 
 - **The mock providers are feature packages** (Phase 3 planning, 2026-11-01): `packages/features/_sandbox/notes` and `packages/features/_sandbox/tasks`, not `packages/ops`, because nothing may import `ops`, so neither the app nor the registry could use them there. Two packages, so revoking one feature locks links into it while the other stays readable. The underscore marks them dev-only. See the [[04-phases/03-synergy/00-plan#Decisions made while planning|Phase 3 plan]].
 - **Supersedes** points 1 and 2 of the retired Design Constraints page (entity types in the registry, edges in `core`).
 
-## React as Peer Dependency
+## React as peer dependency
 
 **D58** `decision` #react #dependencies: Packages that use React list it as a peer dependency, and each app that renders React (`apps/app`, and `apps/www` for its content components) installs it from the pnpm catalog.
 
@@ -141,7 +141,7 @@ Every workspace package that uses React (`@sidekick/ui`, the `/react` entry of `
 - A check in CI or a lint step that `pnpm why react` resolves to one version is cheap; add it when the first React package beyond `ui` lands (Phase 3, `@sidekick/synergy`).
 - Server-only entry points (`@sidekick/synergy/server`, `/contracts`) import no React, so bots and scripts that use them don't need it.
 
-## Decision History
+## Decision history
 
 - 2026-10-30 · accepted · Platform Layer
 - 2026-10-31 · accepted · React as Peer Dependency

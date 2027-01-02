@@ -25,7 +25,7 @@ status: completed
 
 ---
 
-## What Phase 1 Delivers
+## What phase 1 delivers
 
 By the end of this phase you can:
 
@@ -37,7 +37,7 @@ By the end of this phase you can:
 
 ---
 
-## Architectural Constraints (from architecture-handover.md)
+## Architectural constraints (from architecture-handover.md)
 
 These must not be violated:
 
@@ -49,7 +49,7 @@ These must not be violated:
 
 ---
 
-## Critical File Paths
+## Critical file paths
 
 | Role                    | Path                                        |
 | ----------------------- | ------------------------------------------- |
@@ -74,7 +74,7 @@ These must not be violated:
 
 ---
 
-## Task Breakdown
+## Task breakdown
 
 ## Tasks
 

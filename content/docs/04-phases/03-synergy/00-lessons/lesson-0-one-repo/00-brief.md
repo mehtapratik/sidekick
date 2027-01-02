@@ -23,7 +23,7 @@ status: completed
 
 **What gets built:** Arkive's docs, writings and site move into the Sidekick repo with their full history. The vault becomes `content/docs/`, the writings `content/writings/`, the site the workspace app `apps/www` (`@sidekick/www`), and `apps/web` becomes `apps/app`. arkive.blog then serves the current site from a Cloudflare Worker built from Sidekick's `main`. The site looks the same; the redesign is the site lessons after Checkpoint 3a.
 
-**Implements:** [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo]] (D213 to D217, D220, D221, D226) and the [[02-prd/03-features/01-synergy/spec#One Repo|spec's One Repo section]].
+**Implements:** [[02-prd/03-features/01-synergy/09.prd.features.synergy.one-repo|One Repo]] (D213 to D217, D220, D221, D226) and the [[02-prd/03-features/01-synergy/spec#One repo|spec's One Repo section]].
 
 **Learning payoff:** what a commit is and what rewriting history does (`git filter-repo`); merging unrelated histories; one lockfile and `engineStrict` across a workspace; Turbo's cache key, task inputs and declared dependencies; how Prettier and Git find the nearest config; keeping a bulk reformat out of `git blame`; a workflow that needs `pull-requests: write`; what a Worker with static assets is, and keeping hosting config in the repo.
 
@@ -33,7 +33,7 @@ status: completed
 
 Set the `mehtapratik/arkive` description to "Moved to mehtapratik/sidekick", then archive the repo so nothing can land by mistake. Archiving is read-only and can be undone; old PR links keep working. The old Cloudflare Pages project keeps serving its last deployment, so arkive.blog stays up until the hosting step.
 
-## PR 1: the Import (the one merge commit)
+## PR 1: the import (the one merge commit)
 
 History plus only what CI needs to go green. Merged as a merge commit: Pratik switches merge commits on for this PR, then off again.
 
@@ -67,7 +67,7 @@ Add `apps/www/wrangler.jsonc` (`name: "sidekick-www"`, `compatibility_date`, `as
 
 ## Hosting step: arkive.blog builds from Sidekick
 
-1. In the Cloudflare dashboard, **Workers → Import a repository** on `mehtapratik/sidekick`, with the settings in the [[02-prd/03-features/01-synergy/spec#One Repo|spec]] (root directory the repo root, the build, deploy and preview commands, the watch paths) and preview builds on. The first build deploys `main` to `sidekick-www.<subdomain>.workers.dev`.
+1. In the Cloudflare dashboard, **Workers → Import a repository** on `mehtapratik/sidekick`, with the settings in the [[02-prd/03-features/01-synergy/spec#One repo|spec]] (root directory the repo root, the build, deploy and preview commands, the watch paths) and preview builds on. The first build deploys `main` to `sidekick-www.<subdomain>.workers.dev`.
 2. Check that URL: the sitemap paths diff empty against arkive.blog's, and a made-up path shows the 404 page.
 3. Move the domain: remove arkive.blog from the old `arkive` Pages project and delete its CNAME, then add arkive.blog as a Custom Domain on the Worker. Expect a few minutes of downtime.
 4. Pause the old project's automatic deployments, and keep it as a rollback (re-add the domain) until the cutover deletes it.

@@ -18,4 +18,4 @@ A test earns its place by failing for a mistake no other test catches. Check it:
 
 Place unit tests beside their source as `<file>.test.ts`. Put integration tests in `tests/integration/`. Exercise routes through the guard. Repeat each mutation to test idempotency. Disable the relevant module to test access denial.
 
-See [[08-engineering/workflows/running-tests|Running Tests]] for commands and package filters.
+See [[08-engineering/workflows/running-tests|Running tests]] for commands and package filters.

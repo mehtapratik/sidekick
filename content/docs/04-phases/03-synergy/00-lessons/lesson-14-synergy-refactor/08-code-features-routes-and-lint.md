@@ -18,8 +18,6 @@ applies_to:
    - "[[04-phases/03-synergy/00-lessons/lesson-14-synergy-refactor/00-brief]]"
 ---
 
-# Synergy Lesson 14 Code, Part 5 — Features, Routes and Lint
-
 
 This page has the code that uses Synergy and core: the registry, the two sandbox features, the 17 route files, and the lint rules that keep the layout.
 

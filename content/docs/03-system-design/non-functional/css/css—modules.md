@@ -34,7 +34,7 @@ The Stylelint part of this list is the target, not the code. Today `stylelint.co
 - **`lint:styles` globs every `.css` file** in `apps/app` and `packages/`, so a new global file outside the list matches no block and fails, the same "explicit list, fail on the unknown" pattern as the boundaries rule.
 - **ESLint:** `sidekick/no-inline-styles` bans the `style` prop. `sidekick/no-mantine-style-props` goes with Mantine in lesson M1 ([[D255]]).
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · No Utility Styles
 - 2026-11-06 · accepted · CSS modules for every component in the App and packages, a named list of global files, `apps/www` exempt; Stylelint covers every CSS file

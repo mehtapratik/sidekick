@@ -1,7 +1,7 @@
 ---
 publish: true
 id: build.phase-1
-title: "Front Door: Original Walkthrough"
+title: "Front Door Original Walkthrough: Supabase Auth, Database Schema and UI Shell"
 created: 2026-05-29
 kind: guidance
 version: 1.0.0
@@ -15,15 +15,13 @@ tags:
 status: completed
 ---
 
-# Phase 1 Walkthrough — Supabase Auth, DB Schema, and UI Shell
-
 This guide walks through reproducing Phase 1 step by step. It assumes you have completed Phase 0: the monorepo is set up with Turborepo, pnpm workspaces, TypeScript, ESLint, Prettier, and `apps/web` is a working Next.js 16 app.
 
 Every step explains what you are doing and why. Follow the reasoning, not just the commands.
 
 ---
 
-## Task 1.1 — Create the Supabase Project
+## Task 1.1 — create the Supabase project
 
 > **What and why:** Supabase is the backend platform for authentication and the database. You will create a project through Supabase's dashboard, which provisions a Postgres database, an auth service, and API keys. Nothing to code yet — this is cloud infrastructure setup.
 
@@ -65,7 +63,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 ---
 
-## Task 1.2 — Disable Email Confirmation for Development
+## Task 1.2 — disable email confirmation for development
 
 > **What and why:** Supabase requires email confirmation by default. In development you don't have a real email server and you don't want to confirm every test account. Disabling this locally lets you test the full auth flow without an email step.
 
@@ -76,7 +74,7 @@ Re-enable this before going to production.
 
 ---
 
-## Task 1.3 — Install Packages in `packages/core`
+## Task 1.3 — install packages in `packages/core`
 
 > **What and why:** `packages/core` is the shared infrastructure package — it will contain Supabase clients, the database connection, schema, and RLS helpers. All these packages need to be installed here, not in `apps/web`, so they can be shared with future packages and apps.
 
@@ -105,7 +103,7 @@ pnpm add -D -w dotenv-cli
 
 ---
 
-## Task 1.4 — Set Up the `exports` Field in `packages/core`
+## Task 1.4 — set up the `exports` field in `packages/core`
 
 > **What and why:** The `exports` field in `package.json` defines the public API of the package. Each Supabase client gets its own subpath export so consumers can import exactly what they need without accidentally loading the wrong client. Without this, TypeScript and bundlers would not know how to resolve `@sidekick/core/supabase/browser`.
 
@@ -140,7 +138,7 @@ Open `packages/core/package.json` and add:
 
 ---
 
-## Task 1.5 — Create `createBrowserClient`
+## Task 1.5 — create `createBrowserClient`
 
 > **What and why:** The browser client is used in React components marked `'use client'`. It manages the session using cookies that the browser stores automatically. It uses the publishable key (safe to expose in browser JavaScript).
 
@@ -165,7 +163,7 @@ export function createBrowserClient(): ReturnType<typeof _createBrowserClient> {
 
 ---
 
-## Task 1.6 — Create `createServerClient`
+## Task 1.6 — create `createServerClient`
 
 > **What and why:** Server Components and Route Handlers running on Node.js can read request cookies via `next/headers`. The server client uses those cookies to read (and potentially refresh) the user session. It still uses the publishable key — elevated permissions are not needed just to read the session.
 
@@ -213,7 +211,7 @@ export async function createServerClient(): Promise<ReturnType<typeof _createSer
 
 ---
 
-## Task 1.7 — Create `createAdminClient`
+## Task 1.7 — create `createAdminClient`
 
 > **What and why:** The admin client uses the secret key, which bypasses all Row Level Security. You use it for trusted server-side operations where you need elevated permissions — like creating a user manually or accessing data across all users. It must never appear in browser code.
 
@@ -245,7 +243,7 @@ export function createAdminClient(): ReturnType<typeof createClient> {
 
 ---
 
-## Task 1.8 — Create `createProxyClient`
+## Task 1.8 — create `createProxyClient`
 
 > **What and why:** This was not in the original plan but became necessary during implementation. `proxy.ts` runs in Next.js's Edge runtime — a lightweight environment that does not have access to Node.js APIs, including `next/headers`. We need a Supabase client that works in the Edge runtime by reading and writing cookies directly from the request/response objects.
 
@@ -293,7 +291,7 @@ export function createProxyClient(
 
 ---
 
-## Task 1.9 — Create the `profiles` Schema
+## Task 1.9 — create the `profiles` schema
 
 > **What and why:** The `profiles` table is the application-level user record. Supabase manages `auth.users` internally — we do not own that table. `public.profiles` is our table, with our columns, linked to `auth.users` by the same UUID. All application-level user data (display name, preferences, etc.) goes here, not in `auth.users`.
 
@@ -321,7 +319,7 @@ export * from './profiles'
 
 ---
 
-## Task 1.10 — Create the Database Connection
+## Task 1.10 — create the database connection
 
 > **What and why:** Drizzle needs a connection to Postgres. This file creates the connection using the pooler URL (`DATABASE_URL`, port 6543) and instantiates the Drizzle instance with the schema. Every query goes through this db instance.
 
@@ -347,7 +345,7 @@ export const db = drizzle(client, { schema })
 
 ---
 
-## Task 1.11 — Configure Drizzle Kit
+## Task 1.11 — configure Drizzle Kit
 
 > **What and why:** Drizzle Kit is the CLI that generates and applies migrations. It needs to know where the schema is, where to put migration files, and how to connect to the database. It uses `DATABASE_DIRECT_URL` (port 5432, direct connection) because migration operations need a stable, persistent connection — not the pooler.
 
@@ -374,7 +372,7 @@ export default defineConfig({
 
 ---
 
-## Task 1.12 — Wire Up Turbo for Database Scripts
+## Task 1.12 — wire up Turbo for database scripts
 
 > **What and why:** Database scripts need to run with the env file loaded. We already set up the scripts in `package.json`. Now tell Turbo how to run them — specifically, `db:migrate` must never be cached, because it is a side-effecting operation that modifies an external database.
 
@@ -408,7 +406,7 @@ Verify the `profiles` table exists in your Supabase dashboard under **Table Edit
 
 ---
 
-## Task 1.13 — Enable RLS and Create the Canonical Policy
+## Task 1.13 — enable RLS and create the canonical policy
 
 > **What and why:** Row Level Security is a Postgres feature that enforces access rules at the database level. Without it, any query can read any row. With RLS enabled and a policy in place, the database automatically filters rows based on who is querying.
 
@@ -432,7 +430,7 @@ USING (id::text = current_setting('app.current_user_id', true));
 
 ---
 
-## Task 1.14 — Create the Profile Trigger
+## Task 1.14 — create the profile trigger
 
 > **What and why:** Instead of calling an API route to create the profile after sign-up, a Postgres trigger does it automatically. The trigger fires on every insert into `auth.users` — regardless of which auth provider was used — and inserts a corresponding row into `public.profiles`.
 
@@ -459,7 +457,7 @@ CREATE TRIGGER on_auth_user_created
 
 ---
 
-## Task 1.15 — Create the `withRLS` Helper
+## Task 1.15 — create the `withRLS` helper
 
 > **What and why:** Drizzle connects as the Postgres superuser, which bypasses Supabase's auth layer. To enforce RLS, you must set the `app.current_user_id` session variable before every user-data query. The `withRLS` helper does this in a single, consistent, easy-to-use wrapper.
 
@@ -494,7 +492,7 @@ Never set `app.current_user_id` manually. Always use `withRLS`.
 
 ---
 
-## Task 1.16 — Create `proxy.ts` (Next.js 16 Middleware)
+## Task 1.16 — create `proxy.ts` (Next.js 16 middleware)
 
 > **What and why:** In Next.js 16, the middleware file was renamed from `middleware.ts` to `proxy.ts`, and the exported function was renamed from `middleware` to `proxy`. `proxy.ts` runs on every request (except static assets). Its job: refresh the session and redirect unauthenticated users to login. No business logic lives here.
 
@@ -561,7 +559,7 @@ export function isApiRoute(request: NextRequest): boolean {
 
 ---
 
-## Task 1.17 — Set Up `packages/copy`
+## Task 1.17 — set up `packages/copy`
 
 > **What and why:** No string literals in source code. All user-visible text lives in `@sidekick/copy`. This keeps copy consistent across `apps/web` and `apps/cli`, and makes copy changes a single-file operation — no deployment needed for rewording a label.
 
@@ -618,7 +616,7 @@ In `apps/web/package.json`:
 
 ---
 
-## Task 1.18 — Set Up the Custom ESLint Plugin
+## Task 1.18 — set up the custom ESLint plugin
 
 > **What and why:** The project has a styling convention: CSS modules only, no Mantine style props, no inline styles, no barrel file exports in package public APIs, and no default exports (except Next.js special files). Rather than relying on team memory, an ESLint plugin enforces these at lint time.
 
@@ -719,7 +717,7 @@ In root `package.json`:
 
 ---
 
-## Task 1.19 — Set Up Mantine
+## Task 1.19 — set up Mantine
 
 > **What and why:** Mantine is the component library. It handles interactive UI elements (forms, buttons, modals, notifications) with good accessibility defaults and a consistent design language. Styling is via CSS modules, not Mantine's style props.
 
@@ -782,7 +780,7 @@ export default function RootLayout({
 
 ---
 
-## Task 1.20 — Create the `useNavigation` Hook
+## Task 1.20 — create the `useNavigation` hook
 
 > **What and why:** After auth actions (login, logout, sign-up), you need to navigate the user and also invalidate stale server-rendered data. `router.push()` navigates. `router.refresh()` tells Next.js to re-fetch all server components on the new page. You need both — forgetting `router.refresh()` means the layout may still show stale state (e.g., "Sign In" button still visible after login). The hook encapsulates both calls so you can never forget one.
 
@@ -823,7 +821,7 @@ push('/login')
 
 ---
 
-## Task 1.21 — Create Route Groups and Auth Pages
+## Task 1.21 — create route groups and auth pages
 
 > **What and why:** Route groups (`(auth)` and `(secure)`) let you apply different layouts to different parts of the app without affecting the URL. The `(auth)` group wraps login and signup with a centered layout. The `(secure)` group wraps dashboard and other protected pages with the app shell + auth check. The parentheses in the folder name tell Next.js this is a route group — the word `auth` or `secure` does not appear in the URL.
 
@@ -912,7 +910,7 @@ Create `apps/web/src/app/(auth)/signup/page.tsx` following the same pattern with
 
 ---
 
-## Task 1.22 — Create the Secure Route Group and App Shell
+## Task 1.22 — create the secure route group and App shell
 
 > **What and why:** The `(secure)` route group wraps all authenticated pages. Its layout does the second authentication check (defense in depth after `proxy.ts`) and renders the app shell around the page content.
 
@@ -1011,7 +1009,7 @@ export default function DashboardPage(): React.ReactElement {
 
 ---
 
-## Task 1.23 — Set Up the AI Context Docs and Symlinks
+## Task 1.23 — set up the AI context docs and symlinks
 
 > **What and why:** Different AI coding assistants expect their context file at different paths: Claude reads `CLAUDE.md`, Gemini reads `GEMINI.md`, OpenAI Codex reads `AGENTS.md`. Rather than maintaining three separate files that can drift, we keep one canonical source at `docs/ai/context.md` and symlink the vendor-specific names to it. When you update the context, all assistants see the update automatically.
 
@@ -1032,7 +1030,7 @@ ln -s docs/ai/context.md GEMINI.md
 
 ---
 
-## Task 1.24 — Verify the Full Flow
+## Task 1.24 — verify the full flow
 
 > **What and why:** Phase 1 is complete when a user can sign up, see their profile in the database, navigate to the dashboard, and sign out. Test this end to end before declaring the phase done.
 

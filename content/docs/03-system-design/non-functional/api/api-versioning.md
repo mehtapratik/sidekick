@@ -32,6 +32,6 @@ Add API versioning when:
 
 Create a versioned route group at `apps/app/src/app/api/v1/`. Move route handlers into the versioned group. No architectural rework is needed — Next.js route groups handle the URL structure, and `withApiGuard` works identically regardless of the URL prefix. Old unversioned routes can be aliased or left in place during a migration period.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · deferred · No API Versioning

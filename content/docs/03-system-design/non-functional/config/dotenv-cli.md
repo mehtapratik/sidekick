@@ -23,6 +23,6 @@ Node.js blocks the `--env-file` flag when it is passed via `NODE_OPTIONS`. Scrip
 
 **Single source of truth:** `.env.local` lives at the repo root only. Never create a `.env.local` inside `apps/app` or any package.
 
-## Decision History
+## Decision history
 
 - 2026-09-19 · accepted · dotenv CLI
