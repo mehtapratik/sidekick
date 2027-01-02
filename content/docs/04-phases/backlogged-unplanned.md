@@ -3,9 +3,9 @@ publish: true
 id: plan.backlogged-unplanned
 title: Backlogged / Unplanned
 created: 2026-09-19
-updated: 2027-01-01
+updated: 2027-01-02
 kind: plan
-version: 1.23.0
+version: 1.24.0
 status: deferred
 tags:
    - plan
@@ -364,3 +364,19 @@ The same change **removes the `updated_at` write on the source** (Pratik, 2026-1
 **Why deferred:** The ids are random UUIDs, so a guess almost never hits, and there are no external users yet (Synergy lesson 6).
 
 **When to implement:** In the hardening before external users arrive, or with API-key rate limiting in Phase 9, whichever comes first. The counter must survive the rolled-back request, so it needs B16.
+
+### B44 — Remove the App's sign-up page
+
+**What:** Remove the sign-up link on the App's login page and the `/signup` page behind it.
+
+**Why deferred:** Supabase already refuses new users, so the page creates no accounts (Pratik, 2026-11-05).
+
+**When to implement:** When the login screen is next changed, for example in lesson M1.
+
+### B45 — Gather post-MVP items into one page per feature
+
+**What:** Move the post-MVP items that are spread through the docs into a `post-mvp-opportunities.md` page for each feature. Where a move breaks the meaning of the source document, leave a link to the new page (Pratik, 2026-10-28).
+
+**Why deferred:** Each PRD keeps its own list of post-MVP candidates, which is enough while the MVP is built.
+
+**When to implement:** After the MVP.
